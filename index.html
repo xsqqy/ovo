@@ -13618,143 +13618,6 @@ button, input, select, textarea{ color:inherit; }
 .top-btn:active{ transform:scale(.94) !important; box-shadow:none !important; background:var(--oq-soft) !important; }
 .top-btn svg{ width:15px !important; height:15px !important; stroke-width:1.7 !important; }
 
-/* ---------- 聊天区 ---------- */
-.chat-container{ padding:8px 16px 12px !important; gap:18px !important; }
-.load-more{
-    font-weight:var(--w-medium) !important;
-    font-size:11px !important;
-    letter-spacing:.04em !important;
-    text-transform:none !important;
-    text-decoration:none !important;
-    color:var(--oq-ink-mute) !important;
-}
-.visual-date-divider{ margin:8px 0 4px !important; }
-.v-time-box{
-    background:var(--oq-soft) !important;
-    color:var(--oq-ink-soft) !important;
-    padding:4px 12px !important;
-    border-radius:999px !important;
-    transform:none !important;
-    font-weight:var(--w-medium) !important;
-    gap:6px !important;
-}
-.v-time{ font-size:11px !important; line-height:1.2 !important; font-weight:var(--w-medium) !important; }
-.v-date{ font-size:11px !important; letter-spacing:0 !important; opacity:1 !important; font-weight:var(--w-normal) !important; }
-
-.message{ gap:9px !important; max-width:94% !important; align-items:flex-start !important; }
-.avatar-container{ width:38px !important; height:38px !important; }
-.avatar{
-    border:1px solid var(--oq-line) !important;
-    background-color:var(--oq-soft) !important;
-    color:var(--oq-ink-soft) !important;
-    box-shadow:none !important;
-    font-weight:var(--w-medium) !important;
-    font-size:13px !important;
-}
-.avatar-frame{ pointer-events:none; }
-.msg-content{ gap:6px !important; max-width:88% !important; }
-
-.message.yume{
-    --oq-b-bg:var(--oq-surface);
-    --oq-b-fg:var(--text-color);
-    --oq-b-border:var(--oq-line);
-    --oq-b-shadow:0 1px 2px rgba(17,24,39,.03);
-    --oq-b-radius:16px 16px 16px 6px;
-}
-.message.user{
-    --oq-b-bg:var(--oq-user-bg);
-    --oq-b-fg:var(--oq-user-fg);
-    --oq-b-border:transparent;
-    --oq-b-shadow:var(--oq-shadow-sm);
-    --oq-b-radius:16px 16px 6px 16px;
-}
-.bubble{
-    padding:10px 14px !important;
-    border:1px solid var(--oq-b-border) !important;
-    background:var(--oq-b-bg) !important;
-    color:var(--oq-b-fg) !important;
-    box-shadow:var(--oq-b-shadow) !important;
-    border-radius:var(--oq-b-radius) !important;
-    font-size:1em !important;
-    line-height:1.58 !important;
-    font-weight:var(--w-normal) !important;
-    word-break:break-word !important;
-}
-.chat-image{
-    border:1px solid var(--oq-line) !important;
-    background:var(--oq-surface) !important;
-    padding:3px !important;
-    border-radius:14px !important;
-    box-shadow:var(--oq-shadow-sm) !important;
-}
-.timestamp-container{
-    font-size:10px !important;
-    font-weight:var(--w-normal) !important;
-    color:var(--oq-ink-mute) !important;
-    opacity:.9 !important;
-    padding-bottom:2px !important;
-}
-.typing-indicator{
-    margin:4px 8px 4px 2px !important;
-    padding:8px 12px 8px 8px !important;
-    background:var(--oq-surface) !important;
-    border:1px solid var(--oq-line) !important;
-    border-radius:16px !important;
-    box-shadow:var(--oq-shadow-sm) !important;
-    font-weight:var(--w-normal) !important;
-    font-size:12px !important;
-    color:var(--oq-ink-soft) !important;
-}
-.typing-avatar{
-    width:24px !important; height:24px !important;
-    border:1px solid var(--oq-line) !important;
-    background-color:var(--oq-soft) !important;
-    font-weight:var(--w-medium) !important;
-}
-.typing-name{ opacity:.7 !important; }
-.typing-dots span{ width:4px !important; height:4px !important; background:var(--oq-ink-mute) !important; }
-
-/* 系统消息 / 引用 / 引用预览 */
-.system-msg-content{
-    background:var(--oq-soft) !important;
-    color:var(--oq-ink-mute) !important;
-    padding:5px 12px !important;
-    border-radius:999px !important;
-    font-size:11px !important;
-    font-weight:var(--w-normal) !important;
-    letter-spacing:.02em !important;
-}
-.quote-box{
-    background:var(--oq-soft) !important;
-    border:none !important;
-    border-radius:10px !important;
-    padding:8px 10px !important;
-    font-size:.82em !important;
-    opacity:1 !important;
-    gap:3px !important;
-    margin-bottom:8px !important;
-}
-.user .quote-box{
-    background:rgba(255,255,255,.16) !important;
-    color:var(--oq-user-fg) !important;
-}
-.quote-name{ font-weight:var(--w-medium) !important; opacity:.85 !important; }
-.quote-name::before{ content:none !important; }
-.quote-text{ opacity:.65 !important; }
-.quote-img{ border:none !important; border-radius:6px !important; }
-.input-quote-preview{
-    background:var(--oq-surface) !important;
-    border:1px solid var(--oq-line) !important;
-    border-bottom:none !important;
-    border-radius:16px 16px 0 0 !important;
-    padding:9px 14px !important;
-    margin-bottom:-1px !important;
-    font-weight:var(--w-normal) !important;
-    font-size:12px !important;
-    color:var(--oq-ink-soft) !important;
-}
-.input-quote-preview .close-btn{ color:var(--oq-ink-mute) !important; }
-
 /* 长按菜单 / 多选 */
 .msg-context-menu{
     background:rgba(17,24,39,.92) !important;
@@ -13803,63 +13666,6 @@ button[onclick="deleteSelectedMessages()"]{
     color:var(--oq-danger-fg) !important;
     border-color:transparent !important;
 }
-
-/* ---------- 底部输入区 ---------- */
-.input-wrapper{
-    padding:8px 16px 16px !important;
-    background:transparent !important;
-}
-.input-top-tag{ display:none !important; }
-.input-area{
-    background:var(--oq-surface) !important;
-    border:1px solid var(--oq-line) !important;
-    border-radius:24px !important;
-    box-shadow:var(--oq-shadow) !important;
-    padding:6px 8px 6px 10px !important;
-    gap:6px !important;
-}
-.tool-btns{ gap:4px !important; padding-left:0 !important; }
-.tool-icon-btn{
-    width:34px !important; height:34px !important;
-    background:transparent !important;
-    border:none !important;
-    box-shadow:none !important;
-    color:var(--oq-ink-soft) !important;
-    border-radius:var(--btn-radius,50%) !important;
-    transition:background .18s ease, transform .18s ease !important;
-}
-.tool-icon-btn:active{ transform:scale(.92) !important; background:var(--oq-soft) !important; box-shadow:none !important; }
-.tool-icon-btn svg{ width:18px !important; height:18px !important; stroke-width:1.7 !important; }
-.input-box{ border-left:none !important; padding-left:2px !important; gap:2px; }
-.main-input{
-    padding:7px 4px !important;
-    font-size:15px !important;
-    font-weight:var(--w-normal) !important;
-    line-height:1.45 !important;
-    color:var(--text-color) !important;
-    caret-color:var(--oq-ink);
-}
-.send-btn{
-    background:var(--oq-user-bg) !important;
-    color:var(--oq-user-fg) !important;
-    border:none !important;
-    border-radius:18px !important;
-    padding:9px 15px !important;
-    font-size:11px !important;
-    font-weight:var(--w-medium) !important;
-    letter-spacing:.08em !important;
-    text-transform:uppercase !important;
-    box-shadow:none !important;
-    transition:transform .16s ease, opacity .16s ease !important;
-}
-.send-btn:active{ transform:scale(.96) !important; opacity:.85; box-shadow:none !important; }
-#chatContainer ~ .input-wrapper .tool-icon-btn.active-batch{
-    background:var(--oq-ink) !important;
-    color:var(--oq-user-fg) !important;
-    border-color:var(--oq-ink) !important;
-    animation:none !important;
-}
-.message.batch-queued .bubble, .message.batch-queued .chat-image{ border-style:dashed !important; opacity:.65 !important; }
 
 /* ---------- 弹窗 / 设置 ---------- */
 .modal{
@@ -14469,6 +14275,305 @@ img{ max-width:100%; }
 .minimized-phone{ top:calc(75px + env(safe-area-inset-top, 0px)) !important; right:calc(15px + env(safe-area-inset-right, 0px)) !important; }
 </style>
 
+<!-- ============================================================
+     聊天界面皮肤 Chat Skin
+     聊天区 / 气泡 / 头像 / 时间 / 引用 / 输入区的美化全部集中在这段
+     · 全部走 --chat-* 变量，改 :root 里的值即可整体换肤
+     · 本段刻意不用 !important，方便后面的 #customChatCss 用普通写法覆盖
+     ============================================================ -->
+<style id="oqChatSkin">
+/* ============================================================
+   聊天界面皮肤 · 变量驱动版
+   1) 所有样式只作用于聊天页（消息列表 + 底部输入区）
+   2) 选择器保持单/双层类名 + !important，和原皮肤同优先级
+      —— 你在下面的 #customChatCss 里用同样的类名再写一遍就能覆盖
+   3) 想整体换风格，只改下面这批 --chat-* 变量即可
+   ============================================================ */
+:root{
+    /* —— 布局 —— */
+    --chat-pad-x:16px;
+    --chat-pad-top:10px;
+    --chat-pad-bottom:6px;
+    --chat-gap:18px;
+    --chat-row-gap:9px;
+    --chat-row-max:94%;
+    --chat-content-max:88%;
+    --chat-msg-gap:6px;
+
+    /* —— 头像 —— */
+    --chat-avatar-size:38px;
+    --chat-avatar-radius:6px;
+    --chat-avatar-bg:var(--oq-soft);
+    --chat-avatar-fg:var(--oq-ink-soft);
+    --chat-avatar-border:1px solid var(--oq-line);
+    --chat-avatar-font:13px;
+    --chat-avatar-weight:var(--w-medium);
+
+    /* —— 气泡通用 —— */
+    --chat-bubble-pad:10px 14px;
+    --chat-bubble-font:1em;
+    --chat-bubble-lh:1.58;
+    --chat-bubble-weight:var(--w-normal);
+    --chat-bubble-border-w:1px;
+
+    /* —— 对方气泡 —— */
+    --chat-peer-bg:var(--oq-surface);
+    --chat-peer-fg:var(--text-color);
+    --chat-peer-border:var(--oq-line);
+    --chat-peer-shadow:0 1px 2px rgba(17,24,39,.03);
+    --chat-peer-radius:16px 16px 16px 6px;
+
+    /* —— 我的气泡 —— */
+    --chat-me-bg:var(--oq-user-bg);
+    --chat-me-fg:var(--oq-user-fg);
+    --chat-me-border:transparent;
+    --chat-me-shadow:var(--oq-shadow-sm);
+    --chat-me-radius:16px 16px 6px 16px;
+
+    /* —— 图片消息 —— */
+    --chat-image-radius:14px;
+    --chat-image-border:1px solid var(--oq-line);
+    --chat-image-pad:3px;
+
+    /* —— 时间 / 日期分隔 —— */
+    --chat-time-size:10px;
+    --chat-time-color:var(--oq-ink-mute);
+    --chat-date-bg:var(--oq-soft);
+    --chat-date-fg:var(--oq-ink-soft);
+    --chat-date-time-size:11px;
+    --chat-date-radius:999px;
+
+    /* —— 系统消息 / 引用 —— */
+    --chat-system-bg:var(--oq-soft);
+    --chat-system-fg:var(--oq-ink-mute);
+    --chat-system-radius:999px;
+    --chat-quote-bg:var(--oq-soft);
+    --chat-quote-radius:10px;
+    --chat-quote-img-radius:6px;
+    --chat-quote-me-bg:rgba(255,255,255,.16);
+
+    /* —— 输入区 —— */
+    --chat-input-wrap-pad-x:14px;
+    --chat-input-wrap-pad-top:6px;
+    --chat-input-wrap-pad-bottom:8px;
+    --chat-input-bg:var(--oq-surface);
+    --chat-input-border:1px solid var(--oq-line);
+    --chat-input-radius:24px;
+    --chat-input-shadow:var(--oq-shadow);
+    --chat-input-pad:6px 8px 6px 10px;
+    --chat-input-text-size:15px;
+    --chat-send-bg:var(--oq-user-bg);
+    --chat-send-fg:var(--oq-user-fg);
+    --chat-send-radius:18px;
+    --chat-send-pad:9px 15px;
+}
+
+/* ---------- 消息列表容器 ---------- */
+.chat-container{
+    gap:var(--chat-gap) !important;
+    padding:var(--chat-pad-top) calc(var(--chat-pad-x) + var(--oq-sar)) var(--chat-pad-bottom) calc(var(--chat-pad-x) + var(--oq-sal)) !important;
+}
+.load-more{
+    text-align:center !important;
+    text-decoration:none !important;
+    text-transform:none !important;
+    font-style:normal !important;
+    font-weight:var(--w-medium) !important;
+    font-size:11px !important;
+    letter-spacing:.04em !important;
+    color:var(--oq-ink-mute) !important;
+}
+
+/* ---------- 跨天时间分隔 ---------- */
+.visual-date-divider{ margin:8px 0 4px !important; align-items:center !important; transform:none !important; }
+.v-time-box{
+    background:var(--chat-date-bg) !important;
+    color:var(--chat-date-fg) !important;
+    padding:4px 12px !important;
+    border-radius:var(--chat-date-radius) !important;
+    font-style:normal !important;
+    font-weight:var(--w-medium) !important;
+    gap:6px !important;
+    transform:none !important;
+}
+.v-time{ font-size:var(--chat-date-time-size) !important; line-height:1.2 !important; font-weight:var(--w-medium) !important; }
+.v-date{ font-size:11px !important; letter-spacing:0 !important; opacity:1 !important; font-weight:var(--w-normal) !important; }
+
+/* ---------- 消息行 / 头像 ---------- */
+.message{ gap:var(--chat-row-gap) !important; max-width:var(--chat-row-max) !important; align-items:flex-start !important; }
+.avatar-container{ width:var(--chat-avatar-size) !important; height:var(--chat-avatar-size) !important; }
+.avatar{
+    border:var(--chat-avatar-border) !important;
+    border-radius:var(--chat-avatar-radius) !important;
+    background-color:var(--chat-avatar-bg) !important;
+    color:var(--chat-avatar-fg) !important;
+    box-shadow:none !important;
+    font-weight:var(--chat-avatar-weight) !important;
+    font-size:var(--chat-avatar-font) !important;
+}
+.avatar-frame{ pointer-events:none !important; }
+.msg-content{ gap:var(--chat-msg-gap) !important; max-width:var(--chat-content-max) !important; }
+
+/* ---------- 气泡（双方共用样式 → 各自的配色变量在 .yume / .user 上） ---------- */
+.message.yume{
+    --oq-b-bg:var(--chat-peer-bg);
+    --oq-b-fg:var(--chat-peer-fg);
+    --oq-b-border:var(--chat-peer-border);
+    --oq-b-shadow:var(--chat-peer-shadow);
+    --oq-b-radius:var(--chat-peer-radius);
+}
+.message.user{
+    --oq-b-bg:var(--chat-me-bg);
+    --oq-b-fg:var(--chat-me-fg);
+    --oq-b-border:var(--chat-me-border);
+    --oq-b-shadow:var(--chat-me-shadow);
+    --oq-b-radius:var(--chat-me-radius);
+}
+.bubble{
+    padding:var(--chat-bubble-pad) !important;
+    border:var(--chat-bubble-border-w) solid var(--oq-b-border) !important;
+    background:var(--oq-b-bg) !important;
+    color:var(--oq-b-fg) !important;
+    box-shadow:var(--oq-b-shadow) !important;
+    border-radius:var(--oq-b-radius) !important;
+    font-size:var(--chat-bubble-font) !important;
+    line-height:var(--chat-bubble-lh) !important;
+    font-weight:var(--chat-bubble-weight) !important;
+    word-break:break-word !important;
+}
+.chat-image{
+    border:var(--chat-image-border) !important;
+    background:var(--oq-surface) !important;
+    padding:var(--chat-image-pad) !important;
+    border-radius:var(--chat-image-radius) !important;
+    box-shadow:var(--oq-shadow-sm) !important;
+}
+.timestamp-container{
+    font-size:var(--chat-time-size) !important;
+    font-weight:var(--w-normal) !important;
+    color:var(--chat-time-color) !important;
+    opacity:.9 !important;
+    padding-bottom:2px !important;
+    font-style:normal !important;
+}
+
+/* ---------- 正在输入 ---------- */
+.typing-indicator{
+    margin:4px 8px 4px 2px !important;
+    padding:8px 12px 8px 8px !important;
+    background:var(--oq-surface) !important;
+    border:1px solid var(--oq-line) !important;
+    border-radius:16px !important;
+    box-shadow:var(--oq-shadow-sm) !important;
+    font-weight:var(--w-normal) !important;
+    font-size:12px !important;
+    color:var(--oq-ink-soft) !important;
+}
+.typing-avatar{
+    width:24px !important; height:24px !important;
+    border:1px solid var(--oq-line) !important;
+    background-color:var(--oq-soft) !important;
+    font-weight:var(--w-medium) !important;
+}
+.typing-name{ opacity:.7 !important; }
+.typing-dots span{ width:4px !important; height:4px !important; background:var(--oq-ink-mute) !important; }
+
+/* ---------- 系统消息 / 引用 ---------- */
+.system-msg-content{
+    background:var(--chat-system-bg) !important;
+    color:var(--chat-system-fg) !important;
+    padding:5px 12px !important;
+    border-radius:var(--chat-system-radius) !important;
+    font-size:11px !important;
+    font-weight:var(--w-normal) !important;
+    letter-spacing:.02em !important;
+}
+.quote-box{
+    background:var(--chat-quote-bg) !important;
+    border:none !important;
+    border-radius:var(--chat-quote-radius) !important;
+    padding:8px 10px !important;
+    font-size:.82em !important;
+    opacity:1 !important;
+    gap:3px !important;
+    margin-bottom:8px !important;
+}
+.user .quote-box{ background:var(--chat-quote-me-bg) !important; color:var(--oq-user-fg) !important; }
+.quote-name{ font-weight:var(--w-medium) !important; opacity:.85 !important; }
+.quote-name::before{ content:none !important; }
+.quote-text{ opacity:.65 !important; }
+.quote-img{ border:none !important; border-radius:var(--chat-quote-img-radius) !important; }
+.input-quote-preview{
+    background:var(--oq-surface) !important;
+    border:1px solid var(--oq-line) !important;
+    border-bottom:none !important;
+    border-radius:16px 16px 0 0 !important;
+    padding:9px 14px !important;
+    margin-bottom:-1px !important;
+    font-weight:var(--w-normal) !important;
+    font-size:12px !important;
+    color:var(--oq-ink-soft) !important;
+}
+.input-quote-preview .close-btn{ color:var(--oq-ink-mute) !important; }
+
+/* ---------- 底部输入区 ---------- */
+.input-wrapper{
+    background:transparent !important;
+    padding:var(--chat-input-wrap-pad-top) calc(var(--chat-input-wrap-pad-x) + var(--oq-sar)) calc(var(--chat-input-wrap-pad-bottom) + var(--oq-sab)) calc(var(--chat-input-wrap-pad-x) + var(--oq-sal)) !important;
+}
+.input-top-tag{ display:none !important; }
+.input-area{
+    background:var(--chat-input-bg) !important;
+    border:var(--chat-input-border) !important;
+    border-radius:var(--chat-input-radius) !important;
+    box-shadow:var(--chat-input-shadow) !important;
+    padding:var(--chat-input-pad) !important;
+    gap:6px !important;
+}
+.tool-btns{ gap:4px !important; padding-left:0 !important; }
+.tool-icon-btn{
+    width:34px !important; height:34px !important;
+    background:transparent !important;
+    border:none !important;
+    box-shadow:none !important;
+    color:var(--oq-ink-soft) !important;
+    border-radius:var(--btn-radius,50%) !important;
+    transition:background .18s ease, transform .18s ease !important;
+}
+.tool-icon-btn:active{ transform:scale(.92) !important; background:var(--oq-soft) !important; box-shadow:none !important; }
+.tool-icon-btn svg{ width:18px !important; height:18px !important; stroke-width:1.7 !important; }
+.input-box{ border-left:none !important; padding-left:2px !important; gap:2px; }
+.main-input{
+    padding:7px 4px !important;
+    font-size:var(--chat-input-text-size) !important;
+    font-weight:var(--w-normal) !important;
+    line-height:1.45 !important;
+    color:var(--text-color) !important;
+    caret-color:var(--oq-ink);
+}
+.send-btn{
+    background:var(--chat-send-bg) !important;
+    color:var(--chat-send-fg) !important;
+    border:none !important;
+    border-radius:var(--chat-send-radius) !important;
+    padding:var(--chat-send-pad) !important;
+    font-size:11px !important;
+    font-weight:var(--w-medium) !important;
+    letter-spacing:.08em !important;
+    text-transform:uppercase !important;
+    box-shadow:none !important;
+    transition:transform .16s ease, opacity .16s ease !important;
+}
+.send-btn:active{ transform:scale(.96) !important; opacity:.85 !important; box-shadow:none !important; }
+#chatContainer ~ .input-wrapper .tool-icon-btn.active-batch{
+    background:var(--oq-ink) !important;
+    color:var(--oq-user-fg) !important;
+    border-color:var(--oq-ink) !important;
+    animation:none !important;
+}
+.message.batch-queued .bubble, .message.batch-queued .chat-image{ border-style:dashed !important; opacity:.65 !important; }
+</style>
+
 <!-- 动态注入的自定义样式（放在基础皮肤之后，保证用户自定义优先） -->
 <style id="customFontCss"></style>
 <style id="customThemeCss"></style>
@@ -14517,17 +14622,6 @@ body{
     padding-bottom:10px !important;
 }
 
-/* 聊天区与输入区贴边，只按安全区内缩可点区域 */
-.chat-container{
-    padding-top:10px !important;
-    padding-left:calc(16px + var(--oq-sal)) !important;
-    padding-right:calc(16px + var(--oq-sar)) !important;
-    padding-bottom:6px !important;
-}
-.input-wrapper{
-    padding:6px calc(14px + var(--oq-sar)) calc(8px + var(--oq-sab)) calc(14px + var(--oq-sal)) !important;
-    background:transparent !important;
-}
 
 /* 底部工具条 / 弹窗跟随安全区 */
 .multi-select-bar{ padding-bottom:calc(10px + var(--oq-sab)) !important; }
@@ -14536,6 +14630,49 @@ body{
 /* 开屏也铺满整屏 */
 #splashScreen{ position:fixed !important; inset:0 !important; }
 </style>
+
+<!-- 聊天界面全局自定义样式：最后加载，优先级最高，直接写 CSS 即可（本文件内普通写法就能覆盖上面的皮肤） -->
+<style id="customChatCss">
+/* ──────────────────────────────────────────────────────────────
+   聊天界面全局美化 · 自定义区（最后一道样式，优先级最高的一层）
+   ──────────────────────────────────────────────────────────────
+   【怎么覆盖】上面的皮肤每条都是「单/双类名 + !important」，
+   这里照抄同样的类名 + !important 就能压过去，例如：
+
+     :root{ --chat-peer-radius:20px; --chat-me-bg:#111; }
+     .bubble{ padding:12px 16px !important; }
+     #chatContainer .bubble{ letter-spacing:.01em !important; }
+     .input-wrapper .input-area{ border-radius:28px !important; }
+     #chatContainer::after{ content:""; ... }
+
+   只改外观优先用变量（一个变量全站生效）；改结构/加动画再上选择器，记得带 !important。
+
+   内置变量（在 :root 覆盖即可全局生效）：
+     布局   --chat-pad-x / --chat-pad-top / --chat-pad-bottom / --chat-gap
+            --chat-row-gap / --chat-row-max / --chat-content-max / --chat-msg-gap
+     头像   --chat-avatar-size / --chat-avatar-radius / --chat-avatar-bg / --chat-avatar-fg
+            --chat-avatar-border / --chat-avatar-font / --chat-avatar-weight
+     气泡   --chat-bubble-pad / --chat-bubble-font / --chat-bubble-lh
+            --chat-bubble-weight / --chat-bubble-border-w
+     对方   --chat-peer-bg / --chat-peer-fg / --chat-peer-border / --chat-peer-shadow / --chat-peer-radius
+     我的   --chat-me-bg / --chat-me-fg / --chat-me-border / --chat-me-shadow / --chat-me-radius
+     图片   --chat-image-radius / --chat-image-border / --chat-image-pad
+     时间   --chat-time-size / --chat-time-color / --chat-date-bg / --chat-date-fg
+            --chat-date-time-size / --chat-date-radius
+     系统   --chat-system-bg / --chat-system-fg / --chat-system-radius
+            --chat-quote-bg / --chat-quote-radius / --chat-quote-img-radius / --chat-quote-me-bg
+     输入   --chat-input-wrap-pad-x / --chat-input-wrap-pad-top / --chat-input-wrap-pad-bottom
+            --chat-input-bg / --chat-input-border / --chat-input-radius / --chat-input-shadow
+            --chat-input-pad / --chat-input-text-size
+            --chat-send-bg / --chat-send-fg / --chat-send-radius / --chat-send-pad
+
+   常用节点：#chatContainer .message(.yume/.user)  .avatar  .msg-content  .bubble  .chat-image
+             .timestamp-container  .visual-date-divider  .system-msg-content  .quote-box
+             .typing-indicator  .input-wrapper  .input-area  .main-input  .send-btn
+   安全区变量（刘海 / 底部横条）：--oq-sat / --oq-sab / --oq-sal / --oq-sar
+   ────────────────────────────────────────────────────────────── */
+</style>
+
 
 <script>
 /* 全屏高度：与 O_Q 同一套逻辑。

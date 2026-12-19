@@ -1,5 +1,5 @@
 // 缓存版本号：每次大改可递增；页面会自动检测并刷新到最新版本
-const CACHE_NAME = 'illusion-chat-shell-v4';
+const CACHE_NAME = 'illusion-chat-shell-v5';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon.png', './silence.mp3'];
 const NETWORK_TIMEOUT = 4500;
 
