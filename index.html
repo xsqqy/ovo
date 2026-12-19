@@ -14537,26 +14537,35 @@ body{
 </style>
 
 <script>
-/* 真机全屏高度修正：iOS 地址栏 / Android 手势条收起时补足可视高度 */
+/* 全屏高度：与 O_Q 同一套逻辑。
+   - 主屏幕(standalone/fullscreen)启动时没有浏览器 UI，用 100vh 即物理全屏
+   - 浏览器里用 100dvh（随机身 UI 收放）
+   - 只有键盘弹起、可视区被压缩超过 120px 时才临时锁 visualViewport 高度 */
 (function(){
-    var lastH = 0;
-    function syncAppHeight(){
-        var h = window.innerHeight || 0;
-        if(!h) return;
+    var root = document.documentElement;
+    var standalone = !!(navigator.standalone ||
+        (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)));
+    var base = standalone ? '100vh' : '100dvh';
+
+    function fit(){
         var vv = window.visualViewport;
-        /* 键盘弹起时可视高度会骤降，不能用它压扁整页 */
-        if(vv && vv.height && vv.height < h - 150) return;
-        if(lastH && h < lastH - 150) return;
-        lastH = h;
-        document.documentElement.style.setProperty('--app-h', h + 'px');
+        if(!vv){ root.style.setProperty('--app-h', base); return; }
+        var wh = window.innerHeight || vv.height;
+        if(vv.height > 0 && wh - vv.height > 120){
+            root.style.setProperty('--app-h', vv.height + 'px');
+            root.setAttribute('data-kb','open');
+        } else {
+            root.removeAttribute('data-kb');
+            root.style.setProperty('--app-h', base);
+        }
     }
-    syncAppHeight();
-    window.addEventListener('resize', syncAppHeight);
-    window.addEventListener('orientationchange', function(){ setTimeout(syncAppHeight, 220); });
+    fit();
     if(window.visualViewport){
-        window.visualViewport.addEventListener('resize', syncAppHeight);
+        window.visualViewport.addEventListener('resize', fit);
+        window.visualViewport.addEventListener('scroll', fit);
     }
-    document.addEventListener('visibilitychange', function(){ if(!document.hidden) syncAppHeight(); });
+    window.addEventListener('orientationchange', function(){ setTimeout(fit, 220); });
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) fit(); });
 })();
 </script>
 
