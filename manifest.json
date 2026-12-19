@@ -1,8 +1,12 @@
 {
   "name": "Illusion Chat",
   "short_name": "Illusion",
+  "id": "./",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "portrait",
   "background_color": "#F7F8FA",
   "theme_color": "#F7F8FA",
   "icons": [
