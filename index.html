@@ -14511,20 +14511,21 @@ body{
 /* 顶栏：内容让开状态栏/刘海，背景仍铺到最顶 */
 .header{
     top:0 !important;
-    padding-top:calc(8px + var(--oq-sat)) !important;
+    padding-top:calc(16px + var(--oq-sat)) !important;
     padding-left:calc(14px + var(--oq-sal)) !important;
     padding-right:calc(14px + var(--oq-sar)) !important;
-    padding-bottom:6px !important;
+    padding-bottom:10px !important;
 }
 
 /* 聊天区与输入区贴边，只按安全区内缩可点区域 */
 .chat-container{
+    padding-top:10px !important;
     padding-left:calc(16px + var(--oq-sal)) !important;
     padding-right:calc(16px + var(--oq-sar)) !important;
     padding-bottom:6px !important;
 }
 .input-wrapper{
-    padding:6px calc(14px + var(--oq-sar)) calc(6px + var(--oq-sab)) calc(14px + var(--oq-sal)) !important;
+    padding:6px calc(14px + var(--oq-sar)) calc(8px + var(--oq-sab)) calc(14px + var(--oq-sal)) !important;
     background:transparent !important;
 }
 
@@ -14546,6 +14547,30 @@ body{
     var standalone = !!(navigator.standalone ||
         (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)));
     var base = standalone ? '100vh' : '100dvh';
+
+    /* 刘海兜底：某些主屏幕模式下 env(safe-area-inset-*) 会返回 0，
+       此时按屏幕比例识别全面屏机型，补一个最小安全区，避免顶栏被刘海/状态栏压住 */
+    function safeInsetFallback(){
+        if(!standalone) return;
+        function probe(prop){
+            var d = document.createElement('div');
+            d.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:' + prop + ';opacity:0;pointer-events:none;';
+            document.body.appendChild(d);
+            var h = d.getBoundingClientRect().height;
+            d.parentNode.removeChild(d);
+            return h;
+        }
+        var sat = probe('env(safe-area-inset-top, 0px)');
+        var sab = probe('env(safe-area-inset-bottom, 0px)');
+        var sh = (window.screen && window.screen.height) || 0;
+        var sw = (window.screen && window.screen.width) || 0;
+        var ratio = (sh && sw) ? (Math.max(sh, sw) / Math.min(sh, sw)) : 0;
+        var notched = ratio >= 2.05; /* iPhone X 及以后 / 安卓全面屏 */
+        if(notched && sat < 20) document.documentElement.style.setProperty('--oq-sat', '48px');
+        if(notched && sab < 12) document.documentElement.style.setProperty('--oq-sab', '34px');
+    }
+    safeInsetFallback();
+    window.addEventListener('orientationchange', function(){ setTimeout(safeInsetFallback, 260); });
 
     function fit(){
         var vv = window.visualViewport;
