@@ -79,26 +79,29 @@ button, input, textarea, select {
     box-shadow: var(--ios-seg-shadow);
 }
 
-/* ---- 液态玻璃 ---- */
+/* ---- 液态玻璃（轻量灰阶版）----
+   原则：只用静态灰阶渐变 + 半透明白底 + 细描边模拟玻璃，
+   不使用 filter: blur() 大图层、不做无限动画、不做大面积 backdrop-filter，
+   保证中低端手机也不掉帧、不卡死。 */
 html[data-surface="liquid"] body {
-    background: #e9ecf6 !important;
+    background: #f2f3f5 !important;
 }
 
 html[data-surface="liquid"] body::before {
     content: "";
     position: fixed;
-    inset: -12%;
+    inset: 0;
     z-index: 0;
     pointer-events: none;
     background:
-        radial-gradient(42% 36% at 16% 10%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 72%),
-        radial-gradient(40% 40% at 86% 16%, rgba(176, 198, 255, 0.78), rgba(176, 198, 255, 0) 72%),
-        radial-gradient(52% 46% at 72% 90%, rgba(255, 203, 224, 0.8), rgba(255, 203, 224, 0) 70%),
-        radial-gradient(46% 42% at 10% 84%, rgba(184, 236, 224, 0.78), rgba(184, 236, 224, 0) 72%),
-        linear-gradient(160deg, #eef1fb 0%, #f7f2f8 52%, #eaf4f6 100%);
-    filter: blur(22px) saturate(118%);
-    transform: translateZ(0);
-    animation: lgFloat 22s ease-in-out infinite alternate;
+        radial-gradient(46% 38% at 14% 8%, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0) 70%),
+        radial-gradient(44% 40% at 88% 16%, rgba(226, 228, 233, 0.9), rgba(226, 228, 233, 0) 72%),
+        radial-gradient(52% 46% at 74% 92%, rgba(232, 233, 236, 0.92), rgba(232, 233, 236, 0) 70%),
+        radial-gradient(48% 44% at 8% 86%, rgba(240, 241, 243, 0.95), rgba(240, 241, 243, 0) 72%),
+        linear-gradient(165deg, #f7f8fa 0%, #eef0f3 52%, #f5f6f8 100%);
+    transform: none;
+    animation: none;
+    contain: strict;
 }
 
 html[data-surface="liquid"][data-lg-photo="1"] body::before {
@@ -112,20 +115,15 @@ html[data-surface="liquid"]:not([data-lg-photo="1"]) .home-page-bg {
 }
 
 html[data-theme="dark"][data-surface="liquid"] body {
-    background: #0a0a0d !important;
+    background: #0b0b0c !important;
 }
 
 html[data-theme="dark"][data-surface="liquid"] body::before {
     background:
-        radial-gradient(44% 38% at 18% 12%, rgba(86, 96, 140, 0.55), rgba(0, 0, 0, 0) 72%),
-        radial-gradient(42% 40% at 84% 20%, rgba(120, 84, 140, 0.45), rgba(0, 0, 0, 0) 72%),
-        radial-gradient(50% 44% at 70% 88%, rgba(50, 92, 110, 0.45), rgba(0, 0, 0, 0) 72%),
-        linear-gradient(160deg, #0b0c11 0%, #121017 55%, #0c1114 100%);
-}
-
-@keyframes lgFloat {
-    from { transform: translate3d(-1.2%, -0.8%, 0) scale(1.01); }
-    to { transform: translate3d(1.2%, 1%, 0) scale(1.03); }
+        radial-gradient(44% 38% at 18% 12%, rgba(58, 60, 66, 0.6), rgba(0, 0, 0, 0) 72%),
+        radial-gradient(42% 40% at 84% 20%, rgba(44, 46, 52, 0.55), rgba(0, 0, 0, 0) 72%),
+        radial-gradient(50% 44% at 70% 88%, rgba(34, 36, 40, 0.6), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(165deg, #101012 0%, #0a0a0b 55%, #121214 100%);
 }
 
 html[data-surface="liquid"] body,
@@ -138,6 +136,7 @@ html[data-surface="liquid"] .moments-page {
     background: transparent !important;
 }
 
+/* 玻璃卡片：静态半透明白 + 极细描边，不加 backdrop-filter */
 html[data-surface="liquid"] .hero-card,
 html[data-surface="liquid"] .home-nav-bar,
 html[data-surface="liquid"] .app-icon,
@@ -153,18 +152,25 @@ html[data-surface="liquid"] .customize-section,
 html[data-surface="liquid"] .widget-row,
 html[data-surface="liquid"] .icon-grid-item,
 html[data-surface="liquid"] .chat-header,
-html[data-surface="liquid"] .input-area,
-html[data-surface="liquid"] .message-bubble,
-html[data-surface="liquid"] .message-received,
-html[data-surface="liquid"] .message-sent,
 html[data-surface="liquid"] .desk-widget .widget-inner,
 html[data-surface="liquid"] .photo-frame {
-    background: rgba(255, 255, 255, 0.52) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.62) !important;
-    box-shadow: 0 10px 30px rgba(60, 50, 90, 0.10),
-                inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+    background: rgba(255, 255, 255, 0.62) !important;
+    border: 1px solid rgba(255, 255, 255, 0.7) !important;
+    box-shadow: 0 10px 28px rgba(30, 32, 38, 0.07),
+                inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+/* 消息气泡保持可读：不加模糊，只有一点通透 */
+html[data-surface="liquid"] .message-bubble,
+html[data-surface="liquid"] .message-received {
+    background: rgba(246, 246, 247, 0.92) !important;
+    border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    box-shadow: none !important;
+}
+html[data-surface="liquid"] .message-sent {
+    background: #111111 !important;
+    border: none !important;
+    box-shadow: none !important;
 }
 
 html[data-theme="dark"][data-surface="liquid"] .hero-card,
@@ -182,23 +188,23 @@ html[data-theme="dark"][data-surface="liquid"] .customize-section,
 html[data-theme="dark"][data-surface="liquid"] .widget-row,
 html[data-theme="dark"][data-surface="liquid"] .icon-grid-item,
 html[data-theme="dark"][data-surface="liquid"] .chat-header,
-html[data-theme="dark"][data-surface="liquid"] .input-area,
-html[data-theme="dark"][data-surface="liquid"] .message-bubble,
-html[data-theme="dark"][data-surface="liquid"] .message-received,
-html[data-theme="dark"][data-surface="liquid"] .message-sent,
 html[data-theme="dark"][data-surface="liquid"] .photo-frame {
-    background: rgba(28, 28, 34, 0.55) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45),
-                inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+    background: rgba(26, 26, 28, 0.68) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme="dark"][data-surface="liquid"] .message-received {
+    background: rgba(38, 38, 40, 0.92) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 /* 液态下输入框、按钮更 iOS */
 html[data-surface="liquid"] .input-area input,
 html[data-surface="liquid"] .input-area textarea,
 html[data-surface="liquid"] .cz-input {
-    background: rgba(255, 255, 255, 0.66) !important;
-    border: 1px solid rgba(255, 255, 255, 0.7) !important;
+    background: rgba(255, 255, 255, 0.82) !important;
+    border: 1px solid rgba(0, 0, 0, 0.06) !important;
     border-radius: 14px !important;
 }
 

@@ -1,14 +1,19 @@
 /* ============================================================
-   全屏与安全区
-   - 真机铺满：主屏幕(standalone)用 100vh，浏览器用 100dvh
-   - 刘海 / 底部横条：优先用 env(safe-area-inset-*)，
-     取不到时由 --safe-top-min / --safe-bottom-min 兜底
+   全屏与安全区（对照 O_Q 的做法）
+   1) 高度统一走 --app-h：主屏幕(standalone) = 100vh，浏览器 = 100dvh，
+      键盘弹起时由 index.html 头部脚本锁成 visualViewport 高度；
+   2) html / body 都钉死在这个高度，不留任何滚动缝；
+   3) 刘海与底部横条只用 env(safe-area-inset-*)，拿不到时由
+      --safe-top-min / --safe-bottom-min 兜底；
+   4) 底栏背景透明，让页面底色贯通到屏幕最底边，不再出现白条。
    ============================================================ */
 
 :root {
     --app-h: 100dvh;
     --safe-top-min: 0px;
     --safe-bottom-min: 0px;
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
 }
 
 @supports not (height: 100dvh) {
@@ -17,33 +22,86 @@
 
 html,
 body {
-    height: var(--app-h);
+    height: var(--app-h) !important;
+    min-height: var(--app-h) !important;
+    max-height: var(--app-h) !important;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+
+html {
+    background: var(--primary-bg, #fafbfc) !important;
 }
 
 body {
+    background-color: var(--primary-bg, #fafbfc) !important;
+}
+
+/* 所有全屏层都用同一把尺子，避免和 --app-h 不一致露出底边 */
+#splash-declaration,
+.home-page-bg,
+.tour-overlay {
     height: var(--app-h) !important;
+    min-height: var(--app-h) !important;
+    box-sizing: border-box;
 }
 
-/* 顶部：聊天页顶栏 */
-.header {
-    padding-top: max(env(safe-area-inset-top, 0px), var(--safe-top-min)) !important;
+/* 顶部：聊天页顶栏 + 首页顶区，避开刘海/灵动岛 */
+.header,
+.chat-header,
+.home-top-bar,
+.home-header {
+    padding-top: max(var(--sat), var(--safe-top-min)) !important;
 }
 
-/* 底部：输入区与消息区 */
+/* 底部输入区：背景透明，只保留一条细分隔线，安全区交给底部内边距 */
 .input-area-wrapper {
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-min)) !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-top: none !important;
+    padding-bottom: max(var(--sab), var(--safe-bottom-min)) !important;
     padding-left: env(safe-area-inset-left, 0px) !important;
     padding-right: env(safe-area-inset-right, 0px) !important;
 }
 
+.input-area {
+    border-top: 1px solid var(--border-color, #e9e9e9) !important;
+}
+
+/* 消息区底部留出的高度 = 输入区实高，不留多余空白 */
 .main-chat-area {
-    padding-bottom: calc(70px + max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-min))) !important;
+    padding-bottom: calc(64px + max(var(--sab), var(--safe-bottom-min))) !important;
+}
+
+body.immersive-mode .main-chat-area {
+    padding-bottom: calc(64px + max(var(--sab), var(--safe-bottom-min))) !important;
 }
 
 /* 开场声明页 */
 #splash-declaration {
-    height: var(--app-h);
-    padding-top: max(env(safe-area-inset-top, 0px), var(--safe-top-min));
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-min));
-    box-sizing: border-box;
+    padding-top: max(var(--sat), var(--safe-top-min));
+    padding-bottom: max(var(--sab), var(--safe-bottom-min));
+}
+
+/* 独立页面面板：底部同样让出横条高度 */
+#settings-modal .modal-content,
+#appearance-modal .modal-content,
+#chat-modal .modal-content,
+#advanced-modal .modal-content,
+#data-modal .modal-content,
+#stats-modal .modal-content,
+#session-modal .modal-content,
+#custom-replies-modal .modal-content,
+#theme-editor-modal .modal-content,
+#diary-modal .modal-content,
+#mood-modal .modal-content,
+#accounting-modal .modal-content,
+#moyu-modal .modal-content,
+#call-records-modal .modal-content,
+#group-chat-modal .modal-content,
+#group-member-edit-modal .modal-content,
+#envelope-modal .modal-content {
+    padding-bottom: max(var(--sab), 20px) !important;
 }

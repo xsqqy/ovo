@@ -43,7 +43,7 @@
 /* ===== 屏幕切换 ===== */
 .pet-container .screen {
     display: none;
-    min-height: calc(100vh - 60px);
+    min-height: calc(var(--app-h, 100dvh) - 60px);
 }
 
 .pet-container .screen.active {
@@ -103,7 +103,7 @@
     margin: 0 auto;
     padding: 60px 20px;
     text-align: center;
-    min-height: 100vh;
+    min-height: var(--app-h, 100dvh);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -156,7 +156,7 @@
     margin: 0 auto;
     padding: 60px 20px;
     text-align: center;
-    min-height: 100vh;
+    min-height: var(--app-h, 100dvh);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1658,7 +1658,7 @@
     top: 0 !important;
     left: 0 !important;
     width: 100vw !important;
-    height: 100vh !important;
+    height: var(--app-h, 100dvh) !important;
     background: rgba(93, 78, 55, 0.6);
     z-index: 9999999 !important;
     align-items: center;

@@ -88,9 +88,10 @@
     }
 
     function persist() {
+        /* 只写这两个独立键，不触发 saveData 的整站重绘，
+           否则切一下「液态」就会被打回首页，看起来像卡死 */
         try { AppStore.setItem(MODE_KEY, mode); } catch (e) {}
         try { AppStore.setItem(SURF_KEY, surface); } catch (e) {}
-        try { if (typeof window.saveData === 'function') window.saveData(); } catch (e) {}
     }
 
     window.setThemeMode = function (m) {
@@ -150,12 +151,29 @@
         } catch (e) {}
     }
 
-    document.addEventListener('DOMContentLoaded', function () {
+    /* 兜底：脚本是动态注入的，DOMContentLoaded 往往早已触发；
+       这里额外挂一个全局委托，保证「原始 / 液态」随时点都能响应 */
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var surfBtn = t.closest('button[data-surface-style]');
+        if (surfBtn) { window.setSurfaceStyle(surfBtn.getAttribute('data-surface-style')); return; }
+        var modeBtn = t.closest('#appearance-mode-seg button[data-mode]');
+        if (modeBtn) { window.setThemeMode(modeBtn.getAttribute('data-mode')); }
+    }, true);
+
+    function boot() {
         bind();
         startAuto();
-        setTimeout(bind, 900);
-        setTimeout(bind, 2200);
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+    setTimeout(boot, 400);
+    setTimeout(boot, 1500);
 
     // 早期先把质感与主题挂上，避免首屏闪一下
     try {

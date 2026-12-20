@@ -32,11 +32,12 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
 }
 
 .input-area-wrapper {
-    padding-bottom: 0 !important;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px) !important;
+    background: transparent !important;
 }
 
 .main-chat-area {
-    padding-bottom: 62px !important;
+    padding-bottom: calc(64px + max(env(safe-area-inset-bottom, 0px), 0px)) !important;
 }
 
 /* 2. 弹窗整体收一点，避开刘海；

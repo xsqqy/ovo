@@ -24,7 +24,7 @@
 .moments-container .app-container {
   max-width: 100%;
   margin: 0 auto;
-  min-height: 100vh;
+  min-height: var(--app-h, 100dvh);
   background: #f7f7f7;
   position: relative;
 }
