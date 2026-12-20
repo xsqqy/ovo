@@ -157,9 +157,10 @@
         setTimeout(bind, 2200);
     });
 
-    // 早期先把 surface 属性挂上，避免首屏闪一下
+    // 早期先把质感与主题挂上，避免首屏闪一下
     try {
         document.documentElement.setAttribute('data-surface', surface);
         document.documentElement.setAttribute('data-mode', mode);
+        document.documentElement.setAttribute('data-theme', wantDark() ? 'dark' : 'light');
     } catch (e) {}
 })();
