@@ -303,16 +303,117 @@
         });
     }
 
+    /* ================= 5. 今日状态：在线状态 + 火花天数 ================= */
+    function buildDaily() {
+        var mood = document.getElementById('dg-mood-panel');
+        if (!mood) return;
+        if (mood.dataset.c2 !== '1') {
+            mood.dataset.c2 = '1';
+            var online = mk('c2-dg-online',
+                '<span class="c2-dot"></span>' +
+                '<span class="c2-dg-online-label">在线状态</span>' +
+                '<span class="c2-dg-online-val" id="c2-dg-online-val">在线</span>');
+            mood.parentNode.insertBefore(online, mood.nextSibling);
+        }
+        var grid = document.querySelector('#daily-greeting-modal .dg-info-grid');
+        if (grid && grid.dataset.c2 !== '1') {
+            grid.dataset.c2 = '1';
+            var cell = mk('dg-info-cell',
+                '<div class="dg-info-cell-icon">' +
+                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="1.5">' +
+                '<path d="M12 22c4.2 0 7-2.6 7-6 0-2.4-1.2-4.2-2.6-6C14.6 7.6 13 6 13 3c-1 2-6 4-6 9 0 4 2 10 5 10z"/></svg></div>' +
+                '<div class="dg-info-cell-label">火花天数</div>' +
+                '<div class="dg-info-cell-val" id="c2-dg-spark">0 天</div>');
+            grid.appendChild(cell);
+        }
+        syncDaily();
+    }
+
+    function sparkDays() {
+        try {
+            var raw = localStorage.getItem('chat_streak_data');
+            if (raw) {
+                var d = JSON.parse(raw);
+                if (d && d.currentStreak !== undefined && d.currentStreak !== null) return String(d.currentStreak);
+            }
+        } catch (e) { }
+        try {
+            var b = document.getElementById('spark-badge');
+            var t = b ? (b.textContent || '').trim() : '';
+            if (t) return t;
+            if (window.SparkApp) {
+                if (typeof window.SparkApp.getDays === 'function') {
+                    var v = window.SparkApp.getDays();
+                    if (v !== undefined && v !== null && v !== '') return String(v);
+                }
+                if (window.SparkApp.state && window.SparkApp.state.days !== undefined) return String(window.SparkApp.state.days);
+            }
+            if (typeof window.getSparkDays === 'function') {
+                var v2 = window.getSparkDays();
+                if (v2 !== undefined && v2 !== null && v2 !== '') return String(v2);
+            }
+        } catch (e) { }
+        return '';
+    }
+
+    function syncDaily() {
+        var ps = document.getElementById('partner-status');
+        var v = ps ? (ps.textContent || '').trim() : '';
+        var t = document.getElementById('c2-dg-online-val');
+        if (t) t.textContent = v || '在线';
+        var s = document.getElementById('c2-dg-spark');
+        if (s) {
+            var d = sparkDays();
+            s.textContent = (d && d !== '0' ? d : '0') + ' 天';
+        }
+    }
+
+    /* ================= 6. 底部收纳区：会话管理挪到通话旁边 ================= */
+    function buildExtras() {
+        var grid = document.querySelector('.wx-extras-grid');
+        if (!grid || document.getElementById('c2-session-extra')) return;
+        var item = mk('wx-extra-item',
+            '<div class="wx-extra-icon"><i class="fas fa-list-ul"></i></div>' +
+            '<div class="wx-extra-label">会话</div>');
+        item.id = 'c2-session-extra';
+        item.addEventListener('click', function () {
+            var panel = document.getElementById('collapsed-extras-panel');
+            var btn = document.getElementById('collapse-expand-btn');
+            if (panel) panel.style.display = 'none';
+            if (btn) btn.classList.remove('open');
+            var m = document.getElementById('session-modal');
+            if (m && typeof window.showModal === 'function') window.showModal(m);
+        });
+        var exitItem = grid.querySelector('.wx-extra-item:last-child');
+        var callBtn = grid.querySelector('#collapsed-call-btn');
+        var ref = exitItem || null;
+        if (callBtn && callBtn.nextSibling) ref = callBtn.nextSibling;
+        grid.insertBefore(item, ref);
+    }
+
+    /* ================= 7. 聊天设置里的「昵称」页去掉（已搬到 Settings） ===== */
+    function hideNickTab() {
+        var tab = document.querySelector('.cs-tab[data-panel="cs-panel-names"]');
+        if (tab) tab.style.display = 'none';
+        var panel = document.getElementById('cs-panel-names');
+        if (panel) panel.style.display = 'none';
+    }
+
     function boot() {
         safe(buildTopBar);
         safe(buildHub);
         safe(buildAppearance);
         safe(englishTitles);
+        safe(buildDaily);
+        safe(buildExtras);
+        safe(hideNickTab);
+        safe(syncDaily);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
     setTimeout(boot, 500);
     setTimeout(boot, 1600);
+    setInterval(function () { safe(syncNames); safe(syncDaily); }, 1200);
     window.__c2Rebuild = boot;
 })();

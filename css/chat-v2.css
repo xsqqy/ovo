@@ -511,6 +511,70 @@
     margin-left: 2px !important;
 }
 
+/* ---------------- 今日状态：在线状态 / 火花天数 ---------------- */
+.c2-dg-online {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 11px 14px;
+    background: rgba(255, 255, 255, 0.66);
+    border: 1px solid rgba(60, 45, 80, 0.08);
+    border-radius: 12px;
+    font-size: 12.5px;
+}
+
+.c2-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8FD3A8;
+    box-shadow: 0 0 0 3px rgba(143, 211, 168, 0.18);
+    flex: 0 0 auto;
+}
+
+.c2-dg-online-label { color: #8B8395; letter-spacing: 0.3px; }
+.c2-dg-online-val { margin-left: auto; color: #2B2431; font-weight: 600; }
+
+#daily-greeting-modal .dg-info-grid {
+    grid-template-columns: 1fr 1fr 1fr !important;
+    gap: 6px !important;
+}
+
+#daily-greeting-modal .dg-info-cell { padding: 10px 8px !important; }
+#daily-greeting-modal .dg-info-cell-label { font-size: 10.5px !important; }
+#daily-greeting-modal .dg-info-cell-val { font-size: 12.5px !important; }
+
+/* ---------------- 聊天头像子页：无图标、纯文字行 + 右侧开关 ---------------- */
+#appearance-panel-avatar .settings-section-title {
+    font-size: 12px !important;
+    color: #8B8395 !important;
+    margin: 4px 2px 8px !important;
+    font-weight: 600 !important;
+}
+
+#appearance-panel-avatar #in-chat-avatar-toggle-2,
+#appearance-panel-avatar #always-avatar-toggle,
+#appearance-panel-avatar #partner-name-chat-toggle {
+    background: #fff !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 14px 16px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid var(--c2-hair) !important;
+}
+
+#appearance-panel-avatar #in-chat-avatar-toggle-2 > div:first-child,
+#appearance-panel-avatar #always-avatar-toggle > div:first-child,
+#appearance-panel-avatar #partner-name-chat-toggle > div:first-child { display: none !important; }
+
+#appearance-panel-avatar #avatar-toggle-status-2,
+#appearance-panel-avatar #always-avatar-status,
+#appearance-panel-avatar #partner-name-chat-status { display: none !important; }
+
+#appearance-panel-avatar #in-chat-avatar-toggle-2 { border-radius: 16px 16px 0 0 !important; }
+#appearance-panel-avatar #partner-name-chat-toggle { border-radius: 0 0 16px 16px !important; border-bottom: 0 !important; }
+
 /* ---------------- 聊天专属夜间 ---------------- */
 html[data-chat-night="1"] #chat-container,
 html[data-chat-night="1"] .chat-container { background: #0E0E11 !important; }
