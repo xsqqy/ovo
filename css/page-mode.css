@@ -92,8 +92,8 @@ body.home-active {
     flex: 0 0 auto;
     width: 100%;
     z-index: 20;
-    height: calc(env(safe-area-inset-top, 0px) + 54px);
-    padding-top: env(safe-area-inset-top, 0px);
+    height: calc(var(--sat, 0px) + 54px);
+    padding-top: var(--sat, 0px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -224,8 +224,31 @@ body.home-active {
 #gift-cabinet-container,
 #accounting-container,
 .accounting-container {
-    padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+    padding-top: calc(var(--sat, 0px) + 10px) !important;
     box-sizing: border-box !important;
+}
+
+/* 首页桌面：内容整体让出状态栏，卡片不再压在时间底下 */
+.home-container {
+    padding-top: calc(var(--sat, 0px) + 20px) !important;
+}
+
+/* 商城：白色标题条自己撑到屏幕顶，商品区从标题条下面开始 */
+#shop-container,
+.shop-container {
+    padding-top: 0 !important;
+}
+
+#shop-container .shop-header,
+.shop-container .shop-header {
+    padding-top: calc(var(--sat, 0px) + 12px) !important;
+    box-sizing: border-box !important;
+}
+
+/* 宠物屋：顶栏自己已经让过刘海了，容器不要再叠一层 */
+#pet-container,
+.pet-container {
+    padding-top: 0 !important;
 }
 
 /* 地图保持满屏沉浸，不额外下移 */
@@ -256,4 +279,43 @@ body.home-active {
 
 .modal.ovo-page .env-header-flap {
     border-radius: 14px 14px 0 0 !important;
+}
+
+/* ---------- 8. 刘海屏：所有贴屏幕顶的全屏页统一让出状态栏 ---------- */
+/* 朋友圈主页：封面照旧通到屏幕最顶，只把操作行压到缺口以下 */
+#moments-container,
+.moments-container {
+    padding-top: 0 !important;
+}
+
+.moments-container .cover-nav {
+    padding-top: calc(var(--sat, 0px) + 12px) !important;
+}
+
+.moments-container .moments-back-btn {
+    top: calc(var(--sat, 0px) + 12px) !important;
+}
+
+/* 朋友圈的全屏子面板：白色标题条自己撑到屏幕顶，内容让出状态栏 */
+.moments-container .notification-detail-header,
+.moments-container .beautify-header,
+.moments-container .search-header,
+.moments-container .collection-header,
+.moments-container .visitor-header {
+    padding-top: calc(var(--sat, 0px) + 12px) !important;
+    box-sizing: border-box !important;
+}
+
+/* 大图预览：关闭与计数跟着下移 */
+.moments-container .preview-close {
+    top: calc(var(--sat, 0px) + 12px) !important;
+}
+
+.moments-container .preview-counter {
+    top: calc(var(--sat, 0px) + 16px) !important;
+}
+
+/* 地图：白色标题栏让出状态栏，底下的画布仍然满屏 */
+#map-app-overlay > div:first-child {
+    padding-top: calc(var(--sat, 0px) + 12px) !important;
 }

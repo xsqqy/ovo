@@ -16,7 +16,7 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
     max-height: none !important;
     margin: 0 !important;
     background: #06060e !important;
-    padding-top: max(env(safe-area-inset-top, 0px), 12px) !important;
+    padding-top: max(var(--sat, 0px), 12px) !important;
     padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
     box-sizing: border-box !important;
 }
@@ -43,7 +43,7 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
 /* 2. 弹窗整体收一点，避开刘海；
       底部操作抽屉/设置面板仍保留自己的安全区 */
 .modal {
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 10px 12px !important;
+    padding: calc(var(--sat, 0px) + 12px) 10px 12px !important;
     box-sizing: border-box;
 }
 

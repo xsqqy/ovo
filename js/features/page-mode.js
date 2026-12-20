@@ -150,10 +150,72 @@
         });
     }
 
+    /* ---------- 刘海屏安全区：--sat 统一一个数，全站照着它让位 ---------- */
+    /* env(safe-area-inset-top) 在部分全屏容器（PWA 独立窗口 / 内嵌 webview）里
+       会恒等于 0，但页面其实是贴着状态栏画的，按钮就点不到了。
+       这里先读真值，读不到再按屏幕尺寸兜一个刘海高度。 */
+    function envTopPx() {
+        try {
+            var probe = document.createElement('div');
+            probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none;';
+            document.body.appendChild(probe);
+            var v = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+            if (probe.parentNode) probe.parentNode.removeChild(probe);
+            return v;
+        } catch (e) { return 0; }
+    }
+
+    /* 机型屏幕高度 -> 状态栏高度（刘海 44~48，灵动岛 59~62） */
+    function notchFallback(sh) {
+        if (sh >= 950) return 62;
+        if (sh >= 928) return 59;
+        if (sh >= 890) return 48;
+        if (sh >= 870) return 62;
+        if (sh >= 848) return 59;
+        if (sh >= 838) return 47;
+        if (sh >= 806) return 44;
+        if (sh >= 770) return 50;
+        return 20;
+    }
+
+    function syncSafeTop() {
+        var root = document.documentElement;
+        var v = envTopPx();
+        var extra = 0;
+        try {
+            var w = Math.round(window.innerWidth || 0);
+            var h = Math.round(window.innerHeight || 0);
+            var sh = Math.round((window.screen && window.screen.height) || 0);
+            var sw = Math.round((window.screen && window.screen.width) || 0);
+            var shortSide = Math.min(sw || 9999, sh || 9999);
+            var ua = navigator.userAgent || '';
+            var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+            var android = /Android/i.test(ua);
+            /* 只有「真的通到屏幕最顶」才兜底：竖屏且视口高度≈屏幕高度 */
+            if (h >= w && sh > 400 && h >= sh - 12 && shortSide < 500) {
+                if (ios) extra = notchFallback(sh);
+                else if (android) extra = 26;
+            }
+        } catch (e) { }
+        root.style.setProperty('--sat', Math.max(v, extra) + 'px');
+    }
+
+    function bindSafeTop() {
+        if (window.__ovoSatBound) return;
+        window.__ovoSatBound = true;
+        ['resize', 'orientationchange', 'pageshow'].forEach(function (ev) {
+            window.addEventListener(ev, function () { setTimeout(syncSafeTop, 60); }, { passive: true });
+        });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', function () { setTimeout(syncSafeTop, 120); }, { passive: true });
+        }
+    }
+
     function boot() {
         decorateAll();
         watch();
         syncAppH();
+        syncSafeTop();
         hookAppearancePanel();
     }
 
@@ -249,9 +311,10 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
     bindViewport();
+    bindSafeTop();
     setTimeout(boot, 600);
     setTimeout(boot, 1800);
     setTimeout(boot, 3000);
 
-    window.OVOPageMode = { decorate: decorate, decorateAll: decorateAll, stripLegacyButtons: stripLegacyButtons, ids: PAGE_IDS };
+    window.OVOPageMode = { decorate: decorate, decorateAll: decorateAll, stripLegacyButtons: stripLegacyButtons, ids: PAGE_IDS, syncSafeTop: syncSafeTop };
 })();
