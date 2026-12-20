@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <script src="js/store.js"></script>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -76,6 +78,7 @@
     <link rel="stylesheet" href="css/shop.css">
     <link rel="icon" type="image/png" sizes="192x192" href="https://file.youtochat.com/images/20260216/1771224856844_qdqqd.jpeg">
     <link rel="apple-touch-icon" href="https://file.youtochat.com/images/20260216/1771224856844_qdqqd.jpeg">
+    <link rel="manifest" href="manifest.webmanifest">
     <meta name="apple-mobile-web-app-title" content="ʚ𝑳𝑶𝑽𝑬ɞ">
     <script>
         // 确保 applyTheme 可用
@@ -101,7 +104,7 @@
     <link rel="stylesheet" href="css/fullscreen.css">
     <link rel="stylesheet" href="css/css-editor.css">
     <link rel="stylesheet" href="css/ios-theme.css">
-    <link rel="stylesheet" href="css/polish.css?v=17442fc2">
+    <link rel="stylesheet" href="css/polish.css?v=17442fc3">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -273,6 +276,53 @@
         }
 
     </style>
+<script id="ovo-sw-bootstrap">
+    (function () {
+        if (!('serviceWorker' in navigator)) return;
+        var RELOAD_KEY = 'ovo-sw-reload-once';
+        function safeSession(k, v) {
+            try {
+                if (v === undefined) return sessionStorage.getItem(k);
+                sessionStorage.setItem(k, v);
+                setTimeout(function () { try { sessionStorage.removeItem(k); } catch (e) {} }, 15000);
+            } catch (e) {}
+        }
+        /* 新 SW 接管后自动刷新一次；防循环 */
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (safeSession(RELOAD_KEY) === '1') return;
+            safeSession(RELOAD_KEY, '1');
+            setTimeout(function () { location.reload(); }, 500);
+        });
+        function forceUpdate(reg) {
+            if (!reg) return;
+            try { reg.update(); } catch (e) {}
+            setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
+            reg.addEventListener('updatefound', function () {
+                var w = reg.installing;
+                if (!w) return;
+                w.addEventListener('statechange', function () {
+                    if (w.state === 'installed' && navigator.serviceWorker.controller) {
+                        try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+                    }
+                });
+            });
+        }
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+                .then(forceUpdate)
+                .catch(function () {});
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) {
+                    navigator.serviceWorker.getRegistration().then(forceUpdate).catch(function () {});
+                }
+            });
+            window.addEventListener('pageshow', function (e) {
+                if (e.persisted) navigator.serviceWorker.getRegistration().then(forceUpdate).catch(function () {});
+            });
+        });
+    })();
+    </script>
+
 </head>
 <body>
 <div id="splash-declaration">

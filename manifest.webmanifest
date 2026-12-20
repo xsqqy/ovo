@@ -1,0 +1,10 @@
+{
+  "name": "传讯",
+  "short_name": "传讯",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06060e",
+  "theme_color": "#06060e"
+}
