@@ -1,5 +1,5 @@
 /* 传讯 Service Worker —— 网络优先（始终拿最新），离线回退缓存；负责系统通知点击 */
-var CACHE = 'chuanxun-shell-v2';
+var CACHE = 'chuanxun-shell-v3';
 var CORE = ['./'];
 
 self.addEventListener('install', function (e) {
@@ -23,8 +23,10 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  var forceNet = (req.mode === 'navigate') || req.destination === 'script' ||
+                 req.destination === 'style' || req.destination === 'worker';
   e.respondWith(
-    fetch(req).then(function (res) {
+    fetch(req, forceNet ? { cache: 'no-cache' } : undefined).then(function (res) {
       var copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
       return res;

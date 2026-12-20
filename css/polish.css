@@ -1,27 +1,29 @@
 /* ============================================================
-   收尾修整：真·全屏底部 / 弹窗尺寸 / 拖动层级
+   收尾修整：底部贴边 / 弹窗尺寸 / 拖动层级
    ============================================================ */
 
-/* 1. 底部不再留一条安全区空带：只保留约三分之一横条高度 */
+/* 1. 主界面底部贴边：不再为 Home 横条预留一整条安全区，
+      背景一直延伸到物理底边；只留极小呼吸距离，避免控件贴死 */
 .home-bottom-nav {
-    padding: 6px 2px max(6px, calc(env(safe-area-inset-bottom, 0px) * 0.32)) !important;
+    padding: 6px 2px 4px !important;
 }
 
 .input-area-wrapper {
-    padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) * 0.32)) !important;
+    padding-bottom: 4px !important;
 }
 
 .main-chat-area {
-    padding-bottom: calc(62px + max(6px, calc(env(safe-area-inset-bottom, 0px) * 0.32))) !important;
+    padding-bottom: calc(62px + 4px) !important;
 }
 
 #splash-declaration {
-    padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) * 0.32)) !important;
+    padding-bottom: 10px !important;
 }
 
-/* 2. 弹窗整体收一点，避开刘海与底部横条 */
+/* 2. 弹窗整体收一点，避开刘海；
+      底部操作抽屉/设置面板仍保留自己的安全区 */
 .modal {
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 10px calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 10px 12px !important;
     box-sizing: border-box;
 }
 
