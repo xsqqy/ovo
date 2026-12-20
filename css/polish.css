@@ -24,10 +24,9 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
    收尾修整：底部贴边 / 弹窗尺寸 / 拖动层级
    ============================================================ */
 
-/* 1. 主界面底部贴边：不再为 Home 横条预留一整条安全区，
-      背景一直延伸到物理底边；真正全屏，底部零安全距离 */
+/* 1. 主界面底部：背景一直铺到物理底边，图标本身避开 Home 横条（否则会压在横条上不好点） */
 .home-bottom-nav {
-    padding: 6px 2px 0 !important;
+    padding: 6px 2px max(8px, env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .input-area-wrapper {
