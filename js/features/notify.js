@@ -7,30 +7,17 @@
   var swReg = null;
   if ('serviceWorker' in navigator) {
     try {
-      /* updateViaCache: none —— 每次都绕过 HTTP 缓存检查 sw.js 本身；
-         注册后立刻 update()，之后每 30 分钟、每次回到前台都主动查一次更新 */
-      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) {
-        swReg = r;
+      /* 注册与自动更新统一由 index.html 的 ovo-sw-bootstrap 负责，
+         这里只取现成的 registration 用来发通知，避免重复注册和重复刷新 */
+      navigator.serviceWorker.ready.then(function (r) {
         reg = r;
-        r.update().catch(function () {});
-        setInterval(function () { r.update().catch(function () {}); }, 30 * 60 * 1000);
+        swReg = r;
       }).catch(function () {});
-      navigator.serviceWorker.ready.then(function (r) { reg = r; }).catch(function () {});
-      document.addEventListener('visibilitychange', function () {
-        if (!document.hidden && swReg) swReg.update().catch(function () {});
-      });
-      /* 新版本接管后自动重载一次，避免主屏里一直跑旧页面；带防循环保护 */
-      var hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.addEventListener('controllerchange', function () {
-        if (!hadController) return;
-        var key = 'sw-reload-once';
-        try {
-          if (sessionStorage.getItem(key) === '1') return;
-          sessionStorage.setItem(key, '1');
-          setTimeout(function () { sessionStorage.removeItem(key); }, 15000);
-        } catch (e) {}
-        setTimeout(function () { location.reload(); }, 600);
-      });
+      if (navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration().then(function (r) {
+          if (r) { reg = r; swReg = r; }
+        }).catch(function () {});
+      }
     } catch (e) {}
   }
 

@@ -1,46 +1,110 @@
-/* 传讯 Service Worker —— 网络优先（始终拿最新），离线回退缓存；负责系统通知点击 */
-var CACHE = 'chuanxun-shell-v7';
-var CORE = ['./'];
+/* ============================================================
+   传讯 Service Worker —— 自动更新版
+   目标：装到桌面（PWA / 主屏图标）也能自动更新，永不需要重新添加
+   策略：
+     1. install 立即 skipWaiting，不排队等待
+     2. activate 清旧缓存 + clients.claim() 立刻接管，并通知所有页面
+     3. HTML / JS / CSS 一律 network-first + no-store，永远先拿服务器最新
+     4. 每次部署改 SW_VERSION 即可触发更新（版本号写进缓存名）
+   ============================================================ */
+var SW_VERSION = '2026-12-20.2';
+var CACHE = 'chuanxun-shell-' + SW_VERSION;
+var PRECACHE = ['./', './index.html', './manifest.webmanifest'];
 
+/* ---------- install：立刻接管，并预缓存外壳 ---------- */
 self.addEventListener('install', function (e) {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(function (c) {
-    return Promise.all(CORE.map(function (u) {
-      return fetch(u).then(function (r) { c.put(u, r); }).catch(function () {});
-    }));
-  }));
+  e.waitUntil(
+    caches.open(CACHE).then(function (c) {
+      return Promise.all(PRECACHE.map(function (u) {
+        return fetch(new Request(u, { cache: 'reload' }))
+          .then(function (r) { if (r && (r.ok || r.type === 'opaque')) return c.put(u, r); })
+          .catch(function () {});
+      }));
+    }).catch(function () {})
+  );
 });
 
+/* ---------- activate：清旧版本缓存 + 立刻接管 + 通知刷新 ---------- */
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; })
-      .map(function (k) { return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
+  e.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (k) {
+        if (k.indexOf('chuanxun-shell-') === 0 && k !== CACHE) return caches.delete(k);
+      }));
+    }).then(function () {
+      return self.clients.claim();
+    }).then(function () {
+      return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    }).then(function (list) {
+      list.forEach(function (client) {
+        try { client.postMessage({ type: 'SW_UPDATED', version: SW_VERSION }); } catch (err) {}
+      });
+    }).catch(function () {})
+  );
 });
 
+/* ---------- fetch：网络优先，离线回退缓存 ---------- */
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
-  var url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  var forceNet = (req.mode === 'navigate') || req.destination === 'script' ||
-                 req.destination === 'style' || req.destination === 'worker';
+
+  var url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (url.origin !== self.location.origin) return;      // 外部资源交给浏览器
+  if (url.pathname.slice(-6) === '/sw.js') return;       // sw.js 本身不进缓存
+
+  var isNav = req.mode === 'navigate';
+  var mustFresh = isNav || req.destination === 'script' ||
+                  req.destination === 'style' || req.destination === 'worker' ||
+                  req.destination === 'document';
+  var netOpts = mustFresh ? { cache: 'no-store' } : { cache: 'no-cache' };
+
   e.respondWith(
-    fetch(req, forceNet ? { cache: 'no-cache' } : undefined).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
+    fetch(req, netOpts).then(function (res) {
+      if (res && (res.ok || res.type === 'opaque')) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) {
+          c.put(req, copy).catch(function () {});
+        }).catch(function () {});
+      }
       return res;
     }).catch(function () {
-      return caches.match(req).then(function (hit) {
+      return caches.match(req, { ignoreSearch: true }).then(function (hit) {
         if (hit) return hit;
-        if (req.mode === 'navigate') return caches.match('./');
+        if (isNav) {
+          return caches.match('./index.html', { ignoreSearch: true }).then(function (shell) {
+            return shell || caches.match('./', { ignoreSearch: true });
+          }).then(function (shell) {
+            if (shell) return shell;
+            return new Response(
+              '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+              '<title>离线</title><body style="font-family:system-ui;color:#111;background:#fafbfc;display:grid;place-items:center;height:100vh;margin:0">' +
+              '<div style="text-align:center"><p style="font-size:15px;letter-spacing:.08em">暂无网络连接</p>' +
+              '<p style="font-size:12px;color:#999;letter-spacing:.08em">恢复网络后刷新即可</p></div></body>',
+              { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+            );
+          });
+        }
         return Response.error();
       });
     })
   );
 });
 
-/* 点击通知：已有窗口就聚焦，没有就打开 */
+/* ---------- 页面可主动让新 SW 立刻接管 ---------- */
+self.addEventListener('message', function (event) {
+  var data = event.data || {};
+  if (data.type === 'SKIP_WAITING') return self.skipWaiting();
+  if (data.type === 'CHECK_UPDATE') {
+    event.waitUntil(self.registration.update().catch(function () {}));
+  }
+  if (data.type === 'GET_VERSION' && event.source) {
+    try { event.source.postMessage({ type: 'SW_VERSION', version: SW_VERSION }); } catch (err) {}
+  }
+});
+
+/* ---------- 点击通知：已有窗口就聚焦，没有就打开 ---------- */
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var target = (e.notification.data && e.notification.data.url) ? e.notification.data.url : './';
@@ -53,8 +117,4 @@ self.addEventListener('notificationclick', function (e) {
       if (self.clients.openWindow) return self.clients.openWindow(target);
     })
   );
-});
-
-self.addEventListener('message', function (event) {
-    if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

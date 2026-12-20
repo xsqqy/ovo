@@ -312,26 +312,51 @@
 
     </style>
 <script id="ovo-sw-bootstrap">
+    /* 自动更新引导：装到桌面也不会卡在旧版本，无需重新添加 */
     (function () {
         if (!('serviceWorker' in navigator)) return;
-        var RELOAD_KEY = 'ovo-sw-reload-once';
-        function safeSession(k, v) {
+
+        var RELOAD_KEY = 'ovo-sw-reload-at';
+        var reloading = false;
+        var boundReg = null;
+
+        /* 60 秒内只允许重载一次，避免死循环 */
+        function mayReload() {
             try {
-                if (v === undefined) return sessionStorage.getItem(k);
-                sessionStorage.setItem(k, v);
-                setTimeout(function () { try { sessionStorage.removeItem(k); } catch (e) {} }, 15000);
-            } catch (e) {}
+                var t = parseInt(sessionStorage.getItem(RELOAD_KEY) || '0', 10);
+                return !t || (Date.now() - t > 60000);
+            } catch (e) { return true; }
         }
-        /* 新 SW 接管后自动刷新一次；防循环 */
+        function doReload() {
+            if (reloading || !mayReload()) return;
+            reloading = true;
+            try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch (e) {}
+            setTimeout(function () { location.reload(); }, 350);
+        }
+
+        /* 新版本接管后刷新一次；首次安装不刷（页面本来就是新的） */
+        var hadController = !!navigator.serviceWorker.controller;
         navigator.serviceWorker.addEventListener('controllerchange', function () {
-            if (safeSession(RELOAD_KEY) === '1') return;
-            safeSession(RELOAD_KEY, '1');
-            setTimeout(function () { location.reload(); }, 500);
+            if (!hadController) return;
+            doReload();
         });
-        function forceUpdate(reg) {
+        /* SW 在 activate 里发出的版本通知，作为兜底 */
+        navigator.serviceWorker.addEventListener('message', function (e) {
+            var d = e.data || {};
+            if (d.type === 'SW_UPDATED' && hadController) doReload();
+        });
+
+        function nudge(reg) {
             if (!reg) return;
             try { reg.update(); } catch (e) {}
-            setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
+        }
+
+        function bind(reg) {
+            if (!reg) return;
+            if (boundReg === reg) { nudge(reg); return; }
+            boundReg = reg;
+
+            /* 先挂监听再触发 update，避免漏掉 updatefound */
             reg.addEventListener('updatefound', function () {
                 var w = reg.installing;
                 if (!w) return;
@@ -341,22 +366,38 @@
                     }
                 });
             });
+            if (reg.waiting) {
+                try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+            }
+            nudge(reg);
         }
+
+        var lastCheck = 0;
+        function check(force) {
+            var now = Date.now();
+            if (!force && now - lastCheck < 15000) return;
+            lastCheck = now;
+            if (navigator.serviceWorker.getRegistration) {
+                navigator.serviceWorker.getRegistration().then(bind).catch(function () {});
+            }
+        }
+
         window.addEventListener('load', function () {
             navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
-                .then(forceUpdate)
-                .catch(function () {});
-            document.addEventListener('visibilitychange', function () {
-                if (!document.hidden) {
-                    navigator.serviceWorker.getRegistration().then(forceUpdate).catch(function () {});
-                }
-            });
-            window.addEventListener('pageshow', function (e) {
-                if (e.persisted) navigator.serviceWorker.getRegistration().then(forceUpdate).catch(function () {});
-            });
+                .then(bind).catch(function () {});
+            check(true);
         });
+
+        /* 回到前台 / 重新可见 / 恢复联网 / 从主屏图标唤起 —— 全部查一次 */
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) check(true); });
+        window.addEventListener('focus', function () { check(true); });
+        window.addEventListener('pageshow', function () { check(true); });
+        window.addEventListener('online', function () { check(true); });
+
+        /* 前台每分钟轮询一次（后台会被系统节流，回前台时会补一次） */
+        setInterval(function () { if (!document.hidden) check(); }, 60000);
     })();
-    </script>
+</script>
 
 </head>
 <body>
