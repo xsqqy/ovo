@@ -4,10 +4,33 @@
   var ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#1b1d20"/><text x="32" y="42" font-family="system-ui" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">CX</text></svg>');
   var reg = null, asked = false;
 
+  var swReg = null;
   if ('serviceWorker' in navigator) {
     try {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      /* updateViaCache: none —— 每次都绕过 HTTP 缓存检查 sw.js 本身；
+         注册后立刻 update()，之后每 30 分钟、每次回到前台都主动查一次更新 */
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) {
+        swReg = r;
+        reg = r;
+        r.update().catch(function () {});
+        setInterval(function () { r.update().catch(function () {}); }, 30 * 60 * 1000);
+      }).catch(function () {});
       navigator.serviceWorker.ready.then(function (r) { reg = r; }).catch(function () {});
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && swReg) swReg.update().catch(function () {});
+      });
+      /* 新版本接管后自动重载一次，避免主屏里一直跑旧页面；带防循环保护 */
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) return;
+        var key = 'sw-reload-once';
+        try {
+          if (sessionStorage.getItem(key) === '1') return;
+          sessionStorage.setItem(key, '1');
+          setTimeout(function () { sessionStorage.removeItem(key); }, 15000);
+        } catch (e) {}
+        setTimeout(function () { location.reload(); }, 600);
+      });
     } catch (e) {}
   }
 

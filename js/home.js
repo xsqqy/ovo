@@ -3084,6 +3084,7 @@
         pager.querySelectorAll('.apps-dot').forEach(function (d, i) { d.classList.toggle('active', i === idx); });
         deskPageIndex = idx;
         currentAppsPage = idx;
+        setTimeout(function () { applyDeskPositions(); }, 30);
     };
 
     window.addDeskPage = function () {
@@ -3230,6 +3231,56 @@
 
     let deskApplyRetry = null;
 
+    function deskWidgetApproxHeight(rec, W) {
+        if (!rec) return 120;
+        if (rec.type === 'hero') return 176;
+        if (rec.type === 'note') return 172;
+        if (rec.type === 'countdown') return 126;
+        if (rec.type === 'photo') return Math.min(W - 8, (rec.w || 0.44) * W);
+        return 120;
+    }
+
+    /* 首次把每个图标都落成固定坐标，之后只跟随自己的记录，
+       拖动一个不会再让其它图标按流式重新排队 */
+    function ensureDeskAppRecords(pages, W, H) {
+        const cell = Math.min(96, Math.floor((W - 12) / 4));
+        const rowH = appIconSize + 42;
+        let changed = false;
+        pages.forEach(function (page, pi) {
+            let bottom = 6;
+            page.querySelectorAll('.desk-widget').forEach(function (wrap) {
+                const rec = deskWidgets.filter(function (x) { return x.id === wrap.dataset.id; })[0];
+                if (!rec || rec.p !== pi) return;
+                const top = Math.max(0, (rec.y || 0.02) * H);
+                const measured = wrap.offsetHeight;
+                const hgt = measured > 20 ? measured : deskWidgetApproxHeight(rec, W);
+                bottom = Math.max(bottom, top + hgt + 12);
+            });
+            let flow = 0;
+            page.querySelectorAll('.app-item').forEach(function (it) {
+                const app = deskItemApp(it);
+                if (!app) return;
+                const rec = appPositions[app];
+                if (rec && typeof rec.x === 'number' && typeof rec.y === 'number') {
+                    if (rec.p === pi) flow += 1;
+                    return;
+                }
+                const col = flow % 4;
+                const row = Math.floor(flow / 4);
+                const left = 6 + col * ((W - 12) / 4) + (((W - 12) / 4) - cell) / 2;
+                const top = bottom + row * rowH;
+                appPositions[app] = {
+                    p: pi,
+                    x: left / W,
+                    y: deskClamp(top, 0, Math.max(0, H - 72)) / H
+                };
+                flow += 1;
+                changed = true;
+            });
+        });
+        if (changed) saveDeskState();
+    }
+
     function applyDeskPositions() {
         const pager = document.getElementById('apps-pager');
         if (!pager || !pager.classList.contains('desk-pager')) return;
@@ -3247,10 +3298,10 @@
         const H = pager.clientHeight;
         const pages = pager.querySelectorAll('.apps-page');
         const cell = Math.min(96, Math.floor((W - 12) / 4));
-        const rowH = appIconSize + 42;
+
+        ensureDeskAppRecords(pages, W, H);
 
         pages.forEach(function (page, pi) {
-            let bottom = 6;
             page.querySelectorAll('.desk-widget').forEach(function (wrap) {
                 const rec = deskWidgets.filter(function (x) { return x.id === wrap.dataset.id; })[0];
                 if (!rec || rec.p !== pi) { wrap.style.display = 'none'; return; }
@@ -3259,28 +3310,20 @@
                 wrap.style.width = width + 'px';
                 wrap.style.left = deskClamp((rec.x || 0.03) * W, 0, Math.max(0, W - width)) + 'px';
                 wrap.style.top = Math.max(0, (rec.y || 0.02) * H) + 'px';
-                bottom = Math.max(bottom, parseFloat(wrap.style.top) + wrap.offsetHeight + 12);
             });
 
-            let flow = 0;
             page.querySelectorAll('.app-item').forEach(function (it) {
                 const app = deskItemApp(it);
-                const rec = app && appPositions[app];
-                let left;
-                let top;
-                if (rec && rec.p === pi) {
-                    left = rec.x * W;
-                    top = rec.y * H;
-                } else {
-                    const col = flow % 4;
-                    const row = Math.floor(flow / 4);
-                    left = 6 + col * ((W - 12) / 4) + (((W - 12) / 4) - cell) / 2;
-                    top = bottom + row * rowH;
-                    flow += 1;
-                }
+                if (!app) return;
+                const rec = appPositions[app];
                 it.style.width = cell + 'px';
-                it.style.left = deskClamp(left, 0, Math.max(0, W - cell)) + 'px';
-                it.style.top = deskClamp(top, 0, Math.max(0, H - 72)) + 'px';
+                if (!rec || rec.p !== pi) {
+                    // 不属于本页的图标不参与本页布局，交给自己所属页
+                    return;
+                }
+                it.style.display = '';
+                it.style.left = deskClamp(rec.x * W, 0, Math.max(0, W - cell)) + 'px';
+                it.style.top = deskClamp(rec.y * H, 0, Math.max(0, H - 72)) + 'px';
             });
         });
     }

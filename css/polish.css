@@ -1,0 +1,42 @@
+/* ============================================================
+   收尾修整：真·全屏底部 / 弹窗尺寸 / 拖动层级
+   ============================================================ */
+
+/* 1. 底部不再留一条安全区空带：只保留约三分之一横条高度 */
+.home-bottom-nav {
+    padding: 6px 2px max(6px, calc(env(safe-area-inset-bottom, 0px) * 0.32)) !important;
+}
+
+.input-area-wrapper {
+    padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) * 0.32)) !important;
+}
+
+.main-chat-area {
+    padding-bottom: calc(62px + max(6px, calc(env(safe-area-inset-bottom, 0px) * 0.32))) !important;
+}
+
+#splash-declaration {
+    padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) * 0.32)) !important;
+}
+
+/* 2. 弹窗整体收一点，避开刘海与底部横条 */
+.modal {
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 10px calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+    box-sizing: border-box;
+}
+
+.modal-content {
+    width: 88% !important;
+    max-width: 372px !important;
+    max-height: min(72vh, calc(var(--app-h, 100vh) - 136px)) !important;
+}
+
+@media (max-height: 700px) {
+    .modal-content { max-height: 78vh !important; }
+}
+
+/* 3. 拖动时层级，避免被组件盖住后像“消失” */
+.app-item.desk-dragging,
+.desk-widget.desk-dragging {
+    z-index: 80 !important;
+}
