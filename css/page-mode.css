@@ -28,6 +28,8 @@ html {
     padding: 0 !important;
     overflow: hidden !important;
     overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
     background: var(--primary-bg, #fafbfc) !important;
 }
 
@@ -46,6 +48,8 @@ body {
     background-color: var(--primary-bg, #fafbfc) !important;
     overflow: hidden !important;
     overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
 }
 
 /* 桌面：绝不允许整页上下滚动（左右翻页交给 pager，纵向锁死） */
@@ -53,7 +57,9 @@ body.home-active {
     overflow: hidden !important;
 }
 
-/* 所有全屏层：position:fixed 四边贴死（top/left/right/bottom = 0） */
+/* 所有全屏层：top/left/right 贴死 + 高度锁 var(--app-height)。
+   不能写 bottom:0 —— iOS Safari 里 fixed bottom:0 贴的是「工具栏以上」的小视口（848），
+   物理屏 896 下方会空出 48px 底色带。 */
 .modal,
 #splash-declaration,
 .home-page-bg,
@@ -67,15 +73,15 @@ body.home-active {
     top: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: 0 !important;
+    bottom: auto !important;
     width: auto !important;
-    height: auto !important;
+    height: var(--app-height, 100dvh) !important;
     min-height: 0 !important;
     max-height: none !important;
 }
 
 #splash-declaration {
-    height: auto !important;
+    height: var(--app-height, 100dvh) !important;
     min-height: 0 !important;
 }
 
@@ -595,11 +601,14 @@ body.home-active .home-container {
 html:has(#splash-declaration:not([style*="display: none"])) {
     background-color: #06060e !important;
 }
+html[data-page-open="1"] {
+    background-color: var(--page-bg, #ffffff) !important;
+}
 html[data-theme="light"]:has(.modal.ovo-page[style*="display: flex"]) {
-    background-color: #ffffff !important;
+    background-color: var(--page-bg, #ffffff) !important;
 }
 html[data-theme="dark"]:has(.modal.ovo-page[style*="display: flex"]) {
-    background-color: #111113 !important;
+    background-color: var(--page-bg, #111113) !important;
 }
 
 /* ---------- 16. 数据管理：删掉页面自带的「← 数据管理 ×」重复标题条 ---------- */
