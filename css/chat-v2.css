@@ -1,25 +1,27 @@
 /* ============================================================
-   chat-v2.css —— 聊天界面改版（v80）
-   1) 顶部：自定义浅色渐变条 + 左返回 + 中名称 + 右三点
-   2) 设置枢纽 Settings：头像并排 / 昵称 / 日夜&质感 / 四宫格行
-   3) 消息：无头像、淡紫气泡、四角微圆、时间在气泡外、日期灰胶囊
-   4) 输入区：灰底灰边、左收纳、右图片、右发送
+   chat-v2.css —— 聊天界面 & 菜单体系（v83 全面重做，对齐 O_Q）
+   设计基准（取自 O_Q）：白底、32px/800 大标题、40px 灰底图标块、
+   16px/600 行文字、行间细分割线、区块之间 24px 留白、无卡片投影
    ============================================================ */
 
 :root {
+    --oq-bg: #FFFFFF;
+    --oq-ink: #1C1C1E;
+    --oq-sub: #9AA0A6;
+    --oq-icbg: #F9FAFB;
+    --oq-hair: #EEEFF2;
+    --oq-chev: #C4C9D0;
+
     --c2-bubble: #DACDE6;
-    --c2-bubble-line: #CFBFDD;
     --c2-bubble-text: #2B2431;
     --c2-page: #F8F5FD;
-    --c2-top: #FAFAFD;
     --c2-pill: #EFEDF3;
     --c2-hair: rgba(60, 45, 80, 0.08);
-    --c2-ink: #17131C;
-    --c2-ink-2: #7A7286;
-    --c2-chip: #F1EFF4;
 }
 
-/* ---------------- 1. 顶部 ---------------- */
+/* ============================================================
+   一、聊天顶栏（只有聊天页有背景）
+   ============================================================ */
 
 .header.c2-on {
     background: linear-gradient(180deg, #FDFDFF 0%, #FAF8FE 58%, rgba(250, 248, 254, 0.86) 100%) !important;
@@ -59,7 +61,7 @@
     appearance: none;
     border: 0;
     background: transparent;
-    color: var(--c2-ink);
+    color: var(--oq-ink);
     width: 32px;
     height: 32px;
     display: inline-flex;
@@ -81,7 +83,7 @@
     font-size: 15px;
     font-weight: 600;
     letter-spacing: 0.6px;
-    color: var(--c2-ink);
+    color: var(--oq-ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -89,66 +91,120 @@
     padding: 2px 4px;
 }
 
-/* ---------------- 2. 设置枢纽 ---------------------------- */
+/* ============================================================
+   二、菜单体系统一骨架（白底 / 大英文标题 / 无返回箭头）
+   ============================================================ */
 
-/* 顶栏：大号加粗英文标题，左对齐（参考图三） */
+.ovo-page {
+    background: #FFFFFF !important;
+}
+
+/* 统一页面底色：直接改 page-mode 用的变量 */
+.modal.ovo-page { --page-bg: #FFFFFF; --page-text: #1C1C1E; }
+html[data-theme="dark"] .modal.ovo-page { --page-bg: #0E0E11; --page-text: #F2F0F7; }
+
+html body .modal.ovo-page,
+html body .modal.ovo-page > .modal-content {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+}
+
 .ovo-topbar {
-    background: transparent !important;
-    border-bottom: 0 !important;
+    background: #FFFFFF !important;
+    border: 0 !important;
     box-shadow: none !important;
-    padding: calc(var(--sat, env(safe-area-inset-top, 0px)) + 6px) 18px 10px !important;
+    padding: calc(var(--sat, env(safe-area-inset-top, 0px)) + 8px) 18px 10px !important;
     min-height: 0 !important;
     display: flex !important;
     align-items: center !important;
-    gap: 6px !important;
+    gap: 0 !important;
 }
 
+/* 标题本身就是返回键，不再额外画箭头 */
 .ovo-topbar .ovo-back,
 .ovo-back {
-    color: var(--c2-ink) !important;
-    opacity: 0.8;
-    width: 30px !important;
-    height: 30px !important;
-    flex: 0 0 auto;
+    display: none !important;
 }
 
 .ovo-topbar .ovo-title,
 .ovo-title {
-    font-size: 28px !important;
+    font-size: 32px !important;
     font-weight: 800 !important;
-    letter-spacing: -0.7px !important;
-    color: var(--c2-ink) !important;
+    letter-spacing: -0.6px !important;
+    color: var(--oq-ink) !important;
     text-align: left !important;
     max-width: none !important;
     flex: 1 1 auto;
-    padding-left: 2px;
+    padding: 0 4px !important;
+    line-height: 1.15 !important;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
 
-/* 设置页主体 */
-#settings-modal .modal-content.c2-hub {
-    background: var(--c2-page);
-    padding: 0 16px calc(28px + env(safe-area-inset-bottom, 0px));
-    border-radius: 0;
-    box-shadow: none;
-    max-height: none;
+.ovo-topbar .ovo-title:active { opacity: 0.5; }
+
+/* 页面主体：白底、左右 18、无卡片外框 */
+.ovo-page .modal-content {
+    background: #FFFFFF !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 18px calc(30px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: none !important;
     height: 100%;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
 }
 
-.c2-card {
-    background: #FFFFFF;
-    border-radius: 16px;
-    box-shadow: 0 1px 2px rgba(28, 20, 40, 0.04), 0 8px 24px -18px rgba(28, 20, 40, 0.18);
-    margin-bottom: 10px;
-    overflow: hidden;
+/* 区块标题（灰小字） */
+.settings-section-title,
+.cs-group-label {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: var(--oq-sub) !important;
+    margin: 24px 4px 8px !important;
+    padding: 0 !important;
+    letter-spacing: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 
-/* 头像并排 */
+.settings-section-title i { font-size: 12px !important; opacity: 0.7; }
+
+.settings-section {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* ============================================================
+   三、设置首页 Settings
+   ============================================================ */
+
+#settings-modal .modal-content.c2-hub {
+    padding: 0 18px calc(30px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* 头像卡（唯一的灰底块，和 O_Q 资料卡一致） */
+.c2-card {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    margin: 0;
+    overflow: visible;
+}
+
 .c2-people {
     display: flex;
-    padding: 18px 10px 14px;
+    padding: 16px;
     gap: 6px;
+    background: #F9FAFB;
+    border-radius: 20px;
+    margin-bottom: 4px;
 }
 
 .c2-ava {
@@ -164,10 +220,10 @@
 }
 
 .c2-ava-ring {
-    width: 64px;
-    height: 64px;
+    width: 62px;
+    height: 62px;
     border-radius: 50%;
-    background: var(--c2-chip);
+    background: #EDEFF2;
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -177,105 +233,111 @@
 
 .c2-ava:active .c2-ava-ring { transform: scale(0.95); }
 .c2-ava-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
 .c2-ava-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--c2-ink);
-    max-width: 92px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--oq-ink);
+    max-width: 96px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
 .c2-ava-hint {
-    font-size: 10.5px;
-    color: var(--c2-ink-2);
+    font-size: 12.5px;
+    color: var(--oq-sub);
     margin-top: -4px;
 }
 
-/* 昵称 / 通用行 */
+/* 行：直接放在白底上，行间细分线 */
 .c2-row {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 16px;
-    font-size: 14.5px;
-    color: var(--c2-ink);
+    padding: 14px 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--oq-ink);
     cursor: pointer;
     background: transparent;
     border: 0;
     width: 100%;
     text-align: left;
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.c2-row + .c2-row { border-top: 1px solid var(--c2-hair); }
-.c2-row:active { background: rgba(120, 100, 150, 0.06); }
+.c2-row + .c2-row { border-top: 1px solid var(--oq-hair); }
+.c2-row:active { opacity: 0.55; }
+
 .c2-row-val {
     margin-left: auto;
-    font-size: 13.5px;
-    color: var(--c2-ink-2);
-    max-width: 46%;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--oq-sub);
+    max-width: 48%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
 .c2-chev {
     flex: 0 0 auto;
-    width: 7px;
-    height: 12px;
-    color: #B9B3C4;
-}
-.c2-icer {
-    flex: 0 0 auto;
-    width: 30px;
-    height: 30px;
-    border-radius: 9px;
-    background: var(--c2-chip);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: #4A4253;
-    font-size: 13px;
+    width: 15px;
+    height: 15px;
+    color: var(--oq-chev);
+    stroke-width: 2.5;
 }
 
-/* 分段控件 */
-.c2-segs { padding: 12px 14px 14px; }
-.c2-segs .ios-switch-block { margin: 0 0 10px !important; padding: 0 !important; }
-.c2-segs .ios-switch-block:last-child { margin-bottom: 0 !important; }
-.c2-segs .ios-switch-label { font-size: 12.5px !important; color: var(--c2-ink-2) !important; margin-bottom: 8px !important; }
+/* 分段（日夜 / 质感） */
+.c2-segs { padding: 2px 0 0; }
+.c2-segs .ios-switch-block { margin: 0 0 14px !important; padding: 0 !important; }
+.c2-segs .ios-switch-block:last-child { margin-bottom: 4px !important; }
+.c2-segs .ios-switch-label {
+    font-size: 13px !important;
+    color: var(--oq-sub) !important;
+    margin: 0 4px 8px !important;
+    font-weight: 600 !important;
+}
+.c2-segs .ios-switch-label span { float: right; font-weight: 500; }
 .c2-segs .ios-seg {
-    background: var(--c2-chip) !important;
-    border-radius: 11px !important;
+    background: #F4F5F7 !important;
+    border-radius: 12px !important;
     padding: 3px !important;
     display: flex !important;
     gap: 2px;
+    min-height: 42px;
+    align-items: stretch;
 }
 .c2-segs .ios-seg button {
     flex: 1 1 0;
-    border-radius: 9px !important;
-    font-size: 13px !important;
-    padding: 8px 0 !important;
-    color: var(--c2-ink-2) !important;
+    border-radius: 10px !important;
+    font-size: 15px !important;
+    padding: 9px 0 !important;
+    color: #6B7280 !important;
     font-weight: 500;
+    background: transparent;
+    border: 0;
 }
 .c2-segs .ios-seg button.active {
-    background: #fff !important;
-    color: var(--c2-ink) !important;
-    font-weight: 600;
-    box-shadow: 0 1px 2px rgba(20, 12, 34, 0.1);
+    background: #FFFFFF !important;
+    color: var(--oq-ink) !important;
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.1);
 }
 
-/* 四宫格 -> 列表行 */
+/* 四宫格 -> 图标行 */
 #settings-modal .settings-grid {
     display: block !important;
     grid-template-columns: none !important;
     gap: 0 !important;
     padding: 0 !important;
-    background: #fff;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 1px 2px rgba(28, 20, 40, 0.04), 0 8px 24px -18px rgba(28, 20, 40, 0.18);
-    margin-bottom: 10px;
+    background: transparent;
+    border-radius: 0;
+    overflow: visible;
+    box-shadow: none;
+    margin: 0;
 }
 
 #settings-modal .settings-card {
@@ -284,79 +346,138 @@
     align-items: center !important;
     justify-content: flex-start !important;
     gap: 12px !important;
-    padding: 13px 16px !important;
+    padding: 10px 4px !important;
     background: transparent !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     margin: 0 !important;
     min-height: 0 !important;
-    font-size: 14.5px !important;
-    color: var(--c2-ink) !important;
+    font-size: 16px !important;
+    color: var(--oq-ink) !important;
     text-align: left !important;
+    -webkit-tap-highlight-color: transparent;
 }
 
-#settings-modal .settings-card + .settings-card { border-top: 1px solid var(--c2-hair) !important; }
-#settings-modal .settings-card:active { background: rgba(120, 100, 150, 0.06) !important; }
+#settings-modal .settings-card + .settings-card { border-top: 1px solid var(--oq-hair) !important; }
+#settings-modal .settings-card:active { opacity: 0.55 !important; }
 
 #settings-modal .settings-card i {
-    width: 30px !important;
-    height: 30px !important;
-    border-radius: 9px !important;
-    background: var(--c2-chip) !important;
-    color: #4A4253 !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 11px !important;
+    background: var(--oq-icbg) !important;
+    color: var(--oq-ink) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    font-size: 13px !important;
+    font-size: 18px !important;
     margin: 0 !important;
     padding: 0 !important;
+    flex: 0 0 auto;
 }
 
 #settings-modal .settings-card span {
-    font-size: 14.5px !important;
-    font-weight: 500 !important;
-    color: var(--c2-ink) !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--oq-ink) !important;
     margin: 0 !important;
 }
 
-/* 行尾收纳符号（灰） */
 #settings-modal .settings-card::after {
     content: "";
     margin-left: auto;
-    width: 7px;
-    height: 12px;
-    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='12' viewBox='0 0 7 12'><path d='M1 1 6 6 1 11' fill='none' stroke='%23C2BCCB' stroke-width='1.6' stroke-linecap='round'/></svg>") no-repeat center/contain;
+    width: 15px;
+    height: 15px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 16 16'><path d='M5.5 2.5 11 8l-5.5 5.5' fill='none' stroke='%23C4C9D0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat center/contain;
 }
 
-/* 聊天日夜 */
-.c2-night { padding: 12px 14px; }
-.c2-night-row { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--c2-ink); }
-.c2-night-row .c2-seg { margin-left: auto; background: var(--c2-chip); border-radius: 10px; padding: 3px; display: flex; gap: 2px; }
+/* 聊天日夜行 */
+.c2-night { padding: 0; margin-top: 6px; }
+.c2-night-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--oq-ink);
+    padding: 12px 4px;
+    border-top: 1px solid var(--oq-hair);
+}
+.c2-night-row .c2-seg {
+    margin-left: auto;
+    background: #F4F5F7;
+    border-radius: 11px;
+    padding: 3px;
+    display: flex;
+    gap: 2px;
+}
 .c2-night-row .c2-seg button {
-    border: 0; background: transparent; border-radius: 8px; padding: 6px 14px;
-    font-size: 12.5px; color: var(--c2-ink-2); font-weight: 500; cursor: pointer;
+    border: 0;
+    background: transparent;
+    border-radius: 9px;
+    padding: 7px 16px;
+    font-size: 14px;
+    color: #6B7280;
+    font-weight: 500;
+    cursor: pointer;
 }
-.c2-night-row .c2-seg button.active { background: #fff; color: var(--c2-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(20, 12, 34, 0.1); }
+.c2-night-row .c2-seg button.active {
+    background: #FFFFFF;
+    color: var(--oq-ink);
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.1);
+}
 
-/* 旧诊断行 / 强制更新：全隐 */
 #settings-modal .ovo-build-stamp,
 #settings-modal .ovo-diag,
 #settings-modal .ovo-force-update { display: none !important; }
 
-/* ---------------- 外观页：列表行 ---------------- */
-#appearance-modal .modal-content { background: var(--c2-page) !important; }
+/* ============================================================
+   四、外观页 Appearance 及子页
+   ============================================================ */
+
+#appearance-modal .modal-content { background: #FFFFFF !important; }
+
+#appearance-modal #gallery-banner-entry {
+    background: #F9FAFB !important;
+    border: 0 !important;
+    border-radius: 18px !important;
+    padding: 14px 16px !important;
+    margin: 4px 0 18px !important;
+}
+
+#appearance-modal #gallery-banner-entry > div > div:first-child {
+    background: #1C1C1E !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    width: 40px !important;
+    height: 40px !important;
+}
+
+#appearance-modal #gallery-banner-entry div[style*="font-size: 14px"] {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--oq-ink) !important;
+}
+
+#appearance-modal #gallery-banner-entry div[style*="font-size: 11px"] {
+    font-size: 12.5px !important;
+    color: var(--oq-sub) !important;
+}
+
 #appearance-modal #appearance-nav-grid {
-    display: block !important;
-    background: #fff;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 1px 2px rgba(28, 20, 40, 0.04), 0 8px 24px -18px rgba(28, 20, 40, 0.18);
+    display: block;
+    background: transparent !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    box-shadow: none !important;
     padding: 0 !important;
-    margin-bottom: 12px;
+    margin: 0 !important;
     grid-template-columns: none !important;
     gap: 0 !important;
 }
+
 #appearance-modal #appearance-nav-grid .settings-card {
     display: flex !important;
     flex-direction: row !important;
@@ -365,35 +486,162 @@
     width: 100% !important;
     box-sizing: border-box;
     gap: 12px !important;
-    padding: 13px 16px !important;
+    padding: 10px 4px !important;
     text-align: left !important;
     background: transparent !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     min-height: 0 !important;
-    font-size: 14.5px !important;
+    -webkit-tap-highlight-color: transparent;
 }
-#appearance-modal #appearance-nav-grid .settings-card + .settings-card { border-top: 1px solid var(--c2-hair) !important; }
+
+#appearance-modal #appearance-nav-grid .settings-card + .settings-card { border-top: 1px solid var(--oq-hair) !important; }
+#appearance-modal #appearance-nav-grid .settings-card:active { opacity: 0.55 !important; }
+
 #appearance-modal #appearance-nav-grid .settings-card i {
-    width: 30px !important; height: 30px !important; border-radius: 9px !important;
-    background: var(--c2-chip) !important; color: #4A4253 !important;
-    display: inline-flex !important; align-items: center !important; justify-content: center !important;
-    font-size: 13px !important; margin: 0 !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 11px !important;
+    background: var(--oq-icbg) !important;
+    color: var(--oq-ink) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 18px !important;
+    margin: 0 !important;
+    flex: 0 0 auto;
 }
+
+#appearance-modal #appearance-nav-grid .settings-card span {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--oq-ink) !important;
+}
+
 #appearance-modal #appearance-nav-grid .settings-card::after {
     content: "";
     margin-left: auto;
-    width: 7px; height: 12px;
-    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='12' viewBox='0 0 7 12'><path d='M1 1 6 6 1 11' fill='none' stroke='%23C2BCCB' stroke-width='1.6' stroke-linecap='round'/></svg>") no-repeat center/contain;
+    width: 15px;
+    height: 15px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 16 16'><path d='M5.5 2.5 11 8l-5.5 5.5' fill='none' stroke='%23C4C9D0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat center/contain;
 }
 
-/* ---------------- 3. 聊天视觉 ---------------- */
+/* 子面板里的返回按钮（文字「返回」）收掉，靠标题返回 */
+#appearance-panel-container > div:first-child { display: none !important; }
+
+#appearance-panel-container .settings-section {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+}
+
+/* 聊天头像：无图标、纯文字行 + 右侧开关 */
+#appearance-panel-avatar .settings-section-title {
+    font-size: 13px !important;
+    color: var(--oq-sub) !important;
+    margin: 20px 4px 8px !important;
+    font-weight: 600 !important;
+}
+
+#appearance-panel-avatar #in-chat-avatar-toggle-2,
+#appearance-panel-avatar #always-avatar-toggle,
+#appearance-panel-avatar #partner-name-chat-toggle {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 15px 4px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid var(--oq-hair) !important;
+}
+
+#appearance-panel-avatar #in-chat-avatar-toggle-2 { border-top: 1px solid var(--oq-hair) !important; }
+
+#appearance-panel-avatar #in-chat-avatar-toggle-2 > div:first-child,
+#appearance-panel-avatar #always-avatar-toggle > div:first-child,
+#appearance-panel-avatar #partner-name-chat-toggle > div:first-child { display: none !important; }
+
+#appearance-panel-avatar #avatar-toggle-status-2,
+#appearance-panel-avatar #always-avatar-status,
+#appearance-panel-avatar #partner-name-chat-status { display: none !important; }
+
+#appearance-panel-avatar #avatar-bubble-preview { display: none !important; }
+
+#appearance-panel-avatar #in-chat-avatar-toggle-2 div[style*="font-size:13px"],
+#appearance-panel-avatar #always-avatar-toggle div[style*="font-size:13px"],
+#appearance-panel-avatar #partner-name-chat-toggle div[style*="font-size:13px"] {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--oq-ink) !important;
+}
+
+/* ============================================================
+   五、通用设置项（高级功能 / 数据管理 / 聊天设置等）
+   ============================================================ */
+
+.ovo-page .settings-item,
+.ovo-page .setting-pill-row,
+.ovo-page .cs-card,
+.ovo-page .cz-card {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--oq-hair) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 14px 4px !important;
+    margin: 0 !important;
+}
+
+.ovo-page .settings-item:last-child,
+.ovo-page .setting-pill-row:last-child { border-bottom: 0 !important; }
+
+.ovo-page .settings-item span,
+.ovo-page .setting-pill-label {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--oq-ink) !important;
+}
+
+.ovo-page .setting-pill-icon,
+.ovo-page .settings-item i {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 11px !important;
+    background: var(--oq-icbg) !important;
+    color: var(--oq-ink) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 18px !important;
+    flex: 0 0 auto;
+}
+
+/* 聊天设置的顶部分页条也压平 */
+.ovo-page .cs-header-title { font-size: 0 !important; }
+.ovo-page .cs-header-icon { display: none !important; }
+.ovo-page .cs-tabs { background: #F4F5F7 !important; border-radius: 12px !important; }
+.ovo-page .cs-tab { font-size: 14px !important; }
+.ovo-page .cs-tab.active { background: #FFFFFF !important; color: var(--oq-ink) !important; }
+
+/* 输入框统一 */
+.ovo-page input[type="text"],
+.ovo-page input[type="url"],
+.ovo-page .modal-input,
+.ovo-page .cz-input {
+    background: #F9FAFB !important;
+    border: 1px solid #EDEFF2 !important;
+    border-radius: 12px !important;
+    font-size: 15px !important;
+    color: var(--oq-ink) !important;
+    padding: 12px 14px !important;
+}
+
+/* ============================================================
+   六、聊天视觉（气泡统一紫、无头像、时间在气泡外）
+   ============================================================ */
 
 #chat-container,
-.chat-container {
-    background: var(--c2-page) !important;
-}
+.chat-container { background: var(--c2-page) !important; }
 
 .message-avatar { display: none !important; }
 
@@ -403,25 +651,25 @@
 .message-sent,
 .message-received,
 .message-sent.rounded,
-.message-received.rounded {
+.message-received.rounded,
+#css-live-preview .message-sent,
+#css-live-preview .message-received {
     background: var(--c2-bubble) !important;
     background-color: var(--c2-bubble) !important;
     background-image: none !important;
     color: var(--c2-bubble-text) !important;
-    border: 1px solid var(--c2-bubble-line) !important;
-    border-radius: 11px !important;
+    border: 1px solid var(--c2-bubble) !important;
+    border-radius: 14px !important;
     box-shadow: none !important;
-    padding: 9px 12px !important;
+    padding: 10px 13px !important;
     font-size: 14.5px !important;
-    line-height: 1.5 !important;
+    line-height: 1.55 !important;
     letter-spacing: 0.2px;
 }
 
-/* 时间：气泡外 —— 我方左下、对方右下 */
 .message-wrapper.sent .message-time,
 .message-wrapper.sent .time-stamp { order: -1 !important; margin-right: 8px !important; }
 
-/* 日期胶囊 */
 .date-divider,
 .day-divider,
 .chat-date-divider,
@@ -444,8 +692,7 @@
     border: 0 !important;
 }
 
-/* ---------------- 4. 输入区 ---------------- */
-
+/* 输入区 */
 .input-area-wrapper {
     background: var(--c2-page) !important;
     border-top: 1px solid var(--c2-hair) !important;
@@ -470,14 +717,13 @@
     background: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
-    color: var(--c2-ink) !important;
+    color: var(--oq-ink) !important;
     font-size: 14.5px !important;
     padding: 6px 2px !important;
 }
 
 .input-area #message-input::placeholder { color: #ADA6B8 !important; }
 
-/* 输入区里多余的按钮收起来：只留 收纳 / 图片 / 发送 */
 .input-area #combo-btn,
 .input-area #red-packet-btn,
 .input-area #continue-btn,
@@ -488,7 +734,7 @@
     width: 30px !important;
     height: 30px !important;
     border-radius: 50% !important;
-    background: var(--c2-chip) !important;
+    background: #F1EFF4 !important;
     color: #4A4253 !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -501,7 +747,7 @@
     width: 34px !important;
     height: 34px !important;
     border-radius: 50% !important;
-    background: var(--c2-ink) !important;
+    background: var(--oq-ink) !important;
     color: #fff !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -511,7 +757,7 @@
     margin-left: 2px !important;
 }
 
-/* ---------------- 今日状态：在线状态 / 火花天数 ---------------- */
+/* 今日状态：在线状态 / 火花天数 */
 .c2-dg-online {
     display: flex;
     align-items: center;
@@ -545,37 +791,10 @@
 #daily-greeting-modal .dg-info-cell-label { font-size: 10.5px !important; }
 #daily-greeting-modal .dg-info-cell-val { font-size: 12.5px !important; }
 
-/* ---------------- 聊天头像子页：无图标、纯文字行 + 右侧开关 ---------------- */
-#appearance-panel-avatar .settings-section-title {
-    font-size: 12px !important;
-    color: #8B8395 !important;
-    margin: 4px 2px 8px !important;
-    font-weight: 600 !important;
-}
+/* ============================================================
+   七、夜间（统一，不留白卡片）
+   ============================================================ */
 
-#appearance-panel-avatar #in-chat-avatar-toggle-2,
-#appearance-panel-avatar #always-avatar-toggle,
-#appearance-panel-avatar #partner-name-chat-toggle {
-    background: #fff !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    padding: 14px 16px !important;
-    margin: 0 !important;
-    border-bottom: 1px solid var(--c2-hair) !important;
-}
-
-#appearance-panel-avatar #in-chat-avatar-toggle-2 > div:first-child,
-#appearance-panel-avatar #always-avatar-toggle > div:first-child,
-#appearance-panel-avatar #partner-name-chat-toggle > div:first-child { display: none !important; }
-
-#appearance-panel-avatar #avatar-toggle-status-2,
-#appearance-panel-avatar #always-avatar-status,
-#appearance-panel-avatar #partner-name-chat-status { display: none !important; }
-
-#appearance-panel-avatar #in-chat-avatar-toggle-2 { border-radius: 16px 16px 0 0 !important; }
-#appearance-panel-avatar #partner-name-chat-toggle { border-radius: 0 0 16px 16px !important; border-bottom: 0 !important; }
-
-/* ---------------- 聊天专属夜间 ---------------- */
 html[data-chat-night="1"] #chat-container,
 html[data-chat-night="1"] .chat-container { background: #0E0E11 !important; }
 
@@ -587,10 +806,72 @@ html[data-chat-night="1"] .c2-btn,
 html[data-chat-night="1"] .c2-name { color: #EDEAF2 !important; }
 
 html[data-chat-night="1"] .message-sent,
-html[data-chat-night="1"] .message-received { background: #2A2434 !important; border-color: #3A3348 !important; color: #E8E3EF !important; }
+html[data-chat-night="1"] .message-received { background: #2A2434 !important; border-color: #2A2434 !important; color: #E8E3EF !important; }
 
 html[data-chat-night="1"] .input-area-wrapper { background: #0E0E11 !important; border-top-color: rgba(255, 255, 255, 0.08) !important; }
 html[data-chat-night="1"] .input-area { background: #1A191F !important; border-color: #2A2831 !important; }
 html[data-chat-night="1"] #message-input { color: #EDEAF2 !important; }
 html[data-chat-night="1"] #collapse-expand-btn,
 html[data-chat-night="1"] #attachment-btn { background: #26242C !important; color: #CFC9D8 !important; }
+
+/* 深色主题：整套菜单页面 */
+html[data-theme="dark"] .ovo-page,
+html[data-theme="dark"] body .modal.ovo-page,html[data-theme="dark"] html body .modal.ovo-page,
+html[data-theme="dark"] body .modal.ovo-page > .modal-content,
+html[data-theme="dark"] .ovo-page .modal-content,
+html[data-theme="dark"] .ovo-topbar { background: #0E0E11 !important; background-color: #0E0E11 !important; }
+
+html[data-theme="dark"] .ovo-title,
+html[data-theme="dark"] .c2-row,
+html[data-theme="dark"] .c2-ava-label,
+html[data-theme="dark"] .c2-night-row,
+html[data-theme="dark"] #settings-modal .settings-card span,
+html[data-theme="dark"] #appearance-modal #appearance-nav-grid .settings-card span,
+html[data-theme="dark"] .ovo-page .settings-item span,
+html[data-theme="dark"] .ovo-page .setting-pill-label { color: #F2F0F7 !important; }
+
+html[data-theme="dark"] .settings-section-title,
+html[data-theme="dark"] .cs-group-label,
+html[data-theme="dark"] .c2-row-val,
+html[data-theme="dark"] .c2-ava-hint { color: #8E8A99 !important; }
+
+html[data-theme="dark"] #settings-modal .settings-card i,
+html[data-theme="dark"] #appearance-modal #appearance-nav-grid .settings-card i,
+html[data-theme="dark"] .ovo-page .setting-pill-icon,
+html[data-theme="dark"] .ovo-page .settings-item i,
+html[data-theme="dark"] .c2-ava-ring { background: #26262A !important; color: #EDEAF2 !important; }
+
+html[data-theme="dark"] .c2-people,
+html[data-theme="dark"] #appearance-modal #gallery-banner-entry { background: #1A1A1D !important; }
+
+/* 夜间：默认灰头像换成深色，避免一块白 */
+html[data-theme="dark"] .c2-ava-ring img[src^="data:image/svg"] { filter: brightness(0.28); }
+
+html[data-theme="dark"] #settings-modal .settings-card + .settings-card,
+html[data-theme="dark"] #appearance-modal #appearance-nav-grid .settings-card + .settings-card,
+html[data-theme="dark"] .c2-row + .c2-row,
+html[data-theme="dark"] .c2-night-row,
+html[data-theme="dark"] .ovo-page .settings-item,
+html[data-theme="dark"] .ovo-page .setting-pill-row,
+html[data-theme="dark"] #appearance-panel-avatar #in-chat-avatar-toggle-2,
+html[data-theme="dark"] #appearance-panel-avatar #always-avatar-toggle,
+html[data-theme="dark"] #appearance-panel-avatar #partner-name-chat-toggle { border-color: rgba(255, 255, 255, 0.08) !important; }
+
+html[data-theme="dark"] .c2-segs .ios-seg,
+html[data-theme="dark"] .c2-night-row .c2-seg { background: #26262A !important; }
+html[data-theme="dark"] .c2-segs .ios-seg button.active,
+html[data-theme="dark"] .c2-night-row .c2-seg button.active { background: #3A3A40 !important; color: #FFFFFF !important; }
+
+html[data-theme="dark"] #appearance-modal #gallery-banner-entry > div > div:first-child { background: #2E2E33 !important; }
+html[data-theme="dark"] #appearance-modal #gallery-banner-entry div[style*="font-size: 14px"] { color: #F2F0F7 !important; }
+
+html[data-theme="dark"] .ovo-page input[type="text"],
+html[data-theme="dark"] .ovo-page .modal-input,
+html[data-theme="dark"] .ovo-page .cz-input {
+    background: #1A1A1D !important;
+    border-color: #2A2A2E !important;
+    color: #F2F0F7 !important;
+}
+
+html[data-theme="dark"] .ovo-page .cs-tabs { background: #26262A !important; }
+html[data-theme="dark"] .ovo-page .cs-tab.active { background: #3A3A40 !important; color: #fff !important; }

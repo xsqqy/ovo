@@ -284,23 +284,169 @@
         }
     }
 
-    /* ================= 4. 其它页面标题英文化 ================= */
+    /* ================= 4. 页面标题英文化 + 标题即返回 ================= */
+    var TITLES = {
+        'settings-modal': 'Settings',
+        'appearance-modal': 'Appearance',
+        'chat-modal': 'Chat',
+        'advanced-modal': 'Advanced',
+        'data-modal': 'Data',
+        'stats-modal': 'Stats',
+        'session-modal': 'Sessions',
+        'custom-replies-modal': 'Replies',
+        'theme-editor-modal': 'Theme',
+        'diary-modal': 'Diary',
+        'mood-modal': 'Mood',
+        'accounting-modal': 'Ledger',
+        'moyu-modal': 'Moyu',
+        'call-records-modal': 'Calls',
+        'group-chat-modal': 'Group',
+        'group-member-edit-modal': 'Member',
+        'envelope-modal': 'Letters',
+        'fortune-lenormand-modal': 'Fortune'
+    };
+
+    var PANEL_TITLES = {
+        '主题配色': 'Theme',
+        '背景和字体': 'Fonts',
+        '气泡和 CSS': 'Bubbles',
+        '聊天头像': 'Avatars',
+        '头像框': 'Frames',
+        '背景 & 字体': 'Fonts',
+        '气泡 & CSS': 'Bubbles'
+    };
+
+    function pageInk() {
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        return dark ? '#0E0E11' : '#FFFFFF';
+    }
+
+    function paintPage(modal) {
+        if (!modal) return;
+        var bg = pageInk();
+        modal.style.setProperty('background', bg, 'important');
+        modal.style.setProperty('background-color', bg, 'important');
+        var content = modal.querySelector(':scope > .modal-content');
+        if (content) {
+            content.style.setProperty('background', bg, 'important');
+            content.style.setProperty('background-color', bg, 'important');
+        }
+        var bar = modal.querySelector(':scope > .ovo-topbar');
+        if (bar) bar.style.setProperty('background', bg, 'important');
+    }
+
+    function titled(modal) {
+        var bar = modal.querySelector(':scope > .ovo-topbar');
+        paintPage(modal);
+        if (!bar) return;
+        var t = bar.querySelector('.ovo-title');
+        var back = bar.querySelector('.ovo-back');
+        if (t && back && !t.dataset.c2bind) {
+            t.dataset.c2bind = '1';
+            t.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                back.click();
+            });
+        }
+    }
+
     function englishTitles() {
-        var map = {
-            'chat-modal': 'Chat',
-            'advanced-modal': 'Advanced',
-            'data-modal': 'Data',
-            'session-modal': 'Sessions',
-            'theme-editor-modal': 'Theme'
-        };
-        Object.keys(map).forEach(function (id) {
+        Object.keys(TITLES).forEach(function (id) {
             var m = document.getElementById(id);
             if (!m) return;
             var s = m.querySelector('.modal-title span');
-            if (s) s.textContent = map[id];
+            if (s) s.textContent = TITLES[id];
             var tw = m.querySelector('.modal-title');
             if (tw) tw.style.display = 'none';
+            titled(m);
         });
+    }
+
+    /* 子页面：进来先把外观首页那排导航与画廊条收掉，标题换英文，预览挪位 */
+    function tidyAppearance() {
+        var modal = document.getElementById('appearance-modal');
+        if (!modal) return;
+
+        var box = document.getElementById('appearance-panel-container');
+        var subOpen = !!(box && getComputedStyle(box).display !== 'none');
+        var nav = document.getElementById('appearance-nav-grid');
+        var gal = document.getElementById('gallery-banner-entry');
+        if (nav) nav.style.display = subOpen ? 'none' : '';
+        if (gal) gal.style.display = subOpen ? 'none' : '';
+
+        /* 气泡 CSS 页：实时预览提到最上面 */
+        if (subOpen) {
+            var bubblePanel = document.getElementById('appearance-panel-bubble');
+            var prev = document.getElementById('css-live-preview');
+            if (bubblePanel && prev && prev.dataset.c2top !== '1') {
+                prev.dataset.c2top = '1';
+                var wrap = prev.parentElement;
+                if (wrap && wrap.parentElement === bubblePanel) {
+                    bubblePanel.insertBefore(wrap, bubblePanel.firstChild);
+                }
+            }
+        }
+
+        /* 子页标题英文 */
+        var SUB_NAME = {
+            'appearance-panel-theme': 'Theme',
+            'appearance-panel-font': 'Fonts',
+            'appearance-panel-background': 'Background',
+            'appearance-panel-bubble': 'Bubbles',
+            'appearance-panel-avatar': 'Avatars',
+            'appearance-panel-css': 'CSS'
+        };
+        var tEl = document.getElementById('appearance-panel-title');
+        if (subOpen) {
+            var opened = null;
+            Object.keys(SUB_NAME).forEach(function (pid) {
+                var p = document.getElementById(pid);
+                if (p && getComputedStyle(p).display !== 'none') opened = pid;
+            });
+            if (opened && tEl && (tEl.textContent || '').trim() !== SUB_NAME[opened]) {
+                tEl.textContent = SUB_NAME[opened];
+            }
+        }
+
+        titled(modal);
+    }
+
+    function watchAppearance() {
+        var modal = document.getElementById('appearance-modal');
+        if (!modal || modal.dataset.c2watch === '1') return;
+        modal.dataset.c2watch = '1';
+        if (window.MutationObserver) {
+            new MutationObserver(function () { setTimeout(tidyAppearance, 0); })
+                .observe(modal, { attributes: true, attributeFilter: ['style', 'class'] });
+        }
+        setTimeout(tidyAppearance, 0);
+    }
+
+    function hookAppearance() {
+        if (window.__c2AppHooked) return;
+        window.__c2AppHooked = true;
+        var origShow = window.showAppearancePanel;
+        if (typeof origShow === 'function') {
+            window.showAppearancePanel = function () {
+                var r = origShow.apply(this, arguments);
+                setTimeout(tidyAppearance, 0);
+                return r;
+            };
+        }
+        var origHide = window.hideAppearancePanel;
+        if (typeof origHide === 'function') {
+            window.hideAppearancePanel = function () {
+                var r = origHide.apply(this, arguments);
+                setTimeout(tidyAppearance, 0);
+                return r;
+            };
+        }
+        var box = document.getElementById('appearance-panel-container');
+        if (box && window.MutationObserver) {
+            new MutationObserver(function () { setTimeout(tidyAppearance, 0); })
+                .observe(box, { attributes: true, attributeFilter: ['style'] });
+        }
     }
 
     /* ================= 5. 今日状态：在线状态 + 火花天数 ================= */
@@ -399,11 +545,31 @@
         if (panel) panel.style.display = 'none';
     }
 
+    function repaintAll() {
+        Object.keys(TITLES).forEach(function (id) {
+            var m = document.getElementById(id);
+            if (m && m.classList.contains('ovo-page')) paintPage(m);
+        });
+    }
+
+    function watchTheme() {
+        if (window.MutationObserver) {
+            new MutationObserver(repaintAll).observe(document.documentElement, {
+                attributes: true, attributeFilter: ['data-theme', 'data-surface', 'class']
+            });
+        }
+    }
+
     function boot() {
         safe(buildTopBar);
         safe(buildHub);
         safe(buildAppearance);
         safe(englishTitles);
+        safe(hookAppearance);
+        safe(tidyAppearance);
+        safe(watchAppearance);
+        safe(watchTheme);
+        safe(repaintAll);
         safe(buildDaily);
         safe(buildExtras);
         safe(hideNickTab);
