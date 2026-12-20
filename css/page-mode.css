@@ -25,14 +25,21 @@
 }
 
 html {
+    /* 文档这一层不再「锁死」：以前这里 position:fixed + overflow:hidden 把页面焊在视口上，
+       整站一像素都滚不动。iOS 主屏应用在这种「不可滚动」的文档上会一直沿用那个被算小的
+       可视区（视口 848 / 100vh 896），怎么改 CSS 都改不回来。
+       所以这里让文档按物理屏高（100vh）立起来、允许纵向滚动——多出来的那几十像素平时看不见，
+       但它让系统有一个可滚动的画布，可以重新量出真正的可视区。body 仍然是 fixed，画面不动。 */
+    position: static !important;
     width: 100% !important;
-    height: 100% !important;
-    min-height: 100% !important;
+    height: 100vh !important;
+    min-height: 100vh !important;
     max-height: none !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: hidden !important;
-    overscroll-behavior: none;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: none;
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     background: var(--primary-bg, #fafbfc) !important;
