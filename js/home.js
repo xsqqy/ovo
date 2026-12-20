@@ -2266,16 +2266,16 @@
             chatContainer.style.removeProperty('background');
         }
 
-        await loadSavedSettings();
+        try { await loadSavedSettings(); } catch (e) { console.error('loadSavedSettings failed:', e); }
 
         // 更新标题显示
-        updateHeroTitleFromProfiles();
+        try { updateHeroTitleFromProfiles(); } catch (e) { console.error(e); }
 
         // 图标尺寸
-        applyIconMetrics();
+        try { applyIconMetrics(); } catch (e) { console.error(e); }
 
         // 自由桌面画布（多页 / 自由拖动 / 组件）
-        initDeskCanvas();
+        try { initDeskCanvas(); } catch (e) { console.error('initDeskCanvas failed:', e); }
     };
 
     // ========== 应用图标长按拖拽功能 ==========
@@ -2969,6 +2969,16 @@
     let deskWidgets = null;
     try { deskWidgets = JSON.parse(homeGetItem('home_desk_widgets') || 'null'); } catch (e) { deskWidgets = null; }
     if (!Array.isArray(deskWidgets) || !deskWidgets.length) deskWidgets = defaultDeskWidgets();
+    deskWidgets = deskWidgets.filter(function (w) { return w && typeof w === 'object' && w.id && w.type; });
+    if (!deskWidgets.length) deskWidgets = defaultDeskWidgets();
+    if (!appPositions || typeof appPositions !== 'object' || Array.isArray(appPositions)) appPositions = {};
+    Object.keys(appPositions).forEach(function (k) {
+        var r = appPositions[k];
+        if (!r || typeof r !== 'object' ||
+            typeof r.x !== 'number' || !isFinite(r.x) ||
+            typeof r.y !== 'number' || !isFinite(r.y) ||
+            typeof r.p !== 'number' || !isFinite(r.p)) delete appPositions[k];
+    });
 
     let deskPrepared = false;
     let deskPageIndex = 0;
@@ -3204,7 +3214,7 @@
             wrap.remove();
         });
 
-        deskWidgets.forEach(function (rec) {
+        (deskWidgets || []).filter(function (rec) { return rec && rec.id && rec.type; }).forEach(function (rec) {
             let wrap = document.querySelector('.desk-widget[data-id="' + rec.id + '"]');
             if (!wrap) {
                 wrap = document.createElement('div');

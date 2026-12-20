@@ -1,9 +1,8 @@
+/* ovo-html-theme-bg */
+html { background: var(--primary-bg, #f9f9f9) !important; }
+
 
 /* 声明/引导页：任何高度变量、iOS 横条或旧缓存状态下都不许出现白底 */
-html:has(#splash-declaration),
-html:has(#splash-declaration) body {
-    background: #06060e !important;
-}
 #splash-declaration {
     position: fixed !important;
     top: 0 !important;
@@ -61,4 +60,11 @@ html:has(#splash-declaration) body {
 .app-item.desk-dragging,
 .desk-widget.desk-dragging {
     z-index: 80 !important;
+}
+
+/* splash 隐藏/淡出后绝不拦截聊天页点击 */
+#splash-declaration.splash-fade-out,
+#splash-declaration[style*="display: none"],
+#splash-declaration[style*="display:none"] {
+    pointer-events: none !important;
 }
