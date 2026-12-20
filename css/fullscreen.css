@@ -1,36 +1,28 @@
 /* ============================================================
-   全屏与安全区（对照 O_Q 的做法）
-   1) 高度统一走 --app-h：主屏幕(standalone) = 100vh，浏览器 = 100dvh，
-      键盘弹起时由 index.html 头部脚本锁成 visualViewport 高度；
-   2) html / body 都钉死在这个高度，不留任何滚动缝；
-   3) 刘海与底部横条只用 env(safe-area-inset-*)，拿不到时由
-      --safe-top-min / --safe-bottom-min 兜底；
-   4) 底栏背景透明，让页面底色贯通到屏幕最底边，不再出现白条。
+   全屏与安全区
+   1) 壳子几何只用「position:fixed + inset:0 + min-height:100vh」，
+      绝不写实测 px：innerHeight / dvh 在 iOS 上可能少 48px，
+      写成 px 就会在屏幕最底边留一条底色带；
+   2) 刘海与底部横条只用 env(safe-area-inset-*)，
+      拿不到时由 --safe-top-min / --safe-bottom-min 兜底；
+   3) 底栏背景透明，让页面底色贯通到屏幕最底边，不再出现白条。
    ============================================================ */
 
 :root {
-    /* 全屏：一律用「大视口」100vh 打底。
-       iOS Safari 里 100dvh / height:100% 会等于工具栏以上的小视口，
-       底部会空出一条 40~50px 的底色带，看起来就是没全屏。
-       这里改用 100vh（= 物理屏幕高度），壳子铺满整屏，
-       刘海与横条只交给内部元素的 safe-area。 */
-    --app-h: 100dvh;
-    --app-height: 100dvh;
+    /* 只作为内部 padding / calc 的参考高度，不参与壳子几何 */
+    --app-h: 100vh;
+    --app-height: 100vh;
     --safe-top-min: 0px;
     --safe-bottom-min: 0px;
     --sat: env(safe-area-inset-top, 0px);
     --sab: env(safe-area-inset-bottom, 0px);
 }
 
-@supports not (height: 100dvh) {
-    :root { --app-h: 100vh; --app-height: 100vh; }
-}
-
 html,
 body {
-    height: var(--app-h) !important;
-    min-height: var(--app-h) !important;
-    max-height: var(--app-h) !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    max-height: none !important;
     overflow: hidden !important;
     overscroll-behavior: none;
 }
@@ -43,12 +35,12 @@ body {
     background-color: var(--primary-bg, #fafbfc) !important;
 }
 
-/* 所有全屏层都用同一把尺子，避免和 --app-h 不一致露出底边 */
+/* 所有全屏层都用同一把尺子：四边贴死 + 最小高度 100vh */
 #splash-declaration,
 .home-page-bg,
 .tour-overlay {
-    height: var(--app-h) !important;
-    min-height: var(--app-h) !important;
+    height: auto !important;
+    min-height: 100vh !important;
     box-sizing: border-box;
 }
 

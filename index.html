@@ -11,10 +11,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#000000">
     <script>
-        /* 全屏（标准做法）：根容器铺满真实可视视口，安全区只给内部元素加 padding。
-           高度以 --app-height 为唯一来源：正常态用 window.innerHeight 的 px 实测值
-           （避免 iOS webview 里 100dvh 比真实视口小 48px 导致底部露出底色带）；
-           standalone 下兼容取 100vh；键盘弹起时临时锁 visualViewport 高度。 */
+        /* 全屏（标准做法）：壳子几何交给 CSS —— position:fixed + inset:0 + min-height:100vh。
+           --app-height 只当内部 padding/calc 的参考值，不再参与壳子定高：
+           以前把 window.innerHeight 的 px 写进 --app-height 让壳子 height:var(...)，
+           只要 iOS 把 innerHeight / 100dvh 报小 48px，屏幕最底边就露一条底色带。 */
         (function () {
             var root = document.documentElement;
             var standalone = !!(navigator.standalone ||
@@ -100,6 +100,12 @@
                     var open = document.querySelector('.modal.ovo-page[style*="display: flex"], .modal.ovo-page[style*="display:flex"]');
                     if (open) root.setAttribute('data-page-open', '1');
                     else root.removeAttribute('data-page-open');
+                    /* 开屏声明页可见时画布底色跟着变深：万一系统把最底边画在 DOM 之外，
+                       露出来的也是同色，而不是白条 */
+                    var sp = document.getElementById('splash-declaration');
+                    var spOn = !!(sp && sp.style.display !== 'none' && !sp.classList.contains('splash-fade-out'));
+                    if (spOn) root.setAttribute('data-canvas', 'splash');
+                    else root.removeAttribute('data-canvas');
                 } catch (e) {}
             }
             function fit() {
@@ -121,8 +127,9 @@
                 }
 
                 root.removeAttribute('data-kb');
-                var h = getNormalViewportHeight();
-                applyHeight(h > 0 ? h + 'px' : cssBase);
+                /* 正常态只更新「参考高度」，绝不把实测 px 传给壳子：
+                   壳子用 inset:0 + min-height:100vh 铺满，和这个值无关。 */
+                applyHeight(cssBase);
             }
             window.__ovoFit = fit;
             window.__ovoGetBaseHeight = function () {
@@ -187,7 +194,7 @@
 
     <title>传讯</title>
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261221b">
+    <link rel="stylesheet" href="css/shop.css?v=20261221c">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M18 24h28v18a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V24zm0 0l14 10 14-10' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="assets/avatar-me.jpg">
     <link rel="manifest" href="manifest.webmanifest">
@@ -203,23 +210,23 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261221b">
-    <link rel="stylesheet" href="css/diary.css?v=20261221b">
-    <link rel="stylesheet" href="css/home.css?v=20261221b">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261221b">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221b">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261221b">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221b">
-    <link rel="stylesheet" href="css/moments.css?v=20261221b">
-    <link rel="stylesheet" href="css/map.css?v=20261221b">
-    <link rel="stylesheet" href="css/spark.css?v=20261221b">
-    <link rel="stylesheet" href="css/call-records.css?v=20261221b">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261221b">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261221b">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261221b">
-    <link rel="stylesheet" href="css/polish.css?v=20261221b">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261221b">
-    <link rel="stylesheet" href="css/perf.css?v=20261221b">
+    <link rel="stylesheet" href="css/styles.css?v=20261221c">
+    <link rel="stylesheet" href="css/diary.css?v=20261221c">
+    <link rel="stylesheet" href="css/home.css?v=20261221c">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261221c">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221c">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261221c">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221c">
+    <link rel="stylesheet" href="css/moments.css?v=20261221c">
+    <link rel="stylesheet" href="css/map.css?v=20261221c">
+    <link rel="stylesheet" href="css/spark.css?v=20261221c">
+    <link rel="stylesheet" href="css/call-records.css?v=20261221c">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261221c">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261221c">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261221c">
+    <link rel="stylesheet" href="css/polish.css?v=20261221c">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261221c">
+    <link rel="stylesheet" href="css/perf.css?v=20261221c">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -2919,6 +2926,8 @@
             </div>
 
 
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221c · 全屏 v72</div>
+
             <div class="modal-buttons">
                 <button class="modal-btn modal-btn-secondary" id="cancel-settings">关闭</button>
             </div>
@@ -5115,7 +5124,7 @@
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261221b';
+                    el.src = f + '?v=20261221c';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };

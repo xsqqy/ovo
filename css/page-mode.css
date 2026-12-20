@@ -3,10 +3,18 @@
    最后加载，优先级最高，专门收掉历史遗留的打架规则
    ============================================================ */
 
-/* ---------- 1. 全屏壳：根容器铺满视口（100dvh / standalone 100vh），安全区只在内部元素避让 ---------- */
+/* ---------- 1. 全屏壳：几何只交给「position:fixed + inset:0 + min-height:100vh」 ----------
+   教训：在 iOS 上任何「实测高度」都可能少一截（innerHeight / 100dvh 在某些
+   standalone / webview 里会漏掉状态栏或工具栏的 48px）。以前把它写进
+   --app-height 再让壳子 height:var(--app-height)，结果屏幕最底边就空出一条底色带。
+   现在壳子彻底不看 --app-height：
+     · inset:0（四边贴死）= 当前可视区，多大就是多大；
+     · min-height:100vh   = 大视口（物理屏高），可视区被算小的时候把它顶上去。
+   两个方向互相兜底，谁大听谁的，所以一定能铺到屏幕最底边。
+   --app-height 只作为内部 padding / calc 的参考值，不再参与壳子几何。 */
 :root {
-    --app-height: 100dvh;
-    --app-h: 100dvh;
+    --app-height: 100vh;
+    --app-h: 100vh;
     --page-bg: #ffffff;
     --page-surface: #f4f4f6;
     --page-card: #ffffff;
@@ -15,20 +23,12 @@
     --page-text-2: #8a8a90;
     --page-chip: #e8e8ec;
 }
-@supports not (height: 100dvh) {
-    :root { --app-height: 100vh; --app-h: 100vh; }
-}
-/* PWA 独立模式：100vh 才是物理屏幕高度；iOS 部分版本 standalone 下 dvh/innerHeight 会少掉 48px 状态栏高度 */
-html[data-standalone="1"] {
-    --app-height: 100vh;
-    --app-h: 100vh;
-}
 
 html {
     width: 100% !important;
-    height: var(--app-height, 100dvh) !important;
-    min-height: var(--app-height, 100dvh) !important;
-    max-height: var(--app-height, 100dvh) !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    max-height: none !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;
@@ -43,11 +43,11 @@ body {
     top: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: auto !important;
+    bottom: 0 !important;
     width: 100% !important;
-    height: var(--app-height, 100dvh) !important;
-    min-height: var(--app-height, 100dvh) !important;
-    max-height: var(--app-height, 100dvh) !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    max-height: none !important;
     margin: 0 !important;
     padding: 0 !important;
     background-color: var(--primary-bg, #fafbfc) !important;
@@ -62,9 +62,7 @@ body.home-active {
     overflow: hidden !important;
 }
 
-/* 所有全屏层：top/left/right 贴死 + 高度锁 var(--app-height)。
-   不能写 bottom:0 —— iOS Safari 里 fixed bottom:0 贴的是「工具栏以上」的小视口（848），
-   物理屏 896 下方会空出 48px 底色带。 */
+/* 所有全屏层：四边贴死 + 最小高度 100vh（物理屏高），不再用实测 px 定高 */
 .modal,
 #splash-declaration,
 .home-page-bg,
@@ -78,16 +76,16 @@ body.home-active {
     top: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: auto !important;
+    bottom: 0 !important;
     width: auto !important;
-    height: var(--app-height, 100dvh) !important;
-    min-height: 0 !important;
+    height: auto !important;
+    min-height: 100vh !important;
     max-height: none !important;
 }
 
 #splash-declaration {
-    height: var(--app-height, 100dvh) !important;
-    min-height: 0 !important;
+    height: auto !important;
+    min-height: 100vh !important;
 }
 
 /* ---------- 2. 独立页面式面板 ---------- */
@@ -603,6 +601,9 @@ body.home-active .home-container {
 }
 
 /* ---------- 15. 画布底色跟随当前全屏页与明暗主题（兜底：即使系统把底部安全区画在 DOM 之外也不露色带） ---------- */
+html[data-canvas="splash"] {
+    background-color: #06060e !important;
+}
 html:has(#splash-declaration:not([style*="display: none"])) {
     background-color: #06060e !important;
 }
@@ -1278,3 +1279,17 @@ html[data-theme="dark"] #mood-modal .mood-sheet .calendar-day.empty { background
 
 #mood-modal .mood-sheet .mood-view-section.hidden-view { display: none !important; }
 
+
+/* ---------- 22. 构建标记（设置页底部一行极小灰字，用来确认跑的是最新构建） ---------- */
+.ovo-build-stamp {
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.6;
+    letter-spacing: 0.08em;
+    color: var(--page-text-2, #8a8a90);
+    opacity: 0.55;
+    margin: 6px 0 12px;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Mono", Menlo, monospace;
+}

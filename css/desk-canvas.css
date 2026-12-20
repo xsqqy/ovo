@@ -2,7 +2,8 @@
    固定视口 + 自由桌面画布（图标 / 组件可任意拖动）
    ============================================================ */
 
-/* 1. 整站固定：不跟随地址栏、不橡皮筋、不上下晃 */
+/* 1. 整站固定：不跟随地址栏、不橡皮筋、不上下晃。
+   高度不写实测 px：四边贴死 + min-height:100vh，屏幕最底边一定被铺满 */
 html, body {
     position: fixed !important;
     top: 0 !important;
@@ -11,7 +12,9 @@ html, body {
     bottom: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: var(--app-h) !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    max-height: none !important;
     overflow: hidden !important;
     overscroll-behavior: none !important;
 }
@@ -33,11 +36,11 @@ body.home-active {
     -webkit-overflow-scrolling: touch;
 }
 
-/* 2. 桌面容器占满一屏 */
+/* 2. 桌面容器占满一屏（100% 跟随 body，body 已被钉成整屏） */
 .home-container {
-    height: var(--app-h) !important;
+    height: 100% !important;
     min-height: 0 !important;
-    max-height: var(--app-h) !important;
+    max-height: none !important;
     padding: 34px 8px 0 !important;
     gap: 0 !important;
     overflow: hidden !important;
