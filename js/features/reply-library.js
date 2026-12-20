@@ -113,13 +113,52 @@ const ICONS = {
     s.id = 'rl-shared-styles';
     s.textContent = `
         .rl-card {
-            display:flex;align-items:flex-start;gap:0;padding:11px 13px;
-            border-radius:12px;border:1.5px solid var(--border-color);
-            background:var(--secondary-bg);margin-bottom:7px;
-            transition:all 0.18s;position:relative;overflow:hidden;
+            display:flex;align-items:flex-start;gap:0;padding:13px 14px;
+            border-radius:0;border:none;border-bottom:1px solid var(--border-color);
+            background:transparent;margin-bottom:0;
+            transition:background 0.16s;position:relative;overflow:hidden;
         }
-        .rl-card:hover { border-color:var(--accent-color);transform:translateY(-1px);box-shadow:0 3px 12px rgba(0,0,0,0.08); }
-        .rl-card.rl-selected { border-color:var(--accent-color);background:rgba(var(--accent-color-rgb,180,140,100),0.08); }
+        .rl-card:last-child { border-bottom:none; }
+        .rl-card:hover { background:rgba(var(--accent-color-rgb,180,140,100),0.035); }
+        .rl-card.rl-selected { background:rgba(var(--accent-color-rgb,180,140,100),0.08); }
+        .rl-card-stack {
+            border-radius:16px;overflow:hidden;
+            border:1px solid var(--border-color);
+            background:var(--secondary-bg);
+        }
+        .rl-card-stack .rl-card { border-left:none;border-right:none;border-top:none; }
+        .rl-card-body { flex:1;min-width:0; }
+        .rl-card-long .rl-card-body { cursor:pointer; }
+        .rl-card-text { font-size:13px;line-height:1.55;word-break:break-word; }
+        .rl-card-text.rl-text-collapsed {
+            display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
+            overflow:hidden;
+        }
+        .rl-card-toggle {
+            display:none;align-items:center;justify-content:center;
+            margin-top:7px;padding:4px 11px;border:none;border-radius:999px;
+            background:var(--page-chip,var(--primary-bg));color:var(--text-secondary);
+            font-size:11px;font-weight:600;font-family:var(--font-family);
+            cursor:pointer;transition:color 0.15s,background 0.15s;
+        }
+        .rl-card-toggle:hover { color:var(--text-primary); }
+        .rl-pager {
+            display:flex;align-items:center;justify-content:center;gap:14px;
+            padding:15px 0 4px;
+        }
+        .rl-pager-btn {
+            width:38px;height:38px;border-radius:50%;
+            border:1px solid var(--border-color);background:var(--secondary-bg);
+            color:var(--text-primary);cursor:pointer;
+            display:flex;align-items:center;justify-content:center;
+            transition:opacity 0.15s,transform 0.15s;flex-shrink:0;
+        }
+        .rl-pager-btn:disabled { opacity:0.28;cursor:default; }
+        .rl-pager-btn:not(:disabled):active { transform:scale(0.93); }
+        .rl-pager-info {
+            font-size:12px;color:var(--text-secondary);letter-spacing:0.02em;
+            min-width:56px;text-align:center;
+        }
         .rl-card-actions {
             display:flex;gap:3px;margin-left:auto;flex-shrink:0;padding-left:8px;
             opacity:0;transition:opacity 0.18s;align-items:center;
@@ -145,6 +184,8 @@ const ICONS = {
         .rl-group-header.collapsed { border-radius:12px; }
         .rl-group-header:hover { background:rgba(var(--accent-color-rgb,180,140,100),0.06); }
         .rl-group-body { border:1px solid var(--border-color);border-top:none;border-radius:0 0 12px 12px;padding:8px;background:var(--primary-bg);display:grid;grid-template-columns:repeat(4,1fr);gap:6px; }
+        .rl-group-body.rl-card-group-body { display:block;padding:0;background:var(--secondary-bg); }
+        .rl-card-group-body .rl-card-stack { border:none;border-radius:0;background:transparent; }
         .rl-group-tag {
             display:inline-flex;align-items:center;gap:5px;
             padding:2px 9px 2px 6px;border-radius:20px;
@@ -809,7 +850,7 @@ function _renderGroupBlock(list, group, groupItems, disabledSet, isUngrouped = f
     if (groupItems.length === 0) {
         body.innerHTML = `<div style="padding:18px;text-align:center;font-size:12px;color:var(--text-secondary);opacity:0.6;">此分组暂无内容</div>`;
     } else {
-        _renderCardList(body, groupItems, disabledSet);
+        _renderCardList(body, groupItems, disabledSet, `group:${currentSubTab}:${(_searchQuery || '').toLowerCase().trim()}:${group.id}`);
     }
 
     section.querySelector('.grp-select-all-btn')?.addEventListener('click', e => {
@@ -848,34 +889,138 @@ function _renderGroupBlock(list, group, groupItems, disabledSet, isUngrouped = f
     });
 }
 
-const _CARD_PAGE_SIZE = 80; // 每次最多渲染 80 张，超过时追加"显示更多"
+const _CARD_PAGE_SIZE = 30; // 每页最多 30 张字卡，底部提供上一页 / 下一页
+const _cardPageState = Object.create(null);
 
-function _renderCardList(container, itemsWithIdx, disabledSet) {
-    const total = itemsWithIdx.length;
-    const toRender = itemsWithIdx.slice(0, _CARD_PAGE_SIZE);
-    const remaining = total - toRender.length;
-
-    const frag = document.createDocumentFragment();
-    toRender.forEach(({ text, idx }) => {
-        frag.appendChild(_createCard(text, idx, disabledSet));
-    });
-
-    if (remaining > 0) {
-        const btn = document.createElement('button');
-        btn.style.cssText = 'width:100%;padding:10px;margin-top:4px;border:1.5px dashed var(--border-color);border-radius:12px;background:transparent;color:var(--text-secondary);font-size:12px;cursor:pointer;font-family:var(--font-family);';
-        btn.textContent = `显示剩余 ${remaining} 条`;
-        btn.onclick = () => {
-            btn.remove();
-            const moreFrag = document.createDocumentFragment();
-            itemsWithIdx.slice(_CARD_PAGE_SIZE).forEach(({ text, idx }) => {
-                moreFrag.appendChild(_createCard(text, idx, disabledSet));
-            });
-            container.appendChild(moreFrag);
-        };
-        frag.appendChild(btn);
+function _renderCardList(container, itemsWithIdx, disabledSet, listKey) {
+    if (!container) return;
+    if (container.classList.contains('rl-group-body')) {
+        container.classList.add('rl-card-group-body');
     }
 
-    container.appendChild(frag);
+    const total = itemsWithIdx.length;
+    const key = listKey || `${currentMajorTab}|${currentSubTab}|${_activeGroupFilter || 'all'}|${(_searchQuery || '').toLowerCase().trim()}`;
+    const totalPages = Math.max(1, Math.ceil(total / _CARD_PAGE_SIZE));
+    let page = Math.min(Math.max(1, _cardPageState[key] || 1), totalPages);
+    _cardPageState[key] = page;
+
+    const stack = document.createElement('div');
+    stack.className = 'rl-card-stack';
+    container.appendChild(stack);
+
+    const pager = document.createElement('div');
+    pager.className = 'rl-pager';
+    pager.setAttribute('role', 'navigation');
+    pager.setAttribute('aria-label', '字卡翻页');
+    if (totalPages > 1) container.appendChild(pager);
+
+    const scrollToListTop = () => {
+        const scroller = container.closest('.content-list-area');
+        if (!scroller) return;
+        if (container.classList.contains('rl-group-body')) {
+            const block = container.closest('.rl-group-block');
+            if (block) {
+                const target = Math.max(0, block.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 6);
+                if (scroller.scrollTo) scroller.scrollTo({ top: target, behavior: 'smooth' });
+                else scroller.scrollTop = target;
+                return;
+            }
+        }
+        if (scroller.scrollTo) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+        else scroller.scrollTop = 0;
+    };
+
+    const drawPage = () => {
+        stack.innerHTML = '';
+        const start = (page - 1) * _CARD_PAGE_SIZE;
+        const pageItems = itemsWithIdx.slice(start, start + _CARD_PAGE_SIZE);
+        pageItems.forEach(({ text, idx }) => {
+            const card = _createCard(text, idx, disabledSet);
+            stack.appendChild(card);
+            _finalizeLongCard(card);
+        });
+
+        if (totalPages > 1) {
+            pager.innerHTML = `
+                <button type="button" class="rl-pager-btn" data-dir="prev" aria-label="上一页" ${page <= 1 ? 'disabled' : ''}>
+                    <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M9.2 2.8L5 7.5l4.2 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <span class="rl-pager-info">${page} / ${totalPages}</span>
+                <button type="button" class="rl-pager-btn" data-dir="next" aria-label="下一页" ${page >= totalPages ? 'disabled' : ''}>
+                    <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M5.8 2.8L10 7.5 5.8 12.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+            `;
+            pager.querySelector('[data-dir="prev"]').onclick = () => {
+                if (page <= 1) return;
+                page -= 1;
+                _cardPageState[key] = page;
+                drawPage();
+                scrollToListTop();
+            };
+            pager.querySelector('[data-dir="next"]').onclick = () => {
+                if (page >= totalPages) return;
+                page += 1;
+                _cardPageState[key] = page;
+                drawPage();
+                scrollToListTop();
+            };
+        }
+    };
+
+    drawPage();
+}
+
+function _finalizeLongCard(card) {
+    if (!card || card.dataset.longDone === '1') return;
+    const textEl = card.querySelector('.rl-card-text');
+    const toggleBtn = card.querySelector('.rl-card-toggle');
+    const bodyEl = card.querySelector('.rl-card-body');
+    if (!textEl || !toggleBtn || !bodyEl) return;
+
+    // 渲染时弹窗可能还没显示（clientWidth 为 0），等下一帧真正可见后再测高度
+    if (!textEl.clientWidth) {
+        const tries = parseInt(card.dataset.longTries || '0', 10);
+        if (tries < 4) {
+            card.dataset.longTries = String(tries + 1);
+            requestAnimationFrame(() => {
+                if (document.body.contains(card)) _finalizeLongCard(card);
+            });
+        }
+        return;
+    }
+    card.dataset.longDone = '1';
+
+    const cs = getComputedStyle(textEl);
+    const lineHeight = parseFloat(cs.lineHeight) || 20;
+    textEl.classList.remove('rl-text-collapsed');
+    const isLong = textEl.scrollHeight > lineHeight * 3 + 6;
+    if (!isLong) {
+        toggleBtn.style.display = 'none';
+        return;
+    }
+
+    card.classList.add('rl-card-long');
+    textEl.classList.add('rl-text-collapsed');
+    toggleBtn.style.display = 'inline-flex';
+
+    const setOpen = (open) => {
+        card.classList.toggle('rl-expanded', open);
+        textEl.classList.toggle('rl-text-collapsed', !open);
+        toggleBtn.textContent = open ? '收起' : '查看全部';
+        toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    setOpen(false);
+
+    toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setOpen(!card.classList.contains('rl-expanded'));
+    });
+    if (!_batchModeActive) {
+        bodyEl.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            setOpen(!card.classList.contains('rl-expanded'));
+        });
+    }
 }
 
 function _createCard(item, index, disabledSet) {
@@ -917,8 +1062,9 @@ function _createCard(item, index, disabledSet) {
             ">
                 ${isSelected ? `<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 3" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>` : ''}
             </div>
-            <div style="flex:1;min-width:0;${isDisabled ? 'opacity:0.4;' : ''}">
-                ${displayText}
+            <div class="rl-card-body" style="${isDisabled ? 'opacity:0.4;' : ''}">
+                <div class="rl-card-text">${displayText}</div>
+                <button type="button" class="rl-card-toggle" style="display:none;" aria-expanded="false">查看全部</button>
                 ${groupBadge}
             </div>
         `;
@@ -931,8 +1077,9 @@ function _createCard(item, index, disabledSet) {
     }
 
     div.innerHTML = `
-        <div style="flex:1;min-width:0;${isDisabled ? 'opacity:0.4;text-decoration:line-through;' : ''}">
-            ${displayText}
+        <div class="rl-card-body" style="${isDisabled ? 'opacity:0.4;text-decoration:line-through;' : ''}">
+            <div class="rl-card-text">${displayText}</div>
+            <button type="button" class="rl-card-toggle" style="display:none;" aria-expanded="false">查看全部</button>
             ${groupBadge}
         </div>
         <div class="rl-card-actions">
