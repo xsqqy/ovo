@@ -80,14 +80,14 @@ body.home-active {
     width: auto !important;
     height: auto !important;
     min-height: 100vh !important;
-    min-height: 100lvh !important;
+    min-height: max(100vh, 100lvh) !important;
     max-height: none !important;
 }
 
 #splash-declaration {
     height: auto !important;
     min-height: 100vh !important;
-    min-height: 100lvh !important;
+    min-height: max(100vh, 100lvh) !important;
 }
 
 /* ---------- 2. 独立页面式面板 ---------- */

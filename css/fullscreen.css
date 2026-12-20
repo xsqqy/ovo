@@ -35,13 +35,13 @@ body {
     background-color: var(--primary-bg, #fafbfc) !important;
 }
 
-/* 所有全屏层都用同一把尺子：四边贴死 + 最小高度 100vh（有 lvh 就用 lvh，物理屏高） */
+/* 所有全屏层都用同一把尺子：四边贴死 + 最小高度取 vh / lvh 的大者（物理屏高） */
 #splash-declaration,
 .home-page-bg,
 .tour-overlay {
     height: auto !important;
     min-height: 100vh !important;
-    min-height: 100lvh !important;
+    min-height: max(100vh, 100lvh) !important;
     box-sizing: border-box;
 }
 

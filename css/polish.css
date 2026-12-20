@@ -12,7 +12,7 @@ html { background-color: var(--canvas-bg, var(--primary-bg, #f9f9f9)) !important
     width: 100% !important;
     height: auto !important;
     min-height: 100vh !important;
-    min-height: 100lvh !important;
+    min-height: max(100vh, 100lvh) !important;
     max-height: none !important;
     margin: 0 !important;
     background: #06060e !important;
