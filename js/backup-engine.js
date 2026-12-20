@@ -229,7 +229,7 @@
         if (!flags.inclCall) p.push('callFeatureEnabled', 'callWindowPos', 'callWindowSize', 'callPillPos', 'callBgImageData');
         if (!flags.inclGroupChat) p.push('groupChatSettings', 'gca_');
         if (!flags.inclSpark) p.push('chat_streak_data');
-        if (!flags.inclFeatures) p.push('pokeSym_my', 'pokeSym_partner', 'pokeSym_my_custom', 'pokeSym_partner_custom', 'headerAlwaysClear', 'keepaliveAudioEnabled', 'immersive_mode');
+        if (!flags.inclFeatures) p.push('pokeSym_my', 'pokeSym_partner', 'pokeSym_my_custom', 'pokeSym_partner_custom', 'headerAlwaysClear', 'keepaliveAudioEnabled', 'keepaliveEnabled', 'keepaliveMode', 'notifEnabled', 'immersive_mode');
         if (!flags.inclCoreExtra) p.push('kaomojiGroups', 'kaomojiLibrary', 'customVoices', 'customVoiceGroups', 'customStickerGroups', 'transferData', 'myPokes', 'lastSessionId', 'sessionList', 'disabledStickerItems', 'disabledReplyItems', 'exportReminderLastShown', 'notifEnabled');
         if (!flags.inclOnboarding) p.push('tiSettings_showAvatar', 'tiSettings_customText', 'splashPledgeSigned_v3', 'tour_seen');
         return p;

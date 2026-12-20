@@ -3597,27 +3597,34 @@
                             </div>
                         </div>
                     </div>
-                    <p class="cs-group-label" style="margin-top:16px;">挂机保活音频</p>
+                    <p class="cs-group-label" style="margin-top:16px;">后台保活</p>
                     <div class="cs-card">
                         <div class="setting-pill-row" id="keepalive-audio-toggle" onclick="window._toggleKeepaliveAudio && window._toggleKeepaliveAudio()">
                             <span class="setting-pill-icon" style="position:relative;">
                                 <i class="fas fa-broadcast-tower"></i>
                                 <span id="keepalive-dot" class="keepalive-dot"></span>
                             </span>
-                            <span class="setting-pill-label">后台保活 <span style="font-size:11px;color:var(--text-secondary);font-weight:400;" id="keepalive-audio-desc">静音循环音频，防止页面被系统挂起</span></span>
+                            <span class="setting-pill-label">后台保活 <span style="font-size:11px;color:var(--text-secondary);font-weight:400;" id="keepalive-audio-desc">双通道：静音音频 + 屏幕锁</span></span>
                             <div class="setting-pill-switch" id="keepalive-audio-switch"><div class="setting-pill-knob"></div></div>
                         </div>
+                        <div class="setting-pill-row" style="border-top:1px solid var(--border-color);">
+                            <span class="setting-pill-icon"><i class="fas fa-sliders-h"></i></span>
+                            <span class="setting-pill-label">保活模式</span>
+                            <div class="ka-seg" id="keepalive-mode-seg">
+                                <button type="button" class="ka-seg-btn active" id="keepalive-mode-audio" onclick="window.KeepAlive && window.KeepAlive.setMode('audio')">占用音频</button>
+                                <button type="button" class="ka-seg-btn" id="keepalive-mode-wake" onclick="window.KeepAlive && window.KeepAlive.setMode('wake')">屏幕锁</button>
+                            </div>
+                        </div>
                         <div id="keepalive-bar-row" style="display:none;align-items:center;gap:3px;padding:8px 14px 10px;border-top:1px solid var(--border-color);">
-                            <span style="font-size:11px;color:var(--text-secondary);margin-right:4px;">音频状态</span>
+                            <span style="font-size:11px;color:var(--text-secondary);margin-right:4px;">保活状态</span>
                             <div class="keepalive-wave-bar" style="animation-delay:0s;"></div>
                             <div class="keepalive-wave-bar" style="animation-delay:0.1s;"></div>
                             <div class="keepalive-wave-bar" style="animation-delay:0.2s;"></div>
                             <div class="keepalive-wave-bar" style="animation-delay:0.15s;"></div>
                             <div class="keepalive-wave-bar" style="animation-delay:0.05s;"></div>
-                            <span style="font-size:11px;color:var(--accent-color);margin-left:6px;font-weight:600;">LIVE</span>
+                            <span id="keepalive-state-text" style="font-size:11px;color:var(--accent-color);margin-left:6px;font-weight:600;">LIVE</span>
                         </div>
                     </div>
-                </div>
                 <div class="cs-panel" id="cs-panel-display">
                     <p class="cs-group-label">界面模式</p>
                     <div class="cs-card cs-immersive-wrap">
@@ -4844,10 +4851,12 @@
     <link rel="preload" as="script" href="js/spark.js">
     <link rel="preload" as="script" href="js/features/css-presets.js">
     <link rel="preload" as="script" href="js/features/appearance-mode.js">
+    <link rel="preload" as="script" href="js/features/keepalive.js">
+    <link rel="preload" as="script" href="js/features/notify.js">
     </div>
     <script>
         (function () {
-            var files = ["js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/listeners.js","js/app.js","js/pet-game.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js"];
+            var files = ["js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/listeners.js","js/app.js","js/pet-game.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/keepalive.js","js/features/notify.js"];
             function loadAt(i) {
                 if (i >= files.length) {
                     if (window.DoubaoStore && window.DoubaoStore.flushDeferred) {
