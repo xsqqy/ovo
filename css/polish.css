@@ -261,7 +261,10 @@ html { background-color: var(--canvas-bg, var(--primary-bg, #f9f9f9)) !important
 /* ============================================================
    主页：薰衣草紫 → 黑白灰（ins 风净化）
    ============================================================ */
-.home-page-bg {
+/* 只有「没设自定义壁纸」时才铺这层纯色 + 极淡渐变。
+   设了壁纸（html[data-lg-photo="1"]）就让位于用户选的那张照片，
+   不然这条 !important 会把壁纸顶掉，壁纸等于白设。 */
+html:not([data-lg-photo="1"]) .home-page-bg {
     background: #fafbfc !important;
     background-image:
         radial-gradient(circle at 20% 80%, rgba(0, 0, 0, 0.03) 0%, transparent 50%),

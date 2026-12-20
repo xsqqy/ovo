@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light" data-color-theme="black-white">
 <head>
     <meta charset="UTF-8">
@@ -104,52 +104,106 @@
                     m.setAttribute('content', bg);
                 } catch (e) {}
             }
-            /* 画布底色 = 当前最顶层整屏页的底色。
-               物理屏最底边那条系统带（iOS 主屏应用会留 ~48px）只认「画布色」，
-               所以只要让画布色跟当前页一致，那条带就永远看不出来。 */
+            /* 画布 = 当前最顶层整屏页的「底色 + 背景图」原样。
+               iOS 主屏应用会在物理屏最底边留一条系统带（XR 上 48px），上层元素的绘制被硬裁在这条线，
+               只有根画布能铺满整块物理屏。所以这里把顶层页的底色/壁纸/渐变整份搬到根画布上，
+               壁纸顺着同一条比例铺到最底，那条带里看到的仍然是壁纸本身，而不是一块平色。 */
             var _lastCanvas = '';
             var _lastCanvasSplash = 0;
-            function canvasColorForState() {
+            function bgInfo(el, pseudo) {
+                var r = { col: '', img: '', size: '', pos: '', rep: '' };
+                if (!el) return r;
+                try {
+                    var cs = getComputedStyle(el, pseudo || null);
+                    var c = cs.backgroundColor || '';
+                    if (c !== 'transparent' && c !== 'rgba(0, 0, 0, 0)') {
+                        /* 底色如果还在过渡中（alpha 很低），先不取，等它稳定下来 */
+                        var am = /rgba\(([^)]+)\)/.exec(c);
+                        if (am) {
+                            var ps = am[1].split(',');
+                            if (ps.length === 4 && parseFloat(ps[3]) < 0.6) c = '';
+                        }
+                        r.col = c;
+                    }
+                    var bi = (cs.backgroundImage && cs.backgroundImage !== 'none') ? cs.backgroundImage : '';
+                    if (bi) {
+                        r.img = bi;
+                        r.size = cs.backgroundSize || 'auto';
+                        r.pos = cs.backgroundPosition || '0% 0%';
+                        r.rep = cs.backgroundRepeat || 'repeat';
+                    }
+                } catch (e) {}
+                return r;
+            }
+            function canvasInfoForState() {
                 try {
                     var sp = document.getElementById('splash-declaration');
-                    var spOn = !!(sp && sp.style.display !== 'none' &&
-                        !sp.classList.contains('splash-fade-out') &&
-                        getComputedStyle(sp).display !== 'none');
-                    if (spOn) {
-                        var c = '';
-                        try { c = getComputedStyle(sp).backgroundColor || ''; } catch (e) {}
-                        if (!c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)') c = '#06060e';
-                        return c;
+                    if (sp && sp.style.display !== 'none' && !sp.classList.contains('splash-fade-out') &&
+                        getComputedStyle(sp).display !== 'none') {
+                        var si = bgInfo(sp);
+                        si.splash = 1;
+                        return si;
                     }
                     var open = document.querySelector('.modal.ovo-page[style*="display: flex"], .modal.ovo-page[style*="display:flex"]');
                     if (open) {
-                        var c2 = '';
-                        try { c2 = getComputedStyle(open).backgroundColor || ''; } catch (e) {}
-                        if (c2 && c2 !== 'transparent' && c2 !== 'rgba(0, 0, 0, 0)') return c2;
+                        var mi = bgInfo(open);
+                        if (mi.col || mi.img) return mi;
                     }
+                    if (document.body && document.body.classList.contains('home-active')) {
+                        var hb = document.getElementById('home-page-bg');
+                        if (hb && getComputedStyle(hb).display !== 'none') {
+                            var hi = bgInfo(hb);
+                            if (hi.col || hi.img) return hi;
+                        }
+                    }
+                    /* 其余情况（含聊天页）统一取 body::before：那里挂着 --chat-bg-image 壁纸和首页玻璃底 */
+                    var bp = bgInfo(document.body, '::before');
+                    if (bp.col || bp.img) return bp;
+                    var bd = bgInfo(document.body);
+                    if (bd.col || bd.img) return bd;
                 } catch (e) {}
-                return '';
+                return null;
             }
             function applyCanvas() {
                 try {
-                    var c = canvasColorForState();
-                    var isSplash = root.getAttribute('data-canvas') === 'splash';
-                    if (c === _lastCanvas && isSplash === (_lastCanvasSplash === 1)) return;
-                    _lastCanvas = c;
+                    var info = canvasInfoForState();
+                    var col = info ? info.col : '';
+                    var img = info ? info.img : '';
+                    var size = info ? info.size : '';
+                    var pos = info ? info.pos : '';
+                    var rep = info ? info.rep : '';
+                    var isSplash = !!(info && info.splash);
+                    if (isSplash && !col) col = '#06060e';
+                    var sig = [isSplash ? 1 : 0, col, img, size, pos, rep].join('|');
+                    if (sig === _lastCanvas) return;
+                    _lastCanvas = sig;
                     _lastCanvasSplash = isSplash ? 1 : 0;
-                    if (c) {
-                        root.style.setProperty('background-color', c, 'important');
-                        if (document.body) document.body.style.setProperty('background-color', c, 'important');
+                    if (col) {
+                        root.style.setProperty('background-color', col, 'important');
+                        if (document.body) document.body.style.setProperty('background-color', col, 'important');
                         /* 开屏期间连 --primary-bg 也一并刷深：任何还在用主题底色的图层都不会露白 */
-                        if (isSplash) root.style.setProperty('--primary-bg', c);
+                        if (isSplash) root.style.setProperty('--primary-bg', col);
                         else root.style.removeProperty('--primary-bg');
                     } else {
                         root.style.removeProperty('background-color');
                         if (document.body) document.body.style.removeProperty('background-color');
                         root.style.removeProperty('--primary-bg');
                     }
+                    if (img) {
+                        root.style.setProperty('background-image', img, 'important');
+                        root.style.setProperty('background-size', size, 'important');
+                        root.style.setProperty('background-position', pos, 'important');
+                        root.style.setProperty('background-repeat', rep, 'important');
+                    } else {
+                        root.style.removeProperty('background-image');
+                        root.style.removeProperty('background-size');
+                        root.style.removeProperty('background-position');
+                        root.style.removeProperty('background-repeat');
+                    }
                 } catch (e) {}
             }
+            window.__ovoApplyCanvas = applyCanvas;
+            window.__ovoCanvasInfo = canvasInfoForState;
             function syncPageBg() {
                 try {
                     var open = document.querySelector('.modal.ovo-page[style*="display: flex"], .modal.ovo-page[style*="display:flex"]');
@@ -240,6 +294,9 @@
                     });
                     mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
                 } catch (e) {}
+                /* 壁纸/底色有时是过渡动画中间值，MutationObserver 那一刻抓到的是旧图；
+                   给个低频兜底轮询，值一变就把画布同步过去（签名没变就直接返回，不费性能） */
+                setInterval(function () { try { applyCanvas(); } catch (e) {} }, 400);
             });
             window.addEventListener('load', function () { setTimeout(fit, 80); });
             document.addEventListener('visibilitychange', function () { if (!document.hidden) { fit(); safeFallback(); } });
@@ -250,7 +307,7 @@
 
     <title>传讯</title>
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261221i">
+    <link rel="stylesheet" href="css/shop.css?v=20261221j">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M18 24h28v18a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V24zm0 0l14 10 14-10' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="assets/avatar-me.jpg">
     <link rel="manifest" href="manifest.webmanifest">
@@ -266,23 +323,23 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261221i">
-    <link rel="stylesheet" href="css/diary.css?v=20261221i">
-    <link rel="stylesheet" href="css/home.css?v=20261221i">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261221i">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221i">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261221i">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221i">
-    <link rel="stylesheet" href="css/moments.css?v=20261221i">
-    <link rel="stylesheet" href="css/map.css?v=20261221i">
-    <link rel="stylesheet" href="css/spark.css?v=20261221i">
-    <link rel="stylesheet" href="css/call-records.css?v=20261221i">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261221i">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261221i">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261221i">
-    <link rel="stylesheet" href="css/polish.css?v=20261221i">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261221i">
-    <link rel="stylesheet" href="css/perf.css?v=20261221i">
+    <link rel="stylesheet" href="css/styles.css?v=20261221j">
+    <link rel="stylesheet" href="css/diary.css?v=20261221j">
+    <link rel="stylesheet" href="css/home.css?v=20261221j">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261221j">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221j">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261221j">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221j">
+    <link rel="stylesheet" href="css/moments.css?v=20261221j">
+    <link rel="stylesheet" href="css/map.css?v=20261221j">
+    <link rel="stylesheet" href="css/spark.css?v=20261221j">
+    <link rel="stylesheet" href="css/call-records.css?v=20261221j">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261221j">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261221j">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261221j">
+    <link rel="stylesheet" href="css/polish.css?v=20261221j">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261221j">
+    <link rel="stylesheet" href="css/perf.css?v=20261221j">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -2983,7 +3040,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221i · 画布 v75</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221j · 全屏 v76</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -5183,7 +5240,7 @@
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261221i';
+                    el.src = f + '?v=20261221j';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5223,7 +5280,7 @@
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261221i';
+    var BUILD = '20261221j';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
@@ -5261,20 +5318,22 @@
             '模式 ' + displayMode(),
             'dpr ' + window.devicePixelRatio
         ].join(' · ');
-        var sp = document.getElementById('splash-diag');
-        if (sp) {
-            var hb = getComputedStyle(de).backgroundColor;
-            var bb = document.body ? getComputedStyle(document.body).backgroundColor : '-';
+        /* 开屏页那行自检（真机上唯一的证据来源，别删） */
+        var spEl = document.getElementById('splash-diag');
+        if (spEl) {
+            var hb = getComputedStyle(de);
             var srec = document.getElementById('splash-declaration');
             var sr = srec ? srec.getBoundingClientRect() : null;
-            var th = (document.querySelector('meta[name="theme-color"]') || {}).content || '-';
-            sp.textContent = 'build ' + BUILD + ' · ih ' + window.innerHeight
+            var vv2 = window.visualViewport;
+            spEl.textContent = 'build ' + BUILD
+                + ' · ih ' + window.innerHeight
+                + ' · vv ' + (vv2 ? Math.round(vv2.height) + '@' + Math.round(vv2.offsetTop) : '-')
                 + ' · vh ' + probe('100vh')
                 + ' · 屏 ' + window.screen.height
                 + ' · 壳 ' + Math.round(de.getBoundingClientRect().height)
-                + ' · 体 ' + (document.body ? Math.round(document.body.getBoundingClientRect().height) : '-')
                 + ' · 声明 ' + (sr ? (Math.round(sr.top) + '-' + Math.round(sr.bottom)) : '-')
-                + ' · 画布 ' + hb + ' · 体色 ' + bb + ' · 主题 ' + th
+                + ' · 画布 ' + hb.backgroundColor
+                + ' · 壁纸 ' + ((hb.backgroundImage && hb.backgroundImage.indexOf('url(') === 0) ? '有' : '无')
                 + ' · ' + displayMode();
         }
     }
@@ -5310,3 +5369,4 @@
 })();
 </script></body>
 </html>
+
