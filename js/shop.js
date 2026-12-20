@@ -219,9 +219,9 @@
             state.giftCabinet = (idbGift && Array.isArray(idbGift)) ? idbGift : [];
             const idbMyGift = await idbGet('products', 'myGiftCabinet');
             state.myGiftCabinet = (idbMyGift && Array.isArray(idbMyGift)) ? idbMyGift : [];
-            // 小数据从 localStorage 读取
-            state.balance = parseFloat(localStorage.getItem(STORAGE_KEYS.balance) || '520');
-            state.searchHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.searchHistory) || '[]');
+            // 小数据从 AppStore 读取
+            state.balance = parseFloat(AppStore.getItem(STORAGE_KEYS.balance) || '520');
+            state.searchHistory = JSON.parse(AppStore.getItem(STORAGE_KEYS.searchHistory) || '[]');
         } catch(e) {
             console.error('[Shop] loadData error:', e);
         }
@@ -262,18 +262,18 @@
         await idbSet('products', 'orders', state.orders);
         await idbSet('products', 'giftCabinet', state.giftCabinet);
         await idbSet('products', 'myGiftCabinet', state.myGiftCabinet || []);
-        // 小数据存 localStorage（礼物柜同时存 localStorage 供 TA 的手机读取）
-        localStorage.setItem(STORAGE_KEYS.balance, state.balance.toString());
-        localStorage.setItem(STORAGE_KEYS.searchHistory, JSON.stringify(state.searchHistory));
+        // 小数据存 AppStore（礼物柜同时存 AppStore 供 TA 的手机读取）
+        AppStore.setItem(STORAGE_KEYS.balance, state.balance.toString());
+        AppStore.setItem(STORAGE_KEYS.searchHistory, JSON.stringify(state.searchHistory));
         try {
-            localStorage.setItem(STORAGE_KEYS.giftCabinet, JSON.stringify(state.giftCabinet));
+            AppStore.setItem(STORAGE_KEYS.giftCabinet, JSON.stringify(state.giftCabinet));
         } catch (e) {
-            // localStorage 溢出，清理非必要数据后重试
-            console.warn('[Shop] localStorage quota exceeded, clearing non-essential data');
+            // AppStore 溢出，清理非必要数据后重试
+            console.warn('[Shop] AppStore quota exceeded, clearing non-essential data');
             // 清理搜索历史
-            localStorage.removeItem(STORAGE_KEYS.searchHistory);
+            AppStore.removeItem(STORAGE_KEYS.searchHistory);
             try {
-                localStorage.setItem(STORAGE_KEYS.giftCabinet, JSON.stringify(state.giftCabinet));
+                AppStore.setItem(STORAGE_KEYS.giftCabinet, JSON.stringify(state.giftCabinet));
             } catch (e2) {
                 // 仍然溢出，清理礼物柜中的图片数据后重试
                 console.warn('[Shop] Still exceeded, stripping images from giftCabinet');
@@ -283,9 +283,9 @@
                     return copy;
                 });
                 try {
-                    localStorage.setItem(STORAGE_KEYS.giftCabinet, JSON.stringify(slimCabinet));
+                    AppStore.setItem(STORAGE_KEYS.giftCabinet, JSON.stringify(slimCabinet));
                 } catch (e3) {
-                    console.error('[Shop] Cannot save giftCabinet to localStorage, skipping');
+                    console.error('[Shop] Cannot save giftCabinet to AppStore, skipping');
                 }
             }
         }
@@ -1592,7 +1592,7 @@
                 state.products.push(product);
             }
             state._editingProductId = null;
-            await saveData(); // 文本数据存 localStorage
+            await saveData(); // 文本数据存 AppStore
 
             // 图片存 IndexedDB（异步）
             if (wishImgData) {

@@ -41,7 +41,7 @@ window.switchStatsTab = function(tab) {
 
 var groupChatSettings = (function() {
     try {
-        var saved = JSON.parse(localStorage.getItem('groupChatSettings') || 'null');
+        var saved = JSON.parse(AppStore.getItem('groupChatSettings') || 'null');
         if (!saved) return { enabled: false, showAvatar: true, showName: true, members: [] };
         if (!saved.members) saved.members = [];
         return saved;
@@ -75,7 +75,7 @@ function saveGroupChatSettings() {
         })
     };
     try {
-        localStorage.setItem('groupChatSettings', JSON.stringify(toSave));
+        AppStore.setItem('groupChatSettings', JSON.stringify(toSave));
     } catch(e) {
         console.warn('groupChatSettings localStorage保存失败:', e);
     }
@@ -500,7 +500,7 @@ window.startEditDgWeather = function(el) {
         input.remove();
         var now = new Date();
         var dateKey = 'customWeather_' + now.getFullYear() + '_' + (now.getMonth()+1) + '_' + now.getDate();
-        localStorage.setItem(dateKey, val);
+        AppStore.setItem(dateKey, val);
     }
     input.addEventListener('blur', saveWeather);
     input.addEventListener('keydown', function(e) {

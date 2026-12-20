@@ -8,7 +8,7 @@
     const BG_LF_KEY    = 'callBgImageData';
 
     const S = {
-        enabled:         localStorage.getItem(KEY_ENABLED) !== 'false',
+        enabled:         AppStore.getItem(KEY_ENABLED) !== 'false',
         active:          false,
         startTime:       null,
         elapsed:         0,
@@ -16,9 +16,9 @@
         minimized:       false,
         immersive:       false,
         bgImage:         null,
-        pos:             JSON.parse(localStorage.getItem(KEY_POS)  || 'null'),
-        pillPos:         JSON.parse(localStorage.getItem(KEY_PILL_POS) || 'null'),
-        size:            JSON.parse(localStorage.getItem(KEY_SIZE) || '{"w":280,"h":440}'),
+        pos:             JSON.parse(AppStore.getItem(KEY_POS)  || 'null'),
+        pillPos:         JSON.parse(AppStore.getItem(KEY_PILL_POS) || 'null'),
+        size:            JSON.parse(AppStore.getItem(KEY_SIZE) || '{"w":280,"h":440}'),
         dragOff:         null,
         pillDragOff:     null,
         pillDragged:     false,
@@ -664,8 +664,8 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         const iBtn = document.getElementById('call-immersive-btn');
         if (iBtn) { iBtn.classList.remove('active'); iBtn.querySelector('i').className = 'fas fa-eye-slash'; }
 
-        localStorage.setItem(KEY_POS,  JSON.stringify(S.pos));
-        localStorage.setItem(KEY_SIZE, JSON.stringify(S.size));
+        AppStore.setItem(KEY_POS,  JSON.stringify(S.pos));
+        AppStore.setItem(KEY_SIZE, JSON.stringify(S.size));
         sendCallMsg(dur);
         if (typeof showNotification === 'function' && dur > 1500)
             showNotification(`通话结束 · ${fmt(dur)}`, 'info', 3000);
@@ -773,7 +773,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         const stop = e => {
             if (!on) return; on = false; S.dragOff = null;
             const r = win.getBoundingClientRect(); S.pos = { x: r.left, y: r.top };
-            localStorage.setItem(KEY_POS, JSON.stringify(S.pos));
+            AppStore.setItem(KEY_POS, JSON.stringify(S.pos));
             try { hdr.releasePointerCapture(e.pointerId); } catch(_) {}
         };
         hdr.addEventListener('pointerup', stop);
@@ -804,7 +804,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
             if (S.pillDragged) {
                 const r = pill.getBoundingClientRect();
                 S.pillPos = { x: r.left, y: r.top };
-                localStorage.setItem(KEY_PILL_POS, JSON.stringify(S.pillPos));
+                AppStore.setItem(KEY_PILL_POS, JSON.stringify(S.pillPos));
             }
             S.pillDragOff = null;
             try { pill.releasePointerCapture(e.pointerId); } catch(_) {}
@@ -833,7 +833,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         });
         const stop = e => {
             if (!on) return; on = false; S.resizeInit = null;
-            localStorage.setItem(KEY_SIZE, JSON.stringify(S.size));
+            AppStore.setItem(KEY_SIZE, JSON.stringify(S.size));
             try { h.releasePointerCapture(e.pointerId); } catch(_) {}
         };
         h.addEventListener('pointerup', stop);
@@ -876,7 +876,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
             const win = document.getElementById('call-window');
             if (win) { win.style.width = S.size.w + 'px'; win.style.height = S.size.h + 'px'; }
             document.getElementById('call-size-presets')?.classList.remove('open');
-            localStorage.setItem(KEY_SIZE, JSON.stringify(S.size));
+            AppStore.setItem(KEY_SIZE, JSON.stringify(S.size));
         });
         document.addEventListener('click', e => {
             if (!e.target.closest('#call-size-preset-toggle') && !e.target.closest('#call-size-presets'))
@@ -894,7 +894,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         document.addEventListener('change', e => {
             if (e.target.id !== 'call-enabled-toggle') return;
             S.enabled = e.target.checked;
-            localStorage.setItem(KEY_ENABLED, S.enabled);
+            AppStore.setItem(KEY_ENABLED, S.enabled);
             const btn = document.getElementById('call-toolbar-btn');
             if (btn) btn.style.display = S.enabled ? '' : 'none';
             const collapsedCallBtn = document.getElementById('collapsed-call-btn');

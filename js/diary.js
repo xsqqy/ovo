@@ -1818,7 +1818,7 @@ function checkPeriodReminder() {
 
     // 检查今天是否已经弹过提醒
     const todayStr = diaryTodayStr();
-    const lastReminderDate = localStorage.getItem('diaryPeriodLastReminderDate');
+    const lastReminderDate = AppStore.getItem('diaryPeriodLastReminderDate');
     if (lastReminderDate === todayStr) {
         console.log('[朝夕心记] 今天已经弹过经期提醒了');
         return;
@@ -1878,7 +1878,7 @@ function checkPeriodReminder() {
     if (shouldShowReminder) {
         showPeriodReminderNotification(reminderTitle, reminderTitle === '今天是经期第一天');
         // 记录今天已经弹过提醒
-        localStorage.setItem('diaryPeriodLastReminderDate', todayStr);
+        AppStore.setItem('diaryPeriodLastReminderDate', todayStr);
     }
 }
 

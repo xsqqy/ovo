@@ -35,7 +35,7 @@
 
   function loadStreakData() {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = AppStore.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         streakData = { ...streakData, ...parsed };
@@ -49,7 +49,7 @@
 
   function saveStreakData() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(streakData));
+      AppStore.setItem(STORAGE_KEY, JSON.stringify(streakData));
     } catch(e) {}
   }
 

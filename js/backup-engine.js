@@ -304,13 +304,13 @@
     }
 
     /**
-     * localStorage 容量不足时，将 moments_data 中的大图片/视频移入 IndexedDB 后再保存
+     * AppStore 容量不足时，将 moments_data 中的大图片/视频移入 IndexedDB 后再保存
      */
     async function saveMomentsDataWithIdbFallback(momentsJsonStr) {
         var IDB_THRESHOLD = 50000; // 与 moments.js 中的阈值一致
         var parsed = JSON.parse(momentsJsonStr);
         if (!Array.isArray(parsed)) {
-            localStorage.setItem('moments_data', momentsJsonStr);
+            AppStore.setItem('moments_data', momentsJsonStr);
             return;
         }
         var db = null;
@@ -327,7 +327,7 @@
             });
         } catch (e) { db = null; }
         if (!db) {
-            localStorage.setItem('moments_data', momentsJsonStr);
+            AppStore.setItem('moments_data', momentsJsonStr);
             return;
         }
         function putToStore(storeName, key, value) {
@@ -357,7 +357,7 @@
             }
         }
         try { db.close(); } catch (e) {}
-        localStorage.setItem('moments_data', JSON.stringify(parsed));
+        AppStore.setItem('moments_data', JSON.stringify(parsed));
     }
 
     function shouldSkipKeyGroupChat(key, flags) {
@@ -502,11 +502,11 @@
             } catch (e) { console.warn('[backup] 读取失败', key, e); }
         }
         var lsData = {};
-        for (var j = 0; j < localStorage.length; j++) {
-            var lk = localStorage.key(j);
+        for (var j = 0; j < AppStore.length; j++) {
+            var lk = AppStore.key(j);
             if (!lk || shouldSkipKeyGroupChat(lk, flags)) continue;
             try {
-                lsData[lk] = localStorage.getItem(lk);
+                lsData[lk] = AppStore.getItem(lk);
             } catch (e2) {}
         }
         // 朋友圈 moments_data 中的 __IDB_IMG__ / __IDB__ 引用需要从 IndexedDB 展开为实际数据
@@ -554,7 +554,7 @@
             modules: flags,
             mediaStore: state.store,
             localforage: lfOut,
-            localStorage: lsOut,
+            AppStore: lsOut,
             shopDB: shopDBOut
         };
     }
@@ -674,7 +674,7 @@
                     appPrefix: payload.appPrefix,
                     modules: payload.modules,
                     localforage: payload.localforage,
-                    localStorage: payload.localStorage,
+                    AppStore: payload.AppStore,
                     shopDB: payload.shopDB,
                     mediaIndex: mediaIndex
                 };
@@ -793,7 +793,7 @@
         var selective = !!opt.selective;
         var mediaStore = data.mediaStore || {};
         var lfRaw = getLfSource(data);
-        var lsRaw = data.localStorage || {};
+        var lsRaw = data.AppStore || {};
 
         console.log('[backup] 恢复开始, selective:', selective, 'lsKeys:', Object.keys(lsRaw).length, 'lfKeys:', Object.keys(lfRaw).length, 'shopDBKeys:', data.shopDB ? Object.keys(data.shopDB).length : 0, 'mediaStoreKeys:', Object.keys(mediaStore).length);
 
@@ -845,12 +845,12 @@
                 if (typeof lsv === 'string' && lsv.indexOf('__mRef') !== -1) {
                     console.error('[backup] 恢复后仍包含未解析的 __mRef:', targetLsKey);
                 }
-                localStorage.setItem(targetLsKey, lsv);
+                AppStore.setItem(targetLsKey, lsv);
                 if (targetLsKey.indexOf('moments_') !== -1 || targetLsKey.indexOf('shop_') !== -1 || targetLsKey === 'home_avatar_me' || targetLsKey === 'profile_me') {
-                    console.log('[backup] 已恢复 localStorage:', targetLsKey, '长度:', typeof lsv === 'string' ? lsv.length : 'non-string');
+                    console.log('[backup] 已恢复 AppStore:', targetLsKey, '长度:', typeof lsv === 'string' ? lsv.length : 'non-string');
                 }
             } catch (e2) {
-                // moments_data 可能因为包含大图片导致 localStorage 容量不足
+                // moments_data 可能因为包含大图片导致 AppStore 容量不足
                 // 尝试将大图片移入 IndexedDB 后再保存
                 if (targetLsKey === 'moments_data' || targetLsKey.indexOf('moments_data') !== -1) {
                     try {
@@ -864,7 +864,7 @@
                         console.warn('[backup] moments_data 恢复失败（含 IDB 降级）', e3);
                     }
                 } else {
-                    console.warn('[backup] localStorage 恢复失败', targetLsKey, e2);
+                    console.warn('[backup] AppStore 恢复失败', targetLsKey, e2);
                 }
             }
         }

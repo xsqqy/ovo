@@ -41,9 +41,9 @@
             window.messages = messages; // 双保险：同步 window 属性
             displayedMessageCount = HISTORY_BATCH_SIZE;
 
-            // 立即清除 localStorage 备份，防止 _tryRecoverFromBackup 在 IndexedDB 写入前恢复旧消息
-            try { localStorage.removeItem('BACKUP_V1_critical'); } catch(e) {}
-            try { localStorage.removeItem('BACKUP_V1_timestamp'); } catch(e) {}
+            // 立即清除 AppStore 备份，防止 _tryRecoverFromBackup 在 IndexedDB 写入前恢复旧消息
+            try { AppStore.removeItem('BACKUP_V1_critical'); } catch(e) {}
+            try { AppStore.removeItem('BACKUP_V1_timestamp'); } catch(e) {}
 
             // 直接写入 IndexedDB（跳过 500ms 防抖），确保刷新后不恢复
             localforage.setItem(getStorageKey('chatMessages'), []).catch(() => {});
@@ -60,7 +60,7 @@
             messages = [];
             settings = {};
             localforage.clear().then(() => {
-                localStorage.clear();
+                AppStore.clear();
                 showNotification('所有数据已重置，页面即将刷新', 'info', 2000);
                 setTimeout(() => { window.location.href = window.location.pathname + '?reset=' + Date.now(); }, 2000);
             }).catch(e => {
@@ -374,17 +374,17 @@ const loadData = async () => {
         const savedStickers = getVal(9);
         const savedCustomThemes = getVal(10);
         const savedChatBg = getVal(11);
-        // 头像优先从 localforage 读取，如果没有则从 localStorage 读取备份
+        // 头像优先从 localforage 读取，如果没有则从 AppStore 读取备份
         let partnerAvatarSrc = getVal(12);
         let myAvatarSrc = getVal(13);
         if (!partnerAvatarSrc && SESSION_ID) {
             try {
-                partnerAvatarSrc = localStorage.getItem(`${APP_PREFIX}${SESSION_ID}_partnerAvatar`);
+                partnerAvatarSrc = AppStore.getItem(`${APP_PREFIX}${SESSION_ID}_partnerAvatar`);
             } catch(e) {}
         }
         if (!myAvatarSrc && SESSION_ID) {
             try {
-                myAvatarSrc = localStorage.getItem(`${APP_PREFIX}${SESSION_ID}_myAvatar`);
+                myAvatarSrc = AppStore.getItem(`${APP_PREFIX}${SESSION_ID}_myAvatar`);
             } catch(e) {}
         }
         const savedPartnerPersonas = getVal(14);
@@ -667,20 +667,20 @@ function _backupCriticalData() {
                 _truncated: true
             };
             const smallerJson = JSON.stringify(smallerPayload);
-            localStorage.setItem(_BACKUP_PREFIX + SESSION_ID + '_critical', smallerJson);
+            AppStore.setItem(_BACKUP_PREFIX + SESSION_ID + '_critical', smallerJson);
         } else {
-            localStorage.setItem(_BACKUP_PREFIX + SESSION_ID + '_critical', json);
+            AppStore.setItem(_BACKUP_PREFIX + SESSION_ID + '_critical', json);
         }
-        localStorage.setItem(_BACKUP_PREFIX + SESSION_ID + '_timestamp', String(Date.now()));
+        AppStore.setItem(_BACKUP_PREFIX + SESSION_ID + '_timestamp', String(Date.now()));
     } catch (e) {
-        console.warn('localStorage 备份写入失败（可能存储已满）:', e);
+        console.warn('AppStore 备份写入失败（可能存储已满）:', e);
     }
 }
 
 function _tryRecoverFromBackup() {
     if (!SESSION_ID) return null;
     try {
-        const raw = localStorage.getItem(_BACKUP_PREFIX + SESSION_ID + '_critical');
+        const raw = AppStore.getItem(_BACKUP_PREFIX + SESSION_ID + '_critical');
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         // 仅在 sessionId 匹配时返回备份，防止跨会话污染
@@ -749,7 +749,7 @@ const saveData = async () => {
     });
 
     if (failed.length > 0) {
-        console.warn(`[saveData] ${failed.length} 项写入失败，已触发 localStorage 降级备份`, failed);
+        console.warn(`[saveData] ${failed.length} 项写入失败，已触发 AppStore 降级备份`, failed);
     }
 
     _backupCriticalData();
@@ -2570,7 +2570,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             }
             const disabledItemsOnce = (() => {
                 try {
-                    const raw = localStorage.getItem('disabledReplyItems');
+                    const raw = AppStore.getItem('disabledReplyItems');
                     return raw ? new Set(JSON.parse(raw)) : new Set();
                 } catch (e) { return new Set(); }
             })();
@@ -2615,7 +2615,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
 
                     let disabledStickerItems = new Set();
                     try {
-                        const raw = localStorage.getItem('disabledStickerItems');
+                        const raw = AppStore.getItem('disabledStickerItems');
                         if (raw) disabledStickerItems = new Set(JSON.parse(raw));
                     } catch (e) {}
                     const enabledStickerPool = (stickerLibrary || []).filter(s => !disabledStickerItems.has(s));
@@ -2947,12 +2947,12 @@ function showModal(modalElement, focusElement = null) {
                 try {
                     let dgCustomData = null, dgStatusPool = null, customWeatherMap = {};
                     if (inclSettings) {
-                        try { dgCustomData = JSON.parse(localStorage.getItem('dg_custom_data') || 'null'); } catch(e2) {}
-                        try { dgStatusPool = JSON.parse(localStorage.getItem('dg_status_pool') || 'null'); } catch(e2) {}
+                        try { dgCustomData = JSON.parse(AppStore.getItem('dg_custom_data') || 'null'); } catch(e2) {}
+                        try { dgStatusPool = JSON.parse(AppStore.getItem('dg_status_pool') || 'null'); } catch(e2) {}
                         try {
-                            Object.keys(localStorage).forEach(kk => {
+                            Object.keys(AppStore).forEach(kk => {
                                 if (kk && kk.startsWith('customWeather_')) {
-                                    customWeatherMap[kk] = localStorage.getItem(kk);
+                                    customWeatherMap[kk] = AppStore.getItem(kk);
                                 }
                             });
                         } catch(e2) {}
@@ -3045,7 +3045,7 @@ function showModal(modalElement, focusElement = null) {
                         !importedData.messages && !importedData.settings) {
 
                         const idb = importedData.indexedDB || importedData.localforage || {};
-                        const ls  = importedData.localStorage || {};
+                        const ls  = importedData.AppStore || {};
                         const allKv = Object.assign({}, idb, ls);
 
                         // 找到 sessionId（取第一个带 _chatMessages 的键前缀）
@@ -3089,7 +3089,7 @@ function showModal(modalElement, focusElement = null) {
                             converted.settings = chatSettings;
                             converted.exportModules.push('settings');
                         }
-                        // 额外的 localStorage 设置字段
+                        // 额外的 AppStore 设置字段
                         const dgCustomData = parseVal(ls['dg_custom_data'] !== undefined ? ls['dg_custom_data'] : null);
                         if (dgCustomData) converted.dgCustomData = dgCustomData;
                         const dgStatusPool = parseVal(ls['dg_status_pool'] !== undefined ? ls['dg_status_pool'] : null);
@@ -3196,9 +3196,9 @@ function showModal(modalElement, focusElement = null) {
                                     if (settings.customGlobalCss) applyGlobalThemeCss(settings.customGlobalCss);
                                 } catch(e2) { console.warn('导入后样式应用失败', e2); }
                             }
-                            if (importedData.dgCustomData) { try { localStorage.setItem('dg_custom_data', JSON.stringify(importedData.dgCustomData)); } catch(e2) {} }
-                            if (importedData.dgStatusPool) { try { localStorage.setItem('dg_status_pool', JSON.stringify(importedData.dgStatusPool)); } catch(e2) {} }
-                            if (importedData.customWeatherMap) { try { Object.keys(importedData.customWeatherMap).forEach(wk => localStorage.setItem(wk, importedData.customWeatherMap[wk])); } catch(e2) {} }
+                            if (importedData.dgCustomData) { try { AppStore.setItem('dg_custom_data', JSON.stringify(importedData.dgCustomData)); } catch(e2) {} }
+                            if (importedData.dgStatusPool) { try { AppStore.setItem('dg_status_pool', JSON.stringify(importedData.dgStatusPool)); } catch(e2) {} }
+                            if (importedData.customWeatherMap) { try { Object.keys(importedData.customWeatherMap).forEach(wk => AppStore.setItem(wk, importedData.customWeatherMap[wk])); } catch(e2) {} }
                         }
                         if (doReplies  && importedData.customReplies)  customReplies  = importedData.customReplies;
                         if (doReplies  && importedData.customEmojis && Array.isArray(importedData.customEmojis)) customEmojis = importedData.customEmojis;
@@ -3300,11 +3300,11 @@ function showModal(modalElement, focusElement = null) {
             if (isMigrated) return;
 
             try {
-                const keys = Object.keys(localStorage);
+                const keys = Object.keys(AppStore);
                 for (const key of keys) {
                     if (key.startsWith(APP_PREFIX)) {
                         try {
-                            const val = localStorage.getItem(key);
+                            const val = AppStore.getItem(key);
                             if (val) {
                                 let dataToStore = val;
                                 try {

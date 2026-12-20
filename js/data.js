@@ -203,9 +203,9 @@
     function updateStats() {
         var total = 0, msgs = 0, cfg = 0, media = 0;
         var processLS = function () {
-            for (var i = 0; i < localStorage.length; i++) {
-                var k = localStorage.key(i) || '';
-                var v = localStorage.getItem(k) || '';
+            for (var i = 0; i < AppStore.length; i++) {
+                var k = AppStore.key(i) || '';
+                var v = AppStore.getItem(k) || '';
                 var bytes = (k.length + v.length) * 2;
                 total += bytes;
                 if (/messages|msgs|session/i.test(k)) msgs += bytes;
@@ -240,7 +240,7 @@
 
     function syncToggles() {
         var n = document.getElementById('notif-permission-toggle');
-        if (n) n.checked = localStorage.getItem('notifEnabled') === '1'
+        if (n) n.checked = AppStore.getItem('notifEnabled') === '1'
                         && 'Notification' in window
                         && Notification.permission === 'granted';
     }
@@ -333,8 +333,8 @@
             // 修复：直接赋值 let messages（window.messages 赋值不影响 let 绑定）
             messages = [];
             displayedMessageCount = typeof HISTORY_BATCH_SIZE !== 'undefined' ? HISTORY_BATCH_SIZE : 20;
-            try { localStorage.removeItem('BACKUP_V1_critical'); } catch(e) {}
-            try { localStorage.removeItem('BACKUP_V1_timestamp'); } catch(e) {}
+            try { AppStore.removeItem('BACKUP_V1_critical'); } catch(e) {}
+            try { AppStore.removeItem('BACKUP_V1_timestamp'); } catch(e) {}
             if (window.localforage && typeof getStorageKey === 'function') {
                 localforage.setItem(getStorageKey('chatMessages'), []).catch(function() {});
             }
@@ -348,7 +348,7 @@
             if (!confirm('最后确认：清空后页面将自动刷新，无法撤销，继续吗？')) return;
             window._skipBackup = true;
             var doReset = function () {
-                localStorage.clear();
+                AppStore.clear();
                 if (typeof showNotification === 'function') showNotification('所有数据已清空，即将刷新…', 'info', 2000);
                 setTimeout(function () { window.location.href = window.location.pathname + '?reset=' + Date.now(); }, 2000);
             };
@@ -495,14 +495,14 @@ function updateStorageUsageBar() {
                 });
             }).catch(function() {
                 var ls = 0;
-                for (var i = 0; i < localStorage.length; i++) {
-                    var k = localStorage.key(i) || '';
-                    var v = localStorage.getItem(k) || '';
+                for (var i = 0; i < AppStore.length; i++) {
+                    var k = AppStore.key(i) || '';
+                    var v = AppStore.getItem(k) || '';
                     ls += (k.length + v.length) * 2;
                 }
                 var pct = Math.min(ls / (5*1024*1024) * 100, 100).toFixed(1);
                 if (bar) bar.style.width = pct + '%';
-                if (text) text.textContent = (ls/1024).toFixed(1) + ' KB (localStorage)';
+                if (text) text.textContent = (ls/1024).toFixed(1) + ' KB (AppStore)';
             });
         } else {
             if (text) text.textContent = '暂无数据';
@@ -534,7 +534,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 window._sendPartnerNotification = function(title, body) {
     try {
-        if (localStorage.getItem('notifEnabled') !== '1') return;
+        if (AppStore.getItem('notifEnabled') !== '1') return;
         if (!('Notification' in window)) return;
         if (Notification.permission !== 'granted') return;
         if (!document.hidden) return;
@@ -558,25 +558,25 @@ window.handleNotifToggle = function(checkbox) {
         Notification.requestPermission().then(function(perm) {
             if (perm === 'granted') {
                 if (statusEl) statusEl.textContent = '✅ 已开启 — 当页面在后台时，收到消息会弹出系统通知';
-                localStorage.setItem('notifEnabled', '1');
+                AppStore.setItem('notifEnabled', '1');
                 try { new Notification('传讯通知已开启 ✨', { body: '你现在可以在后台收到消息提醒了', tag: 'notif-test' }); } catch(e) {}
             } else if (perm === 'denied') {
                 checkbox.checked = false;
                 if (statusEl) statusEl.textContent = '❌ 权限被拒绝，请自行搜索如何开启';
-                localStorage.setItem('notifEnabled', '0');
+                AppStore.setItem('notifEnabled', '0');
             } else {
                 checkbox.checked = false;
                 if (statusEl) statusEl.textContent = '⚠️ 未做出选择，请重试';
-                localStorage.setItem('notifEnabled', '0');
+                AppStore.setItem('notifEnabled', '0');
             }
         }).catch(function() {
             checkbox.checked = false;
             if (statusEl) statusEl.textContent = '❌ 请求权限失败，请自行搜索如何打开';
-            localStorage.setItem('notifEnabled', '0');
+            AppStore.setItem('notifEnabled', '0');
         });
     } else {
         if (statusEl) statusEl.textContent = '已关闭 — 后台将不再弹出消息提醒';
-        localStorage.setItem('notifEnabled', '0');
+        AppStore.setItem('notifEnabled', '0');
     }
 };
 
@@ -584,7 +584,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var toggle   = document.getElementById('notif-permission-toggle');
     var statusEl = document.getElementById('notif-status-text');
     if (!toggle) return;
-    var enabled = localStorage.getItem('notifEnabled') === '1';
+    var enabled = AppStore.getItem('notifEnabled') === '1';
     var granted = ('Notification' in window) && Notification.permission === 'granted';
     toggle.checked = enabled && granted;
     if (!statusEl) return;

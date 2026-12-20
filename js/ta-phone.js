@@ -16,7 +16,7 @@
     // 加载收藏数据
     function loadCollections() {
         try {
-            const saved = localStorage.getItem(STORAGE_KEY);
+            const saved = AppStore.getItem(STORAGE_KEY);
             if (saved) {
                 const parsed = JSON.parse(saved);
                 if (parsed.chat) collections.chat = parsed.chat;
@@ -28,7 +28,7 @@
     // 保存收藏数据
     function saveCollections() {
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(collections));
+            AppStore.setItem(STORAGE_KEY, JSON.stringify(collections));
         } catch(e) {
             console.warn('[TA的手机] 保存收藏失败:', e);
         }
@@ -204,10 +204,10 @@
         if (window.ShopApp && typeof window.ShopApp.getGiftCabinet === 'function') {
             gifts = window.ShopApp.getGiftCabinet();
         }
-        // 兜底从 localStorage 读取
+        // 兜底从 AppStore 读取
         if (!gifts || gifts.length === 0) {
             try {
-                const saved = localStorage.getItem('shop_gift_cabinet');
+                const saved = AppStore.getItem('shop_gift_cabinet');
                 if (saved) gifts = JSON.parse(saved);
             } catch(e) {}
         }
@@ -252,7 +252,7 @@
         }
         if (!gifts || gifts.length === 0) {
             try {
-                const saved = localStorage.getItem('shop_gift_cabinet');
+                const saved = AppStore.getItem('shop_gift_cabinet');
                 if (saved) gifts = JSON.parse(saved);
             } catch(e) {}
         }

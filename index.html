@@ -2,6 +2,7 @@
 <html lang="zh-CN" data-theme="light" data-color-theme="black-white">
 <head>
     <meta charset="UTF-8">
+    <script src="js/store.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -91,6 +92,7 @@
     <link rel="stylesheet" href="css/call-records.css">
     <link rel="stylesheet" href="css/fullscreen.css">
     <link rel="stylesheet" href="css/css-editor.css">
+    <link rel="stylesheet" href="css/ios-theme.css">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -2716,6 +2718,21 @@
 <div class="modal-title" id="appearance-modal-title">
     <i class="fas fa-palette"></i><span>外观设置</span>
 </div>
+<div class="ios-switch-block">
+    <div class="ios-switch-label">外观模式 <span id="appearance-mode-hint">当前：日间</span></div>
+    <div class="ios-seg" id="appearance-mode-seg" role="tablist">
+        <button type="button" data-mode="light" class="active" role="tab" aria-selected="true">日间</button>
+        <button type="button" data-mode="dark" role="tab" aria-selected="false">夜间</button>
+        <button type="button" data-mode="auto" role="tab" aria-selected="false">自动</button>
+    </div>
+</div>
+<div class="ios-switch-block">
+    <div class="ios-switch-label">界面质感</div>
+    <div class="ios-seg" id="appearance-surface-seg" role="tablist">
+        <button type="button" data-surface-style="classic" class="active" role="tab" aria-selected="true">原始</button>
+        <button type="button" data-surface-style="liquid" role="tab" aria-selected="false">液态</button>
+    </div>
+</div>
 <div id="gallery-banner-entry" style="margin-bottom: 15px; padding: 12px 16px; background: linear-gradient(135deg, rgba(var(--accent-color-rgb), 0.1), rgba(var(--accent-color-rgb), 0.02)); border: 1px solid rgba(var(--accent-color-rgb), 0.2); border-radius: 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);">
     <div style="display:flex; align-items:center; gap: 12px;">
         <div style="width: 36px; height: 36px; background: var(--accent-color); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; box-shadow: 0 4px 10px rgba(var(--accent-color-rgb), 0.3);">
@@ -4793,41 +4810,66 @@
 <div id="dg-editor-modal" style="display:none;"></div>
 
     <!-- == 核心层 == -->
-    <script src="js/config.js"></script>
-    <script src="js/utils.js"></script>
-    <script src="js/backup-engine.js"></script>
-    <script src="js/state.js"></script>
-    <script src="js/core.js"></script>
-    <script src="js/home.js"></script>
-
-    <!-- == 功能模块 == -->
-    <script src="js/features/mood.js"></script>
-    <script src="js/features/envelope.js"></script>
-    <script src="js/features/red-packet.js"></script>
-    <script src="js/features/reply-library.js"></script>
-    <script src="js/features/theme-editor.js"></script>
-    <script src="js/features/group-chat.js"></script>
-    <script src="js/features/call.js"></script>
-    <script src="js/features/call-records.js"></script>
-    <script src="js/diary.js"></script>
-    <script src="js/accounting.js"></script>
-    <script src="js/moyu.js"></script>
-    <script src="js/features/map.js"></script>
-
-    <!-- == 合并模块 == -->
-    <script src="js/games.js"></script>
-    <script src="js/features.js"></script>
-    <script src="js/data.js"></script>
-    <script src="js/onboarding.js"></script>
-    <script src="js/listeners.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/pet-game.js"></script>
-    <script src="js/ta-phone.js"></script>
-    <script src="js/shop.js"></script>
-    <script src="js/gift-cabinet.js"></script>
-    <script src="js/moments.js"></script>
-    <script src="js/spark.js"></script>
-    <script src="js/features/css-presets.js"></script>
+        <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
+    <div style="display:none">
+    <link rel="preload" as="script" href="js/config.js">
+    <link rel="preload" as="script" href="js/utils.js">
+    <link rel="preload" as="script" href="js/backup-engine.js">
+    <link rel="preload" as="script" href="js/state.js">
+    <link rel="preload" as="script" href="js/core.js">
+    <link rel="preload" as="script" href="js/home.js">
+    <link rel="preload" as="script" href="js/features/mood.js">
+    <link rel="preload" as="script" href="js/features/envelope.js">
+    <link rel="preload" as="script" href="js/features/red-packet.js">
+    <link rel="preload" as="script" href="js/features/reply-library.js">
+    <link rel="preload" as="script" href="js/features/theme-editor.js">
+    <link rel="preload" as="script" href="js/features/group-chat.js">
+    <link rel="preload" as="script" href="js/features/call.js">
+    <link rel="preload" as="script" href="js/features/call-records.js">
+    <link rel="preload" as="script" href="js/diary.js">
+    <link rel="preload" as="script" href="js/accounting.js">
+    <link rel="preload" as="script" href="js/moyu.js">
+    <link rel="preload" as="script" href="js/features/map.js">
+    <link rel="preload" as="script" href="js/games.js">
+    <link rel="preload" as="script" href="js/features.js">
+    <link rel="preload" as="script" href="js/data.js">
+    <link rel="preload" as="script" href="js/onboarding.js">
+    <link rel="preload" as="script" href="js/listeners.js">
+    <link rel="preload" as="script" href="js/app.js">
+    <link rel="preload" as="script" href="js/pet-game.js">
+    <link rel="preload" as="script" href="js/ta-phone.js">
+    <link rel="preload" as="script" href="js/shop.js">
+    <link rel="preload" as="script" href="js/gift-cabinet.js">
+    <link rel="preload" as="script" href="js/moments.js">
+    <link rel="preload" as="script" href="js/spark.js">
+    <link rel="preload" as="script" href="js/features/css-presets.js">
+    <link rel="preload" as="script" href="js/features/appearance-mode.js">
+    </div>
+    <script>
+        (function () {
+            var files = ["js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/listeners.js","js/app.js","js/pet-game.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js"];
+            function loadAt(i) {
+                if (i >= files.length) {
+                    if (window.DoubaoStore && window.DoubaoStore.flushDeferred) {
+                        window.DoubaoStore.flushDeferred();
+                    }
+                    return;
+                }
+                var el = document.createElement('script');
+                el.src = files[i];
+                el.async = false;
+                el.onload = function () { loadAt(i + 1); };
+                el.onerror = function () { console.error('[boot] 脚本加载失败：' + files[i]); loadAt(i + 1); };
+                document.body.appendChild(el);
+            }
+            function boot() { loadAt(0); }
+            if (window.DoubaoStore && window.DoubaoStore.ready) {
+                window.DoubaoStore.ready.then(boot, boot);
+            } else {
+                boot();
+            }
+        })();
+    </script>
 
     <!-- 火花弹窗（放在 body 直接子级，避免被父容器 overflow:hidden 裁剪） -->
     <div class="spark-modal-overlay" id="spark-modal-overlay" onclick="SparkApp.closeSparkModal()">

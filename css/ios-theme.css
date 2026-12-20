@@ -1,0 +1,277 @@
+/* ===== iOS 风格基础 + 日间/夜间 + 液态玻璃 ===== */
+:root {
+    --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    --ios-seg-bg: rgba(118, 118, 128, 0.12);
+    --ios-seg-active: #ffffff;
+    --ios-seg-text: #1c1c1e;
+    --ios-seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+html[data-theme="dark"] {
+    --ios-seg-bg: rgba(118, 118, 128, 0.32);
+    --ios-seg-active: rgba(99, 99, 105, 0.92);
+    --ios-seg-text: #f5f5f7;
+    --ios-seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* 点击不要安卓那套蓝框和高亮块 */
+html, body, button, input, textarea, select, a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button, input, textarea, select {
+    font-family: var(--ios-font);
+}
+
+/* ---- 分段控件 ---- */
+.ios-switch-block {
+    margin: 0 0 14px;
+}
+
+.ios-switch-label {
+    font-family: var(--ios-font);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    color: var(--text-secondary, #8a8a8a);
+    margin: 0 4px 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ios-switch-label span {
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.ios-seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 2px;
+    background: var(--ios-seg-bg);
+    border-radius: 11px;
+}
+
+.ios-seg button {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-primary, #1c1c1e);
+    font-family: var(--ios-font);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    padding: 8px 4px;
+    border-radius: 9px;
+    transition: background 0.22s cubic-bezier(0.25, 0.8, 0.25, 1),
+                box-shadow 0.22s cubic-bezier(0.25, 0.8, 0.25, 1),
+                color 0.22s ease;
+}
+
+.ios-seg button.active {
+    background: var(--ios-seg-active);
+    color: var(--ios-seg-text);
+    box-shadow: var(--ios-seg-shadow);
+}
+
+/* ---- 液态玻璃 ---- */
+html[data-surface="liquid"] body {
+    background: #e9ecf6 !important;
+}
+
+html[data-surface="liquid"] body::before {
+    content: "";
+    position: fixed;
+    inset: -12%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(42% 36% at 16% 10%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 72%),
+        radial-gradient(40% 40% at 86% 16%, rgba(176, 198, 255, 0.78), rgba(176, 198, 255, 0) 72%),
+        radial-gradient(52% 46% at 72% 90%, rgba(255, 203, 224, 0.8), rgba(255, 203, 224, 0) 70%),
+        radial-gradient(46% 42% at 10% 84%, rgba(184, 236, 224, 0.78), rgba(184, 236, 224, 0) 72%),
+        linear-gradient(160deg, #eef1fb 0%, #f7f2f8 52%, #eaf4f6 100%);
+    filter: blur(22px) saturate(118%);
+    transform: translateZ(0);
+    animation: lgFloat 22s ease-in-out infinite alternate;
+}
+
+html[data-surface="liquid"][data-lg-photo="1"] body::before {
+    display: none;
+}
+
+/* 没自定义背景时，让原生背景层透出来给玻璃打底 */
+html[data-surface="liquid"]:not([data-lg-photo="1"]) .home-page-bg {
+    background: transparent !important;
+    background-image: none !important;
+}
+
+html[data-theme="dark"][data-surface="liquid"] body {
+    background: #0a0a0d !important;
+}
+
+html[data-theme="dark"][data-surface="liquid"] body::before {
+    background:
+        radial-gradient(44% 38% at 18% 12%, rgba(86, 96, 140, 0.55), rgba(0, 0, 0, 0) 72%),
+        radial-gradient(42% 40% at 84% 20%, rgba(120, 84, 140, 0.45), rgba(0, 0, 0, 0) 72%),
+        radial-gradient(50% 44% at 70% 88%, rgba(50, 92, 110, 0.45), rgba(0, 0, 0, 0) 72%),
+        linear-gradient(160deg, #0b0c11 0%, #121017 55%, #0c1114 100%);
+}
+
+@keyframes lgFloat {
+    from { transform: translate3d(-1.2%, -0.8%, 0) scale(1.01); }
+    to { transform: translate3d(1.2%, 1%, 0) scale(1.03); }
+}
+
+html[data-surface="liquid"] body,
+html[data-surface="liquid"] .app,
+html[data-surface="liquid"] .home-container,
+html[data-surface="liquid"] .chat-container,
+html[data-surface="liquid"] .shop-content,
+html[data-surface="liquid"] .diary-content,
+html[data-surface="liquid"] .moments-page {
+    background: transparent !important;
+}
+
+html[data-surface="liquid"] .hero-card,
+html[data-surface="liquid"] .home-nav-bar,
+html[data-surface="liquid"] .app-icon,
+html[data-surface="liquid"] .customize-panel,
+html[data-surface="liquid"] .modal-content,
+html[data-surface="liquid"] .settings-card,
+html[data-surface="liquid"] .cz-section,
+html[data-surface="liquid"] .cz-drawer,
+html[data-surface="liquid"] .bg-preset,
+html[data-surface="liquid"] .theme-color-btn,
+html[data-surface="liquid"] .appearance-group,
+html[data-surface="liquid"] .customize-section,
+html[data-surface="liquid"] .widget-row,
+html[data-surface="liquid"] .icon-grid-item,
+html[data-surface="liquid"] .chat-header,
+html[data-surface="liquid"] .input-area,
+html[data-surface="liquid"] .message-bubble,
+html[data-surface="liquid"] .message-received,
+html[data-surface="liquid"] .message-sent,
+html[data-surface="liquid"] .desk-widget .widget-inner,
+html[data-surface="liquid"] .photo-frame {
+    background: rgba(255, 255, 255, 0.52) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.62) !important;
+    box-shadow: 0 10px 30px rgba(60, 50, 90, 0.10),
+                inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+}
+
+html[data-theme="dark"][data-surface="liquid"] .hero-card,
+html[data-theme="dark"][data-surface="liquid"] .home-nav-bar,
+html[data-theme="dark"][data-surface="liquid"] .app-icon,
+html[data-theme="dark"][data-surface="liquid"] .customize-panel,
+html[data-theme="dark"][data-surface="liquid"] .modal-content,
+html[data-theme="dark"][data-surface="liquid"] .settings-card,
+html[data-theme="dark"][data-surface="liquid"] .cz-section,
+html[data-theme="dark"][data-surface="liquid"] .cz-drawer,
+html[data-theme="dark"][data-surface="liquid"] .bg-preset,
+html[data-theme="dark"][data-surface="liquid"] .theme-color-btn,
+html[data-theme="dark"][data-surface="liquid"] .appearance-group,
+html[data-theme="dark"][data-surface="liquid"] .customize-section,
+html[data-theme="dark"][data-surface="liquid"] .widget-row,
+html[data-theme="dark"][data-surface="liquid"] .icon-grid-item,
+html[data-theme="dark"][data-surface="liquid"] .chat-header,
+html[data-theme="dark"][data-surface="liquid"] .input-area,
+html[data-theme="dark"][data-surface="liquid"] .message-bubble,
+html[data-theme="dark"][data-surface="liquid"] .message-received,
+html[data-theme="dark"][data-surface="liquid"] .message-sent,
+html[data-theme="dark"][data-surface="liquid"] .photo-frame {
+    background: rgba(28, 28, 34, 0.55) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45),
+                inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+}
+
+/* 液态下输入框、按钮更 iOS */
+html[data-surface="liquid"] .input-area input,
+html[data-surface="liquid"] .input-area textarea,
+html[data-surface="liquid"] .cz-input {
+    background: rgba(255, 255, 255, 0.66) !important;
+    border: 1px solid rgba(255, 255, 255, 0.7) !important;
+    border-radius: 14px !important;
+}
+
+html[data-theme="dark"][data-surface="liquid"] .input-area input,
+html[data-theme="dark"][data-surface="liquid"] .input-area textarea,
+html[data-theme="dark"][data-surface="liquid"] .cz-input {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #f2f2f7 !important;
+}
+
+/* 液态下按钮统一成 iOS 胶囊 */
+html[data-surface="liquid"] .customize-upload-btn,
+html[data-surface="liquid"] .cz-btn,
+html[data-surface="liquid"] .modal-btn {
+    border-radius: 14px !important;
+}
+
+/* 图标在液态玻璃上更轻 */
+html[data-surface="liquid"] .app-icon {
+    border-radius: 20px !important;
+}
+
+html[data-surface="liquid"] .app-icon i {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* ---- 夜间模式的通用兜底（不动配色主题） ---- */
+html[data-theme="dark"] body {
+    color-scheme: dark;
+}
+
+html[data-theme="dark"] .ios-seg button {
+    color: #f2f2f7;
+}
+
+html[data-theme="dark"] .ios-seg button.active {
+    color: #ffffff;
+}
+
+
+/* ---- iOS 细节统一 ---- */
+.modal-content {
+    border-radius: 26px !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+.modal .modal-content,
+.customize-panel {
+    scrollbar-width: none;
+}
+
+.modal .modal-content::-webkit-scrollbar,
+.customize-panel::-webkit-scrollbar,
+.cz-drawer-body::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+}
+
+.settings-section,
+.settings-card,
+.cz-section {
+    border-radius: 18px;
+}
+
+.modal-btn,
+.customize-upload-btn,
+.cz-btn {
+    letter-spacing: 0.2px;
+}
+
+@media (max-width: 480px) {
+    .modal .modal-content {
+        padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+}

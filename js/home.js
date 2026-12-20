@@ -13,7 +13,7 @@
 
     // ========== 主页绑定会话存储路由 ==========
     // 开关状态始终全局存储（不随会话变化）
-    let homeSessionBindEnabled = localStorage.getItem('home_session_bind') === 'true';
+    let homeSessionBindEnabled = AppStore.getItem('home_session_bind') === 'true';
 
     /**
      * 获取 Home 存储键名
@@ -29,22 +29,22 @@
 
     /** 读取 Home 设置（自动路由） */
     function homeGetItem(key) {
-        return localStorage.getItem(homeKey(key));
+        return AppStore.getItem(homeKey(key));
     }
 
     /** 写入 Home 设置（自动路由） */
     function homeSetItem(key, value) {
-        localStorage.setItem(homeKey(key), value);
+        AppStore.setItem(homeKey(key), value);
     }
 
-    /** 读取大容量设置（优先 localforage，回退 localStorage） */
+    /** 读取大容量设置（优先 localforage，回退 AppStore） */
     async function homeGetLargeItem(key) {
         const k = homeKey(key);
         if (typeof localforage !== 'undefined') {
             const val = await localforage.getItem(k);
             if (val !== null) return val;
         }
-        return localStorage.getItem(k);
+        return AppStore.getItem(k);
     }
 
     /** 写入大容量设置（使用 localforage） */
@@ -52,25 +52,25 @@
         if (typeof localforage !== 'undefined') {
             return localforage.setItem(homeKey(key), value);
         }
-        localStorage.setItem(homeKey(key), value);
+        AppStore.setItem(homeKey(key), value);
         return Promise.resolve();
     }
 
     /** 删除 Home 设置（自动路由） */
     function homeRemoveItem(key) {
-        localStorage.removeItem(homeKey(key));
+        AppStore.removeItem(homeKey(key));
     }
 
     /** 读取全局 Home 设置（不受开关影响） */
     function homeGetGlobal(key) {
-        return localStorage.getItem(key);
+        return AppStore.getItem(key);
     }
 
     /** 写入全局 Home 设置（不受开关影响） */
     function homeSetGlobal(key, value) {
-        // 同时写入 localStorage 和 localforage，确保各模块都能读取
+        // 同时写入 AppStore 和 localforage，确保各模块都能读取
         try {
-            localStorage.setItem(key, value);
+            AppStore.setItem(key, value);
         } catch(e) {}
         if (typeof localforage !== 'undefined') {
             localforage.setItem(key, value).catch(() => {});
@@ -86,7 +86,7 @@
 
     /** 删除全局 Home 设置（不受开关影响） */
     function homeRemoveGlobal(key) {
-        localStorage.removeItem(key);
+        AppStore.removeItem(key);
     }
 
     /** 读取预设列表（使用 localforage，支持大容量） */
@@ -94,7 +94,7 @@
         if (typeof localforage !== 'undefined') {
             return localforage.getItem(key);
         }
-        return Promise.resolve(JSON.parse(localStorage.getItem(key) || '[]'));
+        return Promise.resolve(JSON.parse(AppStore.getItem(key) || '[]'));
     }
 
     /** 保存预设列表（使用 localforage，支持大容量） */
@@ -102,7 +102,7 @@
         if (typeof localforage !== 'undefined') {
             return localforage.setItem(key, value);
         }
-        localStorage.setItem(key, JSON.stringify(value));
+        AppStore.setItem(key, JSON.stringify(value));
         return Promise.resolve();
     }
 
@@ -304,7 +304,7 @@
         }
 
         // 判断是否有存档（只要存档中有currentPet就跳过剧情）
-        const savedDataRaw = localStorage.getItem('pixelPetGame');
+        const savedDataRaw = AppStore.getItem('pixelPetGame');
         let hasValidSave = false;
         if (savedDataRaw) {
             try {
@@ -497,7 +497,7 @@
         reader.readAsDataURL(file);
     };
 
-    // ========== 保存背景到预设（使用 localforage 避免 localStorage 大小限制） ==========
+    // ========== 保存背景到预设（使用 localforage 避免 AppStore 大小限制） ==========
     window.savePageBgToPreset = async function() {
         const pageBg = document.getElementById('home-page-bg');
         if (!pageBg) return;
@@ -743,8 +743,8 @@
     };
 
     // ========== 头像设置 ==========
-    // 立即从 localStorage 读取，避免在 loadSavedSettings 之前使用默认值
-    let avatarSyncEnabled = localStorage.getItem('home_avatar_sync') !== 'false';
+    // 立即从 AppStore 读取，避免在 loadSavedSettings 之前使用默认值
+    let avatarSyncEnabled = AppStore.getItem('home_avatar_sync') !== 'false';
     window._getAvatarSyncEnabled = () => avatarSyncEnabled;
 
     window.toggleAvatarSync = function() {
@@ -753,12 +753,12 @@
         if (toggle) {
             toggle.classList.toggle('active', avatarSyncEnabled);
         }
-        localStorage.setItem('home_avatar_sync', avatarSyncEnabled ? 'true' : 'false');
+        AppStore.setItem('home_avatar_sync', avatarSyncEnabled ? 'true' : 'false');
     };
 
     // ========== 背景绑定设置 ==========
-    // 立即从 localStorage 读取，避免在 loadSavedSettings 之前使用默认值
-    let bgSyncEnabled = localStorage.getItem('home_bg_sync') !== 'false';
+    // 立即从 AppStore 读取，避免在 loadSavedSettings 之前使用默认值
+    let bgSyncEnabled = AppStore.getItem('home_bg_sync') !== 'false';
     window._getBgSyncEnabled = () => bgSyncEnabled;
 
     window.toggleBgSync = function() {
@@ -767,7 +767,7 @@
         if (toggle) {
             toggle.classList.toggle('active', bgSyncEnabled);
         }
-        localStorage.setItem('home_bg_sync', bgSyncEnabled ? 'true' : 'false');
+        AppStore.setItem('home_bg_sync', bgSyncEnabled ? 'true' : 'false');
 
         // 关闭绑定时，清除 chatContainer 上残留的内联背景样式
         // 以免遮挡后续通过外观设置更改的 --chat-bg-image
@@ -783,7 +783,7 @@
     window.toggleHomeSessionBind = function() {
         homeSessionBindEnabled = !homeSessionBindEnabled;
         // 全局存储开关状态（不随会话变化）
-        localStorage.setItem('home_session_bind', homeSessionBindEnabled ? 'true' : 'false');
+        AppStore.setItem('home_session_bind', homeSessionBindEnabled ? 'true' : 'false');
         const toggle = document.getElementById('home-session-bind-toggle');
         if (toggle) {
             toggle.classList.toggle('active', homeSessionBindEnabled);
@@ -899,9 +899,9 @@
                 const avatarKey = currentAvatarTarget === 'me' ? 'myAvatar' : 'partnerAvatar';
                 if (typeof localforage !== 'undefined' && window.SESSION_ID && window.APP_PREFIX) {
                     const storageKey = `${window.APP_PREFIX}${window.SESSION_ID}_${avatarKey}`;
-                    // 同时保存到 localStorage 作为同步备份
+                    // 同时保存到 AppStore 作为同步备份
                     try {
-                        localStorage.setItem(storageKey, url);
+                        AppStore.setItem(storageKey, url);
                     } catch(e) {}
                     localforage.setItem(storageKey, url).catch(() => {});
                 }
@@ -1952,7 +1952,7 @@
     // ========== 加载保存的设置 ==========
     async function loadSavedSettings() {
         // 头像绑定开关（全局）
-        const savedAvatarSync = localStorage.getItem('home_avatar_sync');
+        const savedAvatarSync = AppStore.getItem('home_avatar_sync');
         if (savedAvatarSync !== null) {
             avatarSyncEnabled = savedAvatarSync === 'true';
         }
@@ -1962,7 +1962,7 @@
         }
 
         // 背景绑定开关（全局）
-        const savedBgSync = localStorage.getItem('home_bg_sync');
+        const savedBgSync = AppStore.getItem('home_bg_sync');
         if (savedBgSync !== null) {
             bgSyncEnabled = savedBgSync === 'true';
         }
@@ -2257,7 +2257,7 @@
     // ========== 初始化 ==========
     window.initHomePage = async function() {
         // 清理旧的底部栏颜色设置（已废弃）
-        localStorage.removeItem('home_nav_colors');
+        AppStore.removeItem('home_nav_colors');
 
         // 清理 chatContainer 上可能残留的内联背景样式
         // （之前版本 syncBgToChat 会设置此样式，现在已由外观设置独立控制）
@@ -2587,9 +2587,9 @@
             const avatarKey = who === 'me' ? 'myAvatar' : 'partnerAvatar';
             if (typeof localforage !== 'undefined' && window.SESSION_ID && window.APP_PREFIX) {
                 const storageKey = `${window.APP_PREFIX}${window.SESSION_ID}_${avatarKey}`;
-                // 同时保存到 localStorage 作为同步备份
+                // 同时保存到 AppStore 作为同步备份
                 try {
-                    localStorage.setItem(storageKey, url);
+                    AppStore.setItem(storageKey, url);
                 } catch(e) {}
                 localforage.setItem(storageKey, url).catch(() => {});
             }

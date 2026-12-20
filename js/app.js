@@ -35,12 +35,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         try { setupEventListeners?.(); } catch(e) { console.error('setupEventListeners:', e); }
 
         if (typeof localforage === 'undefined') {
-            console.warn('LocalForage 未加载，将使用 localStorage 降级方案');
+            console.warn('LocalForage 未加载，将使用 AppStore 降级方案');
         }
 
         try {
             // 尝试按 SESSION_ID 查找会话专属备份（此时 SESSION_ID 可能尚未初始化，故尝试旧格式）
-            const emergencyBackupRaw = localStorage.getItem('BACKUP_V1_critical');
+            const emergencyBackupRaw = AppStore.getItem('BACKUP_V1_critical');
             if (emergencyBackupRaw) {
                 const emergencyBackup = JSON.parse(emergencyBackupRaw);
                 if (emergencyBackup && Array.isArray(emergencyBackup.messages) && emergencyBackup.messages.length > 0) {
@@ -142,12 +142,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         (() => {
             const REMIND_KEY = 'exportReminderLastShown';
-            const last = parseInt(localStorage.getItem(REMIND_KEY) || '0', 10);
+            const last = parseInt(AppStore.getItem(REMIND_KEY) || '0', 10);
             const daysSince = (Date.now() - last) / (1000 * 60 * 60 * 24);
             if (daysSince >= 7) {
                 setTimeout(() => {
                     showNotification('建议定期导出备份，防止数据意外丢失', 'info', 7000);
-                    localStorage.setItem(REMIND_KEY, String(Date.now()));
+                    AppStore.setItem(REMIND_KEY, String(Date.now()));
                 }, 8000);
             }
         })();
@@ -262,7 +262,7 @@ if (myStickerQuickUpload) {
 window.addEventListener('load', function() {
     setTimeout(function() {
         try {
-            if (localStorage.getItem('dailyGreetingShown') === new Date().toDateString()) return;
+            if (AppStore.getItem('dailyGreetingShown') === new Date().toDateString()) return;
             try { if (typeof checkPartnerDailyMood === 'function') checkPartnerDailyMood(); } catch(e2) { console.warn('checkPartnerDailyMood error:', e2); }
             if (typeof _buildDailyGreeting === 'function') _buildDailyGreeting();
             if (window.localforage && window.APP_PREFIX) {
@@ -270,17 +270,17 @@ window.addEventListener('load', function() {
                     if (seen) {
                         var modal = document.getElementById('daily-greeting-modal');
                         if (modal) modal.classList.remove('hidden');
-                        localStorage.setItem('dailyGreetingShown', new Date().toDateString());
+                        AppStore.setItem('dailyGreetingShown', new Date().toDateString());
                     }
                 }).catch(function() {
                     var modal = document.getElementById('daily-greeting-modal');
                     if (modal) modal.classList.remove('hidden');
-                    localStorage.setItem('dailyGreetingShown', new Date().toDateString());
+                    AppStore.setItem('dailyGreetingShown', new Date().toDateString());
                 });
             } else {
                 var modal = document.getElementById('daily-greeting-modal');
                 if (modal) modal.classList.remove('hidden');
-                localStorage.setItem('dailyGreetingShown', new Date().toDateString());
+                AppStore.setItem('dailyGreetingShown', new Date().toDateString());
             }
         } catch(e) { console.warn('Daily greeting timing error:', e); }
     }, 4500);

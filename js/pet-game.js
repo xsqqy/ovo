@@ -546,9 +546,9 @@ function getPetEmoji(type) {
 
 // ===== 存储 =====
 const Storage = {
-    save() { localStorage.setItem('pixelPetGame', JSON.stringify(gameState)); },
+    save() { AppStore.setItem('pixelPetGame', JSON.stringify(gameState)); },
     load() {
-        const data = localStorage.getItem('pixelPetGame');
+        const data = AppStore.getItem('pixelPetGame');
         if (data) {
             try {
                 const parsed = JSON.parse(data);
@@ -5861,7 +5861,7 @@ window.saveRename = function() {
 window.resetGame = function() {
     closeModal();
     if (confirm('确定要清除所有数据重新开始吗？')) {
-        localStorage.removeItem('pixelPetGame');
+        AppStore.removeItem('pixelPetGame');
         location.reload();
     }
 };

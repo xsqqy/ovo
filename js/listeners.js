@@ -1907,8 +1907,8 @@ if (_scheduleSendCheckbox && _scheduleTimeContainer) {
                     sessionList = sessionList.filter(s => s.id !== sessionId);
 localforage.setItem(`${APP_PREFIX}sessionList`, sessionList);
 
-// 同时清除 localStorage 和 localforage 中该会话的所有键
-Object.keys(localStorage).forEach(key => {
+// 同时清除 AppStore 和 localforage 中该会话的所有键
+Object.keys(AppStore).forEach(key => {
     if (key.startsWith(`${APP_PREFIX}${sessionId}_`)) safeRemoveItem(key);
 });
 localforage.keys().then(keys => {

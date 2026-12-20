@@ -350,9 +350,9 @@ async function renderDailyFortune(todayKey) {
         </div>
       <div style="margin-bottom:10px;">
             <div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px;font-weight:500;">✍️ 今日解读</div>
-            <textarea id="daily-fortune-notes" placeholder="写下你对今日牌阵的感悟..." style="width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--border-color);border-radius:10px;background:var(--primary-bg);color:var(--text-primary);font-size:12px;font-family:var(--font-family);resize:vertical;min-height:72px;outline:none;transition:border 0.18s;line-height:1.6;" onfocus="this.style.borderColor='var(--accent-color)'" onblur="this.style.borderColor='var(--border-color)'">${(function(){try{return localStorage.getItem('dailyFortuneNotes_'+todayKey)||''}catch(e){return ''}}())}</textarea>
+            <textarea id="daily-fortune-notes" placeholder="写下你对今日牌阵的感悟..." style="width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--border-color);border-radius:10px;background:var(--primary-bg);color:var(--text-primary);font-size:12px;font-family:var(--font-family);resize:vertical;min-height:72px;outline:none;transition:border 0.18s;line-height:1.6;" onfocus="this.style.borderColor='var(--accent-color)'" onblur="this.style.borderColor='var(--border-color)'">${(function(){try{return AppStore.getItem('dailyFortuneNotes_'+todayKey)||''}catch(e){return ''}}())}</textarea>
             <div style="display:flex;justify-content:flex-end;margin-top:4px;">
-                <button onclick="(function(){var t=document.getElementById('daily-fortune-notes');try{localStorage.setItem('dailyFortuneNotes_'+'${todayKey}',t.value);}catch(e){}this.textContent='已保存 ✓';var self=this;setTimeout(function(){self.textContent='保存';},1500);}).call(this)" style="font-size:11px;padding:4px 12px;border:1.5px solid var(--accent-color);border-radius:8px;background:transparent;color:var(--accent-color);cursor:pointer;font-family:var(--font-family);">保存</button>
+                <button onclick="(function(){var t=document.getElementById('daily-fortune-notes');try{AppStore.setItem('dailyFortuneNotes_'+'${todayKey}',t.value);}catch(e){}this.textContent='已保存 ✓';var self=this;setTimeout(function(){self.textContent='保存';},1500);}).call(this)" style="font-size:11px;padding:4px 12px;border:1.5px solid var(--accent-color);border-radius:8px;background:transparent;color:var(--accent-color);cursor:pointer;font-family:var(--font-family);">保存</button>
             </div>
         </div>
         <div style="font-size:11px;color:var(--text-secondary);text-align:center;padding:8px;background:rgba(var(--accent-color-rgb),0.05);border-radius:8px;">
@@ -728,7 +728,7 @@ const DIVI_HISTORY_KEY = 'diviHistory_v1';
 const DIVI_HISTORY_MAX = 50;
 
 function getDiviHistory() {
-    try { return JSON.parse(localStorage.getItem(DIVI_HISTORY_KEY) || '[]'); } catch(e) { return []; }
+    try { return JSON.parse(AppStore.getItem(DIVI_HISTORY_KEY) || '[]'); } catch(e) { return []; }
 }
 
 function saveDiviHistory(entry) {
@@ -737,12 +737,12 @@ function saveDiviHistory(entry) {
     entry.time = new Date().toLocaleString('zh-CN', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
     history.unshift(entry);
     if (history.length > DIVI_HISTORY_MAX) history.splice(DIVI_HISTORY_MAX);
-    localStorage.setItem(DIVI_HISTORY_KEY, JSON.stringify(history));
+    AppStore.setItem(DIVI_HISTORY_KEY, JSON.stringify(history));
 }
 
 function clearDiviHistory() {
     if (!confirm('确定要清空所有占卜记录吗？')) return;
-    localStorage.removeItem(DIVI_HISTORY_KEY);
+    AppStore.removeItem(DIVI_HISTORY_KEY);
     renderDiviHistory();
 }
 
@@ -1342,7 +1342,7 @@ function initComboMenu() {
 
         const groups = window.customStickerGroups || [];
         const disabledSet = (function() {
-            try { const r = localStorage.getItem('disabledStickerItems'); return r ? new Set(JSON.parse(r)) : new Set(); } catch { return new Set(); }
+            try { const r = AppStore.getItem('disabledStickerItems'); return r ? new Set(JSON.parse(r)) : new Set(); } catch { return new Set(); }
         })();
 
         // 过滤掉被屏蔽的表情

@@ -17,8 +17,8 @@
     ];
 
     function _getSym(key, customKey) {
-        var v = localStorage.getItem(key) || 'star4';
-        if (v === 'custom') return localStorage.getItem(customKey) || '✦';
+        var v = AppStore.getItem(key) || 'star4';
+        if (v === 'custom') return AppStore.getItem(customKey) || '✦';
         var p = PRESETS.find(function(x){ return x.value === v; });
         return p ? p.sym : '✦';
     }
@@ -51,10 +51,10 @@
         var old = document.getElementById('poke-sym-modal');
         if (old) old.remove();
 
-        var mySel    = localStorage.getItem(MY_SYM_KEY) || 'star4';
-        var ptrSel   = localStorage.getItem(PTR_SYM_KEY) || 'star4';
-        var myCustom = localStorage.getItem(MY_CUST_KEY) || '';
-        var ptrCustom= localStorage.getItem(PTR_CUST_KEY) || '';
+        var mySel    = AppStore.getItem(MY_SYM_KEY) || 'star4';
+        var ptrSel   = AppStore.getItem(PTR_SYM_KEY) || 'star4';
+        var myCustom = AppStore.getItem(MY_CUST_KEY) || '';
+        var ptrCustom= AppStore.getItem(PTR_CUST_KEY) || '';
 
         function opts(sel) {
             return PRESETS.map(function(p){
@@ -121,10 +121,10 @@
         document.getElementById('psm-save').addEventListener('click', function(){
             var mv = document.getElementById('psm-my').value;
             var pv = document.getElementById('psm-ptr').value;
-            localStorage.setItem(MY_SYM_KEY, mv);
-            localStorage.setItem(PTR_SYM_KEY, pv);
-            if(mv==='custom') localStorage.setItem(MY_CUST_KEY, document.getElementById('psm-my-ci').value.trim());
-            if(pv==='custom') localStorage.setItem(PTR_CUST_KEY, document.getElementById('psm-ptr-ci').value.trim());
+            AppStore.setItem(MY_SYM_KEY, mv);
+            AppStore.setItem(PTR_SYM_KEY, pv);
+            if(mv==='custom') AppStore.setItem(MY_CUST_KEY, document.getElementById('psm-my-ci').value.trim());
+            if(pv==='custom') AppStore.setItem(PTR_CUST_KEY, document.getElementById('psm-ptr-ci').value.trim());
             close();
             if(window._syncPokeDesc) window._syncPokeDesc();
             if(typeof showNotification==='function') showNotification('戳一戳符号已保存 ✓','success',1800);
@@ -132,8 +132,8 @@
     };
 
     function _syncPokeDesc() {
-        var ms = localStorage.getItem(MY_SYM_KEY)||'star4';
-        var ps = localStorage.getItem(PTR_SYM_KEY)||'star4';
+        var ms = AppStore.getItem(MY_SYM_KEY)||'star4';
+        var ps = AppStore.getItem(PTR_SYM_KEY)||'star4';
         var ml = (PRESETS.find(function(p){return p.value===ms;})||{}).label||ms;
         var pl = (PRESETS.find(function(p){return p.value===ps;})||{}).label||ps;
         var d = document.getElementById('poke-symbol-desc');
@@ -146,7 +146,7 @@
 
 (function() {
     var KEY = 'headerAlwaysClear';
-    function _get() { return localStorage.getItem(KEY) === 'true'; }
+    function _get() { return AppStore.getItem(KEY) === 'true'; }
 
     function _applyHeader() {
         var en = _get();
@@ -172,7 +172,7 @@
     }
 
     window._toggleHeaderOpacity = function() {
-        localStorage.setItem(KEY, String(!_get()));
+        AppStore.setItem(KEY, String(!_get()));
         _applyHeader(); _syncUI();
         if (typeof showNotification === 'function')
             showNotification(_get() ? '顶部栏已常驻清晰 ✓' : '顶部栏已恢复悬停清晰', 'success', 1800);
@@ -190,7 +190,7 @@
     var _audio = null;
     var _unlockBound = false;
 
-    function _get() { return localStorage.getItem(KEY) === 'true'; }
+    function _get() { return AppStore.getItem(KEY) === 'true'; }
 
     function _createAudio() {
         if (_audio) return _audio;
@@ -246,7 +246,7 @@
 
     window._toggleKeepaliveAudio = function() {
         var next = !_get();
-        localStorage.setItem(KEY, String(next));
+        AppStore.setItem(KEY, String(next));
         if (next) {
             _start();
             if (typeof showNotification === 'function') showNotification('保活音频已开启 🎵', 'success', 2000);
@@ -1157,10 +1157,10 @@ var statusPool = [
 ];
     var todayKey = String(now.getFullYear()) + String(month) + String(day);
     // 为每个安装生成唯一 salt，确保每位用户每天的天气/状态各不相同
-    var userSalt = localStorage.getItem('_dgUserSalt');
+    var userSalt = AppStore.getItem('_dgUserSalt');
     if (!userSalt) {
         userSalt = String(Math.floor(Math.random() * 999983) + 1);
-        localStorage.setItem('_dgUserSalt', userSalt);
+        AppStore.setItem('_dgUserSalt', userSalt);
     }
     var seed = 0;
     var saltedKey = todayKey + userSalt;
@@ -1171,11 +1171,11 @@ var statusPool = [
     }
     var defaultWeather = weathers[Math.floor(seededRandDg(seed, 0) * weathers.length)];
     var customWeatherKey = 'customWeather_' + now.getFullYear() + '_' + month + '_' + day;
-    var weather = localStorage.getItem(customWeatherKey) || defaultWeather;
+    var weather = AppStore.getItem(customWeatherKey) || defaultWeather;
 
     // 混合系统预设 + 用户自定义状态池
     var userStatusPool = [];
-    try { userStatusPool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
+    try { userStatusPool = JSON.parse(AppStore.getItem('dg_status_pool') || '[]'); } catch(e) {}
     var userStatusTexts = userStatusPool.map(function(item) { return item.status || item; }).filter(Boolean);
     var mixedStatusPool = statusPool.concat(userStatusTexts);
     var status = mixedStatusPool[Math.floor(seededRandDg(seed, 1) * mixedStatusPool.length)];
@@ -1223,7 +1223,7 @@ function _buildDailyGreeting() {
         var noteText = festival ? festival.note : '今天也要元气满满，我在这里陪着你 ✦';
 
         var customData = {};
-        try { customData = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e2) {}
+        try { customData = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e2) {}
         
         var now2 = new Date();
         var dailySeed = now2.getFullYear() * 10000 + (now2.getMonth()+1) * 100 + now2.getDate();
@@ -1265,7 +1265,7 @@ function _buildDailyGreeting() {
         setEl('dg-partner-mood-note', partnerMoodNote || (todayMood && todayMood.partner ? pName + ' 记录了今天的心情 ☆' : ''));
 
         var statusPoolData = [];
-        try { statusPoolData = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e2) {}
+        try { statusPoolData = JSON.parse(AppStore.getItem('dg_status_pool') || '[]'); } catch(e2) {}
         // 将系统预设 + 用户自定义混合后，按今日种子选取
         var systemStatusItems = (function() {
             var sysPool = [];
@@ -1310,14 +1310,14 @@ function _buildDailyGreeting() {
         var months = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];
         setEl('dg-date-stamp', now.getFullYear() + ' · ' + months[now.getMonth()] + '月' + now.getDate() + '日');
 
-        var headerBg = localStorage.getItem('dg_header_bg');
+        var headerBg = AppStore.getItem('dg_header_bg');
         var bgEl = document.getElementById('dg-header-band-bg');
         if (bgEl && headerBg) {
             bgEl.style.backgroundImage = 'url(' + headerBg + ')';
             bgEl.classList.add('has-img');
         }
 
-        var overlayBg = localStorage.getItem('dg_overlay_bg');
+        var overlayBg = AppStore.getItem('dg_overlay_bg');
         if (overlayBg) { applyDgOverlayBg(overlayBg); }
 
         var decoImg = customData.decoImg;
@@ -1339,7 +1339,7 @@ window.toggleImmersiveMode = function(force) {
     document.body.classList.toggle('immersive-mode', isOn);
     var toggle = document.getElementById('immersive-toggle');
     if (toggle) toggle.classList.toggle('active', isOn);
-    try { localStorage.setItem('immersive_mode', isOn ? '1' : '0'); } catch(e) {}
+    try { AppStore.setItem('immersive_mode', isOn ? '1' : '0'); } catch(e) {}
     if (!isOn && typeof showNotification === 'function') showNotification('已退出沉浸式模式', 'info');
 };
 
@@ -1395,7 +1395,7 @@ window.toggleImmersiveMode = function(force) {
 })();
 (function() {
     try {
-        if (localStorage.getItem('immersive_mode') === '1') {
+        if (AppStore.getItem('immersive_mode') === '1') {
             document.body.classList.add('immersive-mode');
             var t = document.getElementById('immersive-toggle');
             if (t) t.classList.add('active');
@@ -1407,7 +1407,7 @@ window.openDailyGreetingEditor = function() {
     var modal = document.getElementById('dg-editor-modal');
     if (!modal) return;
     var customData = {};
-    try { customData = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
+    try { customData = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e) {}
     var titleEl = document.getElementById('dg-edit-title');
     var noteEl = document.getElementById('dg-edit-note');
     if (titleEl) titleEl.value = (customData.titles && customData.titles.length) ? customData.titles.join('\n') : (customData.title || '');
@@ -1428,7 +1428,7 @@ window.closeDailyGreetingEditor = function() {
 };
 window.saveDailyGreetingCustom = function() {
     var customData = {};
-    try { customData = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
+    try { customData = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e) {}
     var titleEl = document.getElementById('dg-edit-title');
     var noteEl = document.getElementById('dg-edit-note');
     if (titleEl && titleEl.value.trim()) {
@@ -1441,30 +1441,30 @@ window.saveDailyGreetingCustom = function() {
         customData.notes = notes;
         customData.note = notes[0]; 
     } else { delete customData.notes; delete customData.note; }
-    localStorage.setItem('dg_custom_data', JSON.stringify(customData));
+    AppStore.setItem('dg_custom_data', JSON.stringify(customData));
     closeDailyGreetingEditor();
     if (typeof _buildDailyGreeting === 'function') _buildDailyGreeting();
     if (typeof showNotification === 'function') showNotification('公告已保存 ✦', 'success');
 };
 window.clearDgDecoImg = function() {
     var customData = {};
-    try { customData = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
+    try { customData = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e) {}
     delete customData.decoImg;
-    localStorage.setItem('dg_custom_data', JSON.stringify(customData));
+    AppStore.setItem('dg_custom_data', JSON.stringify(customData));
     var prev = document.getElementById('dg-deco-preview');
     if (prev) prev.style.display = 'none';
     var wrap = document.getElementById('dg-deco-img-wrap');
     if (wrap) wrap.style.display = 'none';
 };
 window.clearDgHeaderBg = function() {
-    localStorage.removeItem('dg_header_bg');
+    AppStore.removeItem('dg_header_bg');
     var bgEl = document.getElementById('dg-header-band-bg');
     if (bgEl) { bgEl.style.backgroundImage = ''; bgEl.classList.remove('has-img'); }
 };
 
 window.onDgOverlayOpacityChange = function(val) {
     var tint = parseInt(val) / 100;
-    localStorage.setItem('dg_overlay_bg_tint', tint);
+    AppStore.setItem('dg_overlay_bg_tint', tint);
     var valEl = document.getElementById('dg-overlay-opacity-val');
     if (valEl) valEl.textContent = val + '%';
     var tintLayer = document.getElementById('dg-card-tint-overlay');
@@ -1477,14 +1477,14 @@ window.handleDgOverlayBgUpload = function(input) {
     var reader = new FileReader();
     reader.onload = function(ev) {
         var data = ev.target.result;
-        localStorage.setItem('dg_overlay_bg', data);
+        AppStore.setItem('dg_overlay_bg', data);
         applyDgOverlayBg(data);
         var prev = document.getElementById('dg-overlay-bg-preview');
         var prevImg = document.getElementById('dg-overlay-bg-preview-img');
         if (prev && prevImg) { prevImg.src = data; prev.style.display = 'block'; }
         var opRow = document.getElementById('dg-overlay-opacity-row');
         if (opRow) opRow.style.display = 'block';
-        var savedTint = parseFloat(localStorage.getItem('dg_overlay_bg_tint'));
+        var savedTint = parseFloat(AppStore.getItem('dg_overlay_bg_tint'));
         var pct = isNaN(savedTint) ? 25 : Math.round(savedTint * 100);
         var slider = document.getElementById('dg-overlay-opacity-slider');
         var valEl = document.getElementById('dg-overlay-opacity-val');
@@ -1495,7 +1495,7 @@ window.handleDgOverlayBgUpload = function(input) {
 };
 
 window.clearDgOverlayBg = function() {
-    localStorage.removeItem('dg_overlay_bg');
+    AppStore.removeItem('dg_overlay_bg');
     applyDgOverlayBg(null);
     var prev = document.getElementById('dg-overlay-bg-preview');
     if (prev) prev.style.display = 'none';
@@ -1510,7 +1510,7 @@ function applyDgOverlayBg(data, tintOpacity) {
     var tintLayer = document.getElementById('dg-card-tint-overlay');
     if (!card || !bgLayer) return;
     if (tintOpacity === undefined || tintOpacity === null) {
-        var saved = parseFloat(localStorage.getItem('dg_overlay_bg_tint'));
+        var saved = parseFloat(AppStore.getItem('dg_overlay_bg_tint'));
         tintOpacity = isNaN(saved) ? 0.25 : saved;
     }
     if (data) {
@@ -1531,7 +1531,7 @@ function applyDgOverlayBg(data, tintOpacity) {
 }
 
 (function() {
-    var savedOverlayBg = localStorage.getItem('dg_overlay_bg');
+    var savedOverlayBg = AppStore.getItem('dg_overlay_bg');
     if (savedOverlayBg) {
         document.addEventListener('DOMContentLoaded', function() {
             applyDgOverlayBg(savedOverlayBg);
@@ -1540,7 +1540,7 @@ function applyDgOverlayBg(data, tintOpacity) {
             if (prev && prevImg) { prevImg.src = savedOverlayBg; prev.style.display = 'block'; }
             var opRow = document.getElementById('dg-overlay-opacity-row');
             if (opRow) opRow.style.display = 'block';
-            var savedOp = parseFloat(localStorage.getItem('dg_overlay_bg_tint'));
+            var savedOp = parseFloat(AppStore.getItem('dg_overlay_bg_tint'));
             var pct = isNaN(savedOp) ? 25 : Math.round(savedOp * 100);
             var slider = document.getElementById('dg-overlay-opacity-slider');
             var valEl = document.getElementById('dg-overlay-opacity-val');
@@ -1569,7 +1569,7 @@ window.switchToAnnouncementPanel = function() {
     if (addBtn) addBtn.style.display = 'none';
     if (titleEl) titleEl.textContent = '今日公告配置';
     var customData = {};
-    try { customData = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e2) {}
+    try { customData = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e2) {}
     var titleInput = document.getElementById('dg-edit-title');
     var noteInput = document.getElementById('dg-edit-note');
     if (titleInput) titleInput.value = (customData.titles && customData.titles.length) ? customData.titles.join('\n') : (customData.title || '');
@@ -1579,7 +1579,7 @@ window.switchToAnnouncementPanel = function() {
         var prevImg = document.getElementById('dg-deco-preview-img');
         if (prev && prevImg) { prevImg.src = customData.decoImg; prev.style.display = 'block'; }
     }
-    var savedOverlayBg2 = localStorage.getItem('dg_overlay_bg');
+    var savedOverlayBg2 = AppStore.getItem('dg_overlay_bg');
     if (savedOverlayBg2) {
         var overlayPrev = document.getElementById('dg-overlay-bg-preview');
         var overlayPrevImg = document.getElementById('dg-overlay-bg-preview-img');
@@ -1592,7 +1592,7 @@ window.renderAnnStatusPool = function() {
     var listEl = document.getElementById('ann-status-pool-list');
     if (!listEl) return;
     var pool = [];
-    try { pool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e2) {}
+    try { pool = JSON.parse(AppStore.getItem('dg_status_pool') || '[]'); } catch(e2) {}
     listEl.innerHTML = '';
     if (pool.length === 0) {
         listEl.innerHTML = '<div style="font-size:12px;color:var(--text-secondary);text-align:center;padding:10px 0;opacity:0.6;">暂无条目，添加后将随机抽取</div>';
@@ -1624,11 +1624,11 @@ window.addAnnStatusPoolItem = function() {
     var iconImg = iconInput ? (iconInput.dataset.imgSrc || '') : '';
     if (!status && !label) { if (typeof showNotification === 'function') showNotification('请至少填写状态或标签', 'warning'); return; }
     var pool = [];
-    try { pool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e2) {}
+    try { pool = JSON.parse(AppStore.getItem('dg_status_pool') || '[]'); } catch(e2) {}
     var entry = { status: status, label: label, icon: icon || '✦' };
     if (iconImg) entry.iconImg = iconImg;
     pool.push(entry);
-    localStorage.setItem('dg_status_pool', JSON.stringify(pool));
+    AppStore.setItem('dg_status_pool', JSON.stringify(pool));
     if (statusInput) statusInput.value = '';
     if (labelInput) labelInput.value = '';
     if (iconInput) { iconInput.value = ''; delete iconInput.dataset.imgSrc; }
@@ -1653,9 +1653,9 @@ window.handleAnnStatusIconUpload = function(input) {
 
 window.removeAnnStatusPoolItem = function(idx) {
     var pool = [];
-    try { pool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e2) {}
+    try { pool = JSON.parse(AppStore.getItem('dg_status_pool') || '[]'); } catch(e2) {}
     pool.splice(idx, 1);
-    localStorage.setItem('dg_status_pool', JSON.stringify(pool));
+    AppStore.setItem('dg_status_pool', JSON.stringify(pool));
     renderAnnStatusPool();
 };
 
@@ -1668,7 +1668,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var reader = new FileReader();
             reader.onload = function(ev) {
                 var data = ev.target.result;
-                localStorage.setItem('dg_header_bg', data);
+                AppStore.setItem('dg_header_bg', data);
                 var bgEl = document.getElementById('dg-header-band-bg');
                 if (bgEl) { bgEl.style.backgroundImage = 'url(' + data + ')'; bgEl.classList.add('has-img'); }
             };
@@ -1684,9 +1684,9 @@ document.addEventListener('DOMContentLoaded', function() {
             reader.onload = function(ev) {
                 var data = ev.target.result;
                 var customData = {};
-                try { customData = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(ex) {}
+                try { customData = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(ex) {}
                 customData.decoImg = data;
-                localStorage.setItem('dg_custom_data', JSON.stringify(customData));
+                AppStore.setItem('dg_custom_data', JSON.stringify(customData));
                 var prev = document.getElementById('dg-deco-preview');
                 var prevImg = document.getElementById('dg-deco-preview-img');
                 if (prev && prevImg) { prevImg.src = data; prev.style.display = 'block'; }
@@ -1774,7 +1774,7 @@ window.closeDailyGreeting = function() {
                 modal.style.transition = '';
             }, 320);
         }
-        localStorage.setItem('dailyGreetingShown', new Date().toDateString());
+        AppStore.setItem('dailyGreetingShown', new Date().toDateString());
     } catch(e) {}
 };
 
@@ -1795,7 +1795,7 @@ window.reopenDailyGreeting = function() {
 
 window.tryShowDailyGreeting = function() {
     try {
-        if (localStorage.getItem('dailyGreetingShown') === new Date().toDateString()) return;
+        if (AppStore.getItem('dailyGreetingShown') === new Date().toDateString()) return;
 
         var now = new Date();
         var todayStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
@@ -1808,7 +1808,7 @@ window.tryShowDailyGreeting = function() {
                 _buildDailyGreeting(); 
                 var modal = document.getElementById('daily-greeting-modal');
                 if (modal) modal.classList.remove('hidden');
-                localStorage.setItem('dailyGreetingShown', new Date().toDateString());
+                AppStore.setItem('dailyGreetingShown', new Date().toDateString());
             }, 45000);
             return;
         }

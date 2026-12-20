@@ -929,24 +929,24 @@ function _renderKaomojiTab(list, itemsToRender) {
 
 function _getDisabledItemsSet() {
     try {
-        const raw = localStorage.getItem('disabledReplyItems');
+        const raw = AppStore.getItem('disabledReplyItems');
         return raw ? new Set(JSON.parse(raw)) : new Set();
     } catch { return new Set(); }
 }
 
 function _getDisabledStickerItemsSet() {
     try {
-        const raw = localStorage.getItem('disabledStickerItems');
+        const raw = AppStore.getItem('disabledStickerItems');
         return raw ? new Set(JSON.parse(raw)) : new Set();
     } catch { return new Set(); }
 }
 
 function _saveDisabledStickerItemsSet(set) {
-    localStorage.setItem('disabledStickerItems', JSON.stringify([...set]));
+    AppStore.setItem('disabledStickerItems', JSON.stringify([...set]));
 }
 
 function _saveDisabledItemsSet(set) {
-    localStorage.setItem('disabledReplyItems', JSON.stringify([...set]));
+    AppStore.setItem('disabledReplyItems', JSON.stringify([...set]));
 }
 
 function _toggleItemDisable(itemText) {

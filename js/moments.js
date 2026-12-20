@@ -43,11 +43,11 @@
     let userName = null;
     let userSignature = null;
 
-    // 优先从 localStorage 读取（Home 页的 homeSetGlobal 同步写入 localStorage，
-    // 而 localforage 是异步的，可能存在竞态条件，所以 localStorage 更可靠）
-    const lsAvatar = localStorage.getItem('home_avatar_me');
+    // 优先从 AppStore 读取（Home 页的 homeSetGlobal 同步写入 AppStore，
+    // 而 localforage 是异步的，可能存在竞态条件，所以 AppStore 更可靠）
+    const lsAvatar = AppStore.getItem('home_avatar_me');
     if (lsAvatar) avatarUrl = lsAvatar;
-    const lsProfile = localStorage.getItem('profile_me');
+    const lsProfile = AppStore.getItem('profile_me');
     if (lsProfile) {
       try {
         const profile = JSON.parse(lsProfile);
@@ -56,7 +56,7 @@
       } catch(e) {}
     }
 
-    // 从 Home 页全局存储读取个人资料（homeGetGlobal 也读 localStorage）
+    // 从 Home 页全局存储读取个人资料（homeGetGlobal 也读 AppStore）
     if (typeof homeGetGlobal === 'function') {
       if (!avatarUrl) avatarUrl = homeGetGlobal('home_avatar_me');
       if (!userName || !userSignature) {
@@ -104,11 +104,11 @@
     return { avatar: userConfig.avatar, name: userConfig.name, signature: userConfig.signature };
   }
 
-  // ========== Sample Data (从 localStorage 恢复，或初始化为空) ==========
+  // ========== Sample Data (从 AppStore 恢复，或初始化为空) ==========
   const momentsData = [];
   (function loadMomentsFromStorage() {
     try {
-      const saved = localStorage.getItem('moments_data');
+      const saved = AppStore.getItem('moments_data');
       console.log('[Moments] loadMomentsFromStorage, saved length:', saved ? saved.length : 0);
       if (saved) {
         const parsed = JSON.parse(saved);
@@ -243,7 +243,7 @@
     });
   }
 
-  // 同步保存朋友圈数据到 localStorage（确保不丢失）
+  // 同步保存朋友圈数据到 AppStore（确保不丢失）
   // 保留所有原始数据，不做任何修改
   function saveMomentsToStorageSync() {
     try {
@@ -254,7 +254,7 @@
         likes: m.likes ? [...m.likes] : []
       }));
       const jsonStr = JSON.stringify(dataToSave);
-      localStorage.setItem('moments_data', jsonStr);
+      AppStore.setItem('moments_data', jsonStr);
       console.log('[Moments] 同步保存成功，共', momentsData.length, '条，大小', Math.round(jsonStr.length / 1024), 'KB');
     } catch(e) {
       console.warn('[Moments] 同步保存失败:', e);
@@ -273,7 +273,7 @@
           }
           return saved;
         });
-        localStorage.setItem('moments_data', JSON.stringify(reduced));
+        AppStore.setItem('moments_data', JSON.stringify(reduced));
         console.warn('[Moments] 已降级保存（大图片替换为IDB引用）');
       } catch(e2) {
         console.error('[Moments] 降级保存也失败:', e2);
@@ -281,7 +281,7 @@
     }
   }
 
-  // 异步保存朋友圈数据到 localStorage（视频和大图片存 IndexedDB，localStorage 只保留引用）
+  // 异步保存朋友圈数据到 AppStore（视频和大图片存 IndexedDB，AppStore 只保留引用）
   async function saveMomentsToStorage() {
     try {
       const dataToSave = [];
@@ -295,7 +295,7 @@
           saved.video = { ...saved.video, url: '__IDB__' + m.id };
         }
 
-        // 图片处理：大图片压缩后存 IndexedDB，localStorage 只保留引用
+        // 图片处理：大图片压缩后存 IndexedDB，AppStore 只保留引用
         for (let ii = 0; ii < saved.images.length; ii++) {
           const img = saved.images[ii];
           if (typeof img === 'string' && img.length > IDB_IMAGE_THRESHOLD && !img.startsWith('__IDB_IMG__')) {
@@ -308,7 +308,7 @@
 
         dataToSave.push(saved);
       }
-      localStorage.setItem('moments_data', JSON.stringify(dataToSave));
+      AppStore.setItem('moments_data', JSON.stringify(dataToSave));
     } catch(e) {
       console.warn('保存朋友圈数据失败（可能超出存储限制）:', e);
       // 存储超限时，尝试只保存文本数据（不含图片）
@@ -317,7 +317,7 @@
           ...m,
           images: m.images.map(img => typeof img === 'string' && img.length > 100 ? '[图片]' : img)
         }));
-        localStorage.setItem('moments_data', JSON.stringify(textOnly));
+        AppStore.setItem('moments_data', JSON.stringify(textOnly));
         console.warn('已降级保存（仅文本）');
       } catch(e2) {
         console.error('降级保存也失败:', e2);
@@ -343,17 +343,17 @@
         if (window.settings.partnerAvatar) partnerAvatar = window.settings.partnerAvatar;
       }
 
-      // 2. 优先从 localStorage 读取（同步写入，最可靠）
-      const partnerStr = localStorage.getItem('profile_partner');
+      // 2. 优先从 AppStore 读取（同步写入，最可靠）
+      const partnerStr = AppStore.getItem('profile_partner');
       if (partnerStr) {
         const partner = JSON.parse(partnerStr);
         if (partner.name) partnerName = partner.name;
         if (partner.avatar) partnerAvatar = partner.avatar;
       }
-      const savedAvatar = localStorage.getItem('home_avatar_partner');
+      const savedAvatar = AppStore.getItem('home_avatar_partner');
       if (savedAvatar) partnerAvatar = savedAvatar;
 
-      // 3. 从 homeGetGlobal 获取（也读 localStorage）
+      // 3. 从 homeGetGlobal 获取（也读 AppStore）
       if (typeof homeGetGlobal === 'function') {
         const hgProfile = homeGetGlobal('profile_partner');
         if (hgProfile) {
@@ -405,7 +405,7 @@
     
     // 恢复封面背景
     try {
-      const savedCover = localStorage.getItem('moments_cover');
+      const savedCover = AppStore.getItem('moments_cover');
       if (savedCover) {
         userConfig.coverImage = savedCover;
       }
@@ -1364,9 +1364,9 @@
 
   function loadVisitorRecords() {
     try {
-      const data = localStorage.getItem(VISITOR_STORAGE_KEY);
+      const data = AppStore.getItem(VISITOR_STORAGE_KEY);
       if (data) visitorRecords = JSON.parse(data);
-      const lastViewed = parseInt(localStorage.getItem(VISITOR_LAST_VIEWED_KEY) || '0');
+      const lastViewed = parseInt(AppStore.getItem(VISITOR_LAST_VIEWED_KEY) || '0');
       visitorUnreadCount = Math.max(0, visitorRecords.length - lastViewed);
     } catch (e) {
       visitorRecords = [];
@@ -1376,7 +1376,7 @@
 
   function saveVisitorRecords() {
     try {
-      localStorage.setItem(VISITOR_STORAGE_KEY, JSON.stringify(visitorRecords));
+      AppStore.setItem(VISITOR_STORAGE_KEY, JSON.stringify(visitorRecords));
     } catch (e) { console.warn('保存访客记录失败:', e); }
   }
 
@@ -1405,8 +1405,8 @@
 
   function generateOfflineVisitors() {
     const now = Date.now();
-    const lastOnline = parseInt(localStorage.getItem(VISITOR_LAST_ONLINE_KEY)) || now;
-    localStorage.setItem(VISITOR_LAST_ONLINE_KEY, now.toString());
+    const lastOnline = parseInt(AppStore.getItem(VISITOR_LAST_ONLINE_KEY)) || now;
+    AppStore.setItem(VISITOR_LAST_ONLINE_KEY, now.toString());
     if (now - lastOnline < 3600000) return;
 
     const lastDate = new Date(lastOnline); lastDate.setHours(0,0,0,0);
@@ -1430,17 +1430,17 @@
 
   function startOnlineVisitorTimer() {
     if (visitorTimerInterval) clearInterval(visitorTimerInterval);
-    localStorage.setItem(VISITOR_LAST_ONLINE_KEY, Date.now().toString());
+    AppStore.setItem(VISITOR_LAST_ONLINE_KEY, Date.now().toString());
     visitorTimerInterval = setInterval(() => {
       if (getTodayVisitorCount() >= VISITOR_MAX_PER_DAY) return;
       if (Math.random() < 0.20) generateOneVisitorRecord(Date.now());
-      localStorage.setItem(VISITOR_LAST_ONLINE_KEY, Date.now().toString());
+      AppStore.setItem(VISITOR_LAST_ONLINE_KEY, Date.now().toString());
     }, 5 * 60 * 1000);
   }
 
   function stopOnlineVisitorTimer() {
     if (visitorTimerInterval) { clearInterval(visitorTimerInterval); visitorTimerInterval = null; }
-    localStorage.setItem(VISITOR_LAST_ONLINE_KEY, Date.now().toString());
+    AppStore.setItem(VISITOR_LAST_ONLINE_KEY, Date.now().toString());
   }
 
   function updateVisitorBadge() {
@@ -1456,7 +1456,7 @@
 
   function clearVisitorBadge() {
     visitorUnreadCount = 0;
-    localStorage.setItem(VISITOR_LAST_VIEWED_KEY, visitorRecords.length.toString());
+    AppStore.setItem(VISITOR_LAST_VIEWED_KEY, visitorRecords.length.toString());
     const badge = document.getElementById('visitorBadge');
     if (badge) badge.style.display = 'none';
   }
@@ -1601,7 +1601,7 @@
     visitorRecords = [];
     visitorUnreadCount = 0;
     saveVisitorRecords();
-    localStorage.setItem(VISITOR_LAST_VIEWED_KEY, '0');
+    AppStore.setItem(VISITOR_LAST_VIEWED_KEY, '0');
     renderVisitorList();
     updateVisitorBadge();
   }
@@ -2630,7 +2630,7 @@
       const reader = new FileReader();
       reader.onload = async function(ev) {
         const base64 = ev.target.result;
-        // 压缩图片后再存储，减少 localStorage/IndexedDB 压力
+        // 压缩图片后再存储，减少 AppStore/IndexedDB 压力
         const compressed = await compressImage(base64, COMPRESS_MAX_WIDTH, COMPRESS_QUALITY);
         publishPhotoBase64List.push(compressed);
         publishPhotoCount++;
@@ -3176,16 +3176,16 @@
     // 恢复好友点赞开关状态
     var toggleEl = container.querySelector('#toggleFriendLike');
     if (toggleEl) {
-      var friendLikeEnabled = localStorage.getItem('moments_friend_like') === 'true';
+      var friendLikeEnabled = AppStore.getItem('moments_friend_like') === 'true';
       toggleEl.classList.toggle('active', friendLikeEnabled);
     }
     // 恢复互动设置
     var speedSlider = container.querySelector('#beautifyReplySpeed');
     var countMinInput = container.querySelector('#beautifyReplyCountMin');
     var countMaxInput = container.querySelector('#beautifyReplyCountMax');
-    if (speedSlider) speedSlider.value = localStorage.getItem('moments_reply_speed') || '5';
-    if (countMinInput) countMinInput.value = localStorage.getItem('moments_reply_count_min') || '';
-    if (countMaxInput) countMaxInput.value = localStorage.getItem('moments_reply_count_max') || '';
+    if (speedSlider) speedSlider.value = AppStore.getItem('moments_reply_speed') || '5';
+    if (countMinInput) countMinInput.value = AppStore.getItem('moments_reply_count_min') || '';
+    if (countMaxInput) countMaxInput.value = AppStore.getItem('moments_reply_count_max') || '';
     updateSpeedLabel();
     updateCountLabel();
   }
@@ -3225,9 +3225,9 @@
             if (chatSettings.partnerAvatar) avatar = chatSettings.partnerAvatar;
           }
 
-          // 尝试从 localStorage 读取更可靠的伴侣信息
+          // 尝试从 AppStore 读取更可靠的伴侣信息
           try {
-            const lsProfile = localStorage.getItem('profile_partner');
+            const lsProfile = AppStore.getItem('profile_partner');
             if (lsProfile && sid === currentSessionId) {
               const p = JSON.parse(lsProfile);
               if (p.name) name = p.name;
@@ -3303,7 +3303,7 @@
 
       // 读取手动添加的好友
       let manualFriends = [];
-      const data = localStorage.getItem('moments_friends');
+      const data = AppStore.getItem('moments_friends');
       if (data) {
         const allFriends = JSON.parse(data);
         manualFriends = allFriends.filter(function(f) { return !f.isPartner; });
@@ -3328,7 +3328,7 @@
   function saveMomentsFriends() {
     // 只保存手动添加的好友（不含会话自动生成的伴侣）
     const manualFriends = momentsFriends.filter(function(f) { return !f.isSession; });
-    localStorage.setItem('moments_friends', JSON.stringify(manualFriends));
+    AppStore.setItem('moments_friends', JSON.stringify(manualFriends));
   }
 
   function renderBeautifyFriendsList() {
@@ -3367,7 +3367,7 @@
     var label = container.querySelector('#speedLabel');
     if (slider && label) {
       label.textContent = formatSpeed(slider.value);
-      localStorage.setItem('moments_reply_speed', slider.value);
+      AppStore.setItem('moments_reply_speed', slider.value);
     }
   }
 
@@ -3385,8 +3385,8 @@
     // 两个都为空 = 随机
     if (!minVal && !maxVal) {
       label.textContent = '随机';
-      localStorage.removeItem('moments_reply_count_min');
-      localStorage.removeItem('moments_reply_count_max');
+      AppStore.removeItem('moments_reply_count_min');
+      AppStore.removeItem('moments_reply_count_max');
       return;
     }
 
@@ -3397,18 +3397,18 @@
     if (min > max) { var tmp = min; min = max; max = tmp; }
 
     label.textContent = min + '~' + max + '条';
-    localStorage.setItem('moments_reply_count_min', String(min));
-    localStorage.setItem('moments_reply_count_max', String(max));
+    AppStore.setItem('moments_reply_count_min', String(min));
+    AppStore.setItem('moments_reply_count_max', String(max));
   }
 
   function getReplySpeed() {
-    var saved = localStorage.getItem('moments_reply_speed');
+    var saved = AppStore.getItem('moments_reply_speed');
     return saved ? Number(saved) : 5;
   }
 
   function getReplyCount() {
-    var minSaved = localStorage.getItem('moments_reply_count_min');
-    var maxSaved = localStorage.getItem('moments_reply_count_max');
+    var minSaved = AppStore.getItem('moments_reply_count_min');
+    var maxSaved = AppStore.getItem('moments_reply_count_max');
     // 都没有设置 = 随机（返回 -1）
     if (!minSaved && !maxSaved) return -1;
     var min = minSaved ? Number(minSaved) : 0;
@@ -3425,11 +3425,11 @@
     var toggleEl = container.querySelector('#toggleFriendLike');
     if (!toggleEl) return;
     var isActive = toggleEl.classList.toggle('active');
-    localStorage.setItem('moments_friend_like', isActive ? 'true' : 'false');
+    AppStore.setItem('moments_friend_like', isActive ? 'true' : 'false');
   }
 
   function isFriendLikeEnabled() {
-    return localStorage.getItem('moments_friend_like') === 'true';
+    return AppStore.getItem('moments_friend_like') === 'true';
   }
 
   function addFriend() {
@@ -3537,17 +3537,17 @@
       if (typeof homeSetGlobal === 'function') {
         homeSetGlobal('home_avatar_me', avatarPreview.dataset.base64);
       }
-      localStorage.setItem('home_avatar_me', avatarPreview.dataset.base64);
+      AppStore.setItem('home_avatar_me', avatarPreview.dataset.base64);
       
       // 同步更新 Home 页的 profile_me
-      const profileStr = localStorage.getItem('profile_me');
+      const profileStr = AppStore.getItem('profile_me');
       if (profileStr) {
         try {
           const profile = JSON.parse(profileStr);
           profile.avatar = avatarPreview.dataset.base64;
           if (name) profile.name = name;
           if (signature) profile.signature = signature;
-          localStorage.setItem('profile_me', JSON.stringify(profile));
+          AppStore.setItem('profile_me', JSON.stringify(profile));
           if (typeof homeSetGlobal === 'function') {
             homeSetGlobal('profile_me', JSON.stringify(profile));
           }
@@ -3557,7 +3557,7 @@
     if (coverPreview && coverPreview.dataset.base64) {
       userConfig.coverImage = coverPreview.dataset.base64;
       // 持久化封面背景
-      localStorage.setItem('moments_cover', coverPreview.dataset.base64);
+      AppStore.setItem('moments_cover', coverPreview.dataset.base64);
     }
     
     await initUserInfo();
@@ -3619,12 +3619,12 @@
     // 同步日夜模式
     const momentsContainer = document.getElementById('moments-container');
     if (momentsContainer) {
-      const savedBg = typeof window.homeGetItem === 'function' ? window.homeGetItem('home_card_bg') : localStorage.getItem('home_card_bg');
+      const savedBg = typeof window.homeGetItem === 'function' ? window.homeGetItem('home_card_bg') : AppStore.getItem('home_card_bg');
       const isDark = savedBg === 'night';
       console.log('[Moments] dark mode sync:', { savedBg, isDark, hasClass: momentsContainer.classList.contains('dark-mode'), homeGetItemExists: typeof window.homeGetItem === 'function' });
-      // 直接检查 localStorage 中的所有相关 key
-      const allKeys = Object.keys(localStorage).filter(k => k.includes('card_bg'));
-      console.log('[Moments] localStorage keys:', allKeys.map(k => ({ key: k, value: localStorage.getItem(k) })));
+      // 直接检查 AppStore 中的所有相关 key
+      const allKeys = Object.keys(AppStore).filter(k => k.includes('card_bg'));
+      console.log('[Moments] AppStore keys:', allKeys.map(k => ({ key: k, value: AppStore.getItem(k) })));
       momentsContainer.classList.toggle('dark-mode', isDark);
       // 强制应用深色模式样式（调试用）
       if (isDark) {
@@ -3676,7 +3676,7 @@
       }
     });
 
-    // 兜底：监听 localStorage 变化（跨页面同步）
+    // 兜底：监听 AppStore 变化（跨页面同步）
     window.addEventListener('storage', async function(e) {
       if (e.key === 'home_avatar_me' || e.key === 'profile_me') {
         await syncAvatarFromHome();

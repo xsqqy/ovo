@@ -1532,24 +1532,24 @@ function _showStickerContextMenu(itemText, itemIdx, anchorEl) {
 }
 function _getDisabledItemsSet() {
     try {
-        const raw = localStorage.getItem('disabledReplyItems');
+        const raw = AppStore.getItem('disabledReplyItems');
         return raw ? new Set(JSON.parse(raw)) : new Set();
     } catch { return new Set(); }
 }
 
 function _getDisabledStickerItemsSet() {
     try {
-        const raw = localStorage.getItem('disabledStickerItems');
+        const raw = AppStore.getItem('disabledStickerItems');
         return raw ? new Set(JSON.parse(raw)) : new Set();
     } catch { return new Set(); }
 }
 
 function _saveDisabledStickerItemsSet(set) {
-    localStorage.setItem('disabledStickerItems', JSON.stringify([...set]));
+    AppStore.setItem('disabledStickerItems', JSON.stringify([...set]));
 }
 
 function _saveDisabledItemsSet(set) {
-    localStorage.setItem('disabledReplyItems', JSON.stringify([...set]));
+    AppStore.setItem('disabledReplyItems', JSON.stringify([...set]));
 }
 
 function _toggleItemDisable(itemText) {
@@ -2054,11 +2054,11 @@ function renderEmptyState(text) {
 }
 
 function _showExportUI() {
-    // 读取公告数据（localStorage）
+    // 读取公告数据（AppStore）
     let _annCustomData = {};
     let _annStatusPool = [];
-    try { _annCustomData = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
-    try { _annStatusPool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
+    try { _annCustomData = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e) {}
+    try { _annStatusPool = JSON.parse(AppStore.getItem('dg_status_pool') || '[]'); } catch(e) {}
     const _annTextCount = (_annCustomData.titles || []).length + (_annCustomData.notes || []).length;
     const _annPoolCount = _annStatusPool.length;
     const _annTotalCount = _annTextCount + _annPoolCount;
@@ -2204,8 +2204,8 @@ function _doExport(selectedModules) {
         else if (m.key === 'moyuLocationGroups') { libraryData.moyuLocationGroups = window.moyuLocationGroups || [];               libraryData.modules.push('moyuLocationGroups'); }
         else if (m.key === 'announcementConfig') {
             let _acd = {}; let _asp = [];
-            try { _acd = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
-            try { _asp = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
+            try { _acd = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e) {}
+            try { _asp = JSON.parse(AppStore.getItem('dg_status_pool') || '[]'); } catch(e) {}
             libraryData.announcementConfig = { customData: _acd, statusPool: _asp };
             libraryData.modules.push('announcementConfig');
         }
@@ -2301,8 +2301,8 @@ function _showGroupExportPicker(type) {
 function _showAnnouncementExportPicker() {
     let annCustomData = {};
     let annStatusPool = [];
-    try { annCustomData = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
-    try { annStatusPool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
+    try { annCustomData = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e) {}
+    try { annStatusPool = JSON.parse(AppStore.getItem('dg_status_pool') || '[]'); } catch(e) {}
     const textCount = (annCustomData.titles || []).length + (annCustomData.notes || []).length;
     const poolCount = annStatusPool.length;
 
@@ -2457,16 +2457,16 @@ function _showImportUI(data) {
                     else if (m.key === 'moyuLocations')      { moyuLocations             = data.moyuLocations;        totalAdded += data.moyuLocations.length; }
                     else if (m.key === 'moyuLocationGroups') { window.moyuLocationGroups = data.moyuLocationGroups; }
                     else if (m.key === 'announcementConfig') {
-                        if (_annCfg.customData) localStorage.setItem('dg_custom_data', JSON.stringify(_annCfg.customData));
-                        if (_annCfg.statusPool) localStorage.setItem('dg_status_pool', JSON.stringify(_annCfg.statusPool));
+                        if (_annCfg.customData) AppStore.setItem('dg_custom_data', JSON.stringify(_annCfg.customData));
+                        if (_annCfg.statusPool) AppStore.setItem('dg_status_pool', JSON.stringify(_annCfg.statusPool));
                     }
                     else if (m.key === 'announcementText') {
-                        let cur = {}; try { cur = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
+                        let cur = {}; try { cur = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e) {}
                         cur.titles = _annText.titles || []; cur.notes = _annText.notes || [];
-                        localStorage.setItem('dg_custom_data', JSON.stringify(cur));
+                        AppStore.setItem('dg_custom_data', JSON.stringify(cur));
                     }
                     else if (m.key === 'announcementStatusPool') {
-                        localStorage.setItem('dg_status_pool', JSON.stringify(_annPool));
+                        AppStore.setItem('dg_status_pool', JSON.stringify(_annPool));
                     }
                 });
             } else {
@@ -2537,28 +2537,28 @@ function _showImportUI(data) {
                         });
                     } else if (m.key === 'announcementConfig') {
                         // 追加：合并 titles/notes，pool 去重追加
-                        let cur = {}; try { cur = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
+                        let cur = {}; try { cur = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e) {}
                         if (_annCfg.customData) {
                             cur.titles = [...new Set([...(cur.titles||[]), ...(_annCfg.customData.titles||[])])];
                             cur.notes  = [...new Set([...(cur.notes||[]),  ...(_annCfg.customData.notes||[])])];
-                            localStorage.setItem('dg_custom_data', JSON.stringify(cur));
+                            AppStore.setItem('dg_custom_data', JSON.stringify(cur));
                         }
                         if (_annCfg.statusPool) {
-                            let pool = []; try { pool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
+                            let pool = []; try { pool = JSON.parse(AppStore.getItem('dg_status_pool') || '[]'); } catch(e) {}
                             const existStatuses = new Set(pool.map(p => p.status));
                             _annCfg.statusPool.forEach(p => { if (!existStatuses.has(p.status)) pool.push(p); });
-                            localStorage.setItem('dg_status_pool', JSON.stringify(pool));
+                            AppStore.setItem('dg_status_pool', JSON.stringify(pool));
                         }
                     } else if (m.key === 'announcementText') {
-                        let cur = {}; try { cur = JSON.parse(localStorage.getItem('dg_custom_data') || '{}'); } catch(e) {}
+                        let cur = {}; try { cur = JSON.parse(AppStore.getItem('dg_custom_data') || '{}'); } catch(e) {}
                         cur.titles = [...new Set([...(cur.titles||[]), ...(_annText.titles||[])])];
                         cur.notes  = [...new Set([...(cur.notes||[]),  ...(_annText.notes||[])])];
-                        localStorage.setItem('dg_custom_data', JSON.stringify(cur));
+                        AppStore.setItem('dg_custom_data', JSON.stringify(cur));
                     } else if (m.key === 'announcementStatusPool') {
-                        let pool = []; try { pool = JSON.parse(localStorage.getItem('dg_status_pool') || '[]'); } catch(e) {}
+                        let pool = []; try { pool = JSON.parse(AppStore.getItem('dg_status_pool') || '[]'); } catch(e) {}
                         const existStatuses = new Set(pool.map(p => p.status));
                         _annPool.forEach(p => { if (!existStatuses.has(p.status)) pool.push(p); });
-                        localStorage.setItem('dg_status_pool', JSON.stringify(pool));
+                        AppStore.setItem('dg_status_pool', JSON.stringify(pool));
                     }
                 });
             }

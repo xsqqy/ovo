@@ -102,12 +102,12 @@ const PET_STORAGE_KEY = 'luelue_pet_game';
 
 function savePetGame() {
     petGameState.lastSave = Date.now();
-    localStorage.setItem(PET_STORAGE_KEY, JSON.stringify(petGameState));
+    AppStore.setItem(PET_STORAGE_KEY, JSON.stringify(petGameState));
 }
 
 function loadPetGame() {
     try {
-        const saved = localStorage.getItem(PET_STORAGE_KEY);
+        const saved = AppStore.getItem(PET_STORAGE_KEY);
         if (saved) {
             const data = JSON.parse(saved);
             petGameState = { ...petGameState, ...data };

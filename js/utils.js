@@ -1,17 +1,17 @@
         function safeGetItem(key) {
-            try { return localStorage.getItem(key); }
+            try { return AppStore.getItem(key); }
             catch (e) { console.error('Error getting item:', e); return null; }
         }
 
         function safeSetItem(key, value) {
             try {
                 if (typeof value === 'object') value = JSON.stringify(value);
-                localStorage.setItem(key, value);
+                AppStore.setItem(key, value);
             } catch (e) { console.error('Error setting item:', e); }
         }
 
         function safeRemoveItem(key) {
-            try { localStorage.removeItem(key); }
+            try { AppStore.removeItem(key); }
             catch (e) { console.error('Error removing item:', e); }
         }
 
@@ -92,12 +92,12 @@ function deduplicateContentArray(arr, baseSystemArray = []) {
 
         if (typeof localforage !== 'undefined') {
             localforage.config({
-                driver: [localforage.INDEXEDDB, localforage.WEBSQL, localforage.LOCALSTORAGE],
+                driver: [localforage.INDEXEDDB, localforage.WEBSQL],
                 name: 'ChatApp_V3', version: 1.0, storeName: 'chat_data',
                 description: 'Storage for Chat App V3'
             });
         } else {
-            console.warn('[storage] localforage 未加载，IndexedDB 能力不可用，将退回 localStorage/内存兜底');
+            console.warn('[storage] localforage 未加载，IndexedDB 能力不可用，将退回 AppStore/内存兜底');
         }
 
         function showNotification(message, type = 'info', duration = 3000) {

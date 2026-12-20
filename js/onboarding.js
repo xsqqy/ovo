@@ -1,8 +1,8 @@
 (function() {
     var TI_AVATAR_KEY = 'tiSettings_showAvatar';
     var TI_TEXT_KEY = 'tiSettings_customText';
-    var tiShowAvatar = localStorage.getItem(TI_AVATAR_KEY) !== 'false';
-    var tiCustomText = localStorage.getItem(TI_TEXT_KEY) || '';
+    var tiShowAvatar = AppStore.getItem(TI_AVATAR_KEY) !== 'false';
+    var tiCustomText = AppStore.getItem(TI_TEXT_KEY) || '';
 
     function applyTiAvatarVisibility() {
         var avatarEl = document.getElementById('typing-indicator-avatar');
@@ -99,7 +99,7 @@
         var row = e.target.closest('#ti-avatar-toggle');
         if (!row) return;
         tiShowAvatar = !tiShowAvatar;
-        localStorage.setItem(TI_AVATAR_KEY, tiShowAvatar);
+        AppStore.setItem(TI_AVATAR_KEY, tiShowAvatar);
         syncPillUI();
         updatePreview();
         applyTiAvatarVisibility();
@@ -110,7 +110,7 @@
         var input = document.getElementById('ti-text-input');
         if (!input) return;
         tiCustomText = input.value.trim();
-        localStorage.setItem(TI_TEXT_KEY, tiCustomText);
+        AppStore.setItem(TI_TEXT_KEY, tiCustomText);
         updatePreview();
         e.target.textContent = '已保存 ✓';
         setTimeout(function() { e.target.textContent = '保存'; }, 1200);
@@ -119,7 +119,7 @@
     document.addEventListener('click', function(e) {
         if (e.target.id !== 'ti-text-reset-btn') return;
         tiCustomText = '';
-        localStorage.removeItem(TI_TEXT_KEY);
+        AppStore.removeItem(TI_TEXT_KEY);
         var input = document.getElementById('ti-text-input');
         if (input) input.value = '';
         updatePreview();
@@ -141,19 +141,19 @@
         if (!splash) return;
 
         // 迁移旧版本签名到 v3（避免用户重复签名）
-        if (!localStorage.getItem(PLEDGE_KEY)) {
-            if (localStorage.getItem('splashPledgeSigned_v2') === 'true' ||
-                localStorage.getItem('splashPledgeSigned_v1') === 'true' ||
-                localStorage.getItem('splashPledgeSigned') === 'true') {
-                localStorage.setItem(PLEDGE_KEY, 'true');
+        if (!AppStore.getItem(PLEDGE_KEY)) {
+            if (AppStore.getItem('splashPledgeSigned_v2') === 'true' ||
+                AppStore.getItem('splashPledgeSigned_v1') === 'true' ||
+                AppStore.getItem('splashPledgeSigned') === 'true') {
+                AppStore.setItem(PLEDGE_KEY, 'true');
                 // 清除旧版本签名
-                localStorage.removeItem('splashPledgeSigned_v2');
-                localStorage.removeItem('splashPledgeSigned_v1');
-                localStorage.removeItem('splashPledgeSigned');
+                AppStore.removeItem('splashPledgeSigned_v2');
+                AppStore.removeItem('splashPledgeSigned_v1');
+                AppStore.removeItem('splashPledgeSigned');
             }
         }
 
-        if (localStorage.getItem(PLEDGE_KEY) === 'true') {
+        if (AppStore.getItem(PLEDGE_KEY) === 'true') {
             splash.style.display = 'none';
             return;
         }
@@ -286,7 +286,7 @@
     }
 
     function enterSite() {
-        localStorage.setItem(PLEDGE_KEY, 'true');
+        AppStore.setItem(PLEDGE_KEY, 'true');
         var splash = document.getElementById('splash-declaration');
         if (splash) {
             splash.classList.add('splash-fade-out');
