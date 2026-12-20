@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a1a1a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23ffffff' stroke-width='1.5'/%3E%3C/svg%3E">
+<title>Beloved Time · 锁屏</title>
+<style>
+/* ===== 1. 设计 token（沿 Beloved Time） ===== */
+:root{
+  --color-deep-black:#1a1a1a;
+  --color-bg:#f9f9f9;
+  --color-white:#ffffff;
+  --color-deep-gray:#4a4a4a;
+  --glass-bg:rgba(255,255,255,0.28);
+  --dock-glass-bg:rgba(255,255,255,0.45);
+  --color-border-white:rgba(255,255,255,0.35);
+  --font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --app-height:100dvh;
+  --text-main:#1a1a1a;
+  --lock-wallpaper:
+    radial-gradient(120% 80% at 18% 0%, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 52%),
+    radial-gradient(90% 70% at 88% 12%, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 62%),
+    linear-gradient(165deg,#4c4c4c 0%,#2c2c2c 40%,#171717 70%,#0a0a0a 100%);
+}
+@supports not (height:100dvh){:root{--app-height:100vh;}}
+
+/* 暗色：白底换 #2d2d2d、文字换 #e0e0e0、毛玻璃换深灰 */
+html.dark-mode{
+  --color-bg:#2d2d2d;
+  --color-white:#2d2d2d;
+  --color-deep-black:#e0e0e0;
+  --color-deep-gray:#bdbdbd;
+  --text-main:#e0e0e0;
+  --glass-bg:rgba(40,40,40,0.45);
+  --dock-glass-bg:rgba(40,40,40,0.6);
+  --color-border-white:rgba(255,255,255,0.14);
+}
+
+/* ===== 2. 全屏与安全区：根容器不占安全距离 ===== */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{
+  width:100%;height:var(--app-height,100dvh);min-height:var(--app-height,100dvh);
+  margin:0;padding:0;overflow:hidden;overscroll-behavior:none;
+  background:var(--color-bg);color:var(--text-main);font-family:var(--font-family);
+}
+
+/* ===== 3. 锁屏根 ===== */
+.lock-screen{
+  position:fixed;inset:0;z-index:9999;
+  display:flex;flex-direction:column;overflow:hidden;
+  background:#000;touch-action:none;
+  transition:transform .45s cubic-bezier(.25,.46,.45,.94),opacity .45s;
+  will-change:transform,opacity;
+}
+.lock-screen.unlocking{transform:translateY(-100%);opacity:0;pointer-events:none;}
+
+/* 壁纸 + 上下暗角，保证白字可读 */
+.lock-wallpaper{
+  position:absolute;inset:0;z-index:0;
+  background-image:var(--lock-wallpaper);
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+}
+.lock-wallpaper::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 70%,rgba(0,0,0,.45) 100%);
+}
+
+/* 状态栏 */
+.lock-status-bar{
+  position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 24px 0;
+  color:#fff;font-size:13px;font-weight:500;letter-spacing:.2px;
+}
+.lock-carrier{opacity:.95;}
+.lock-status-icons{display:flex;align-items:center;gap:6px;}
+.lock-status-icons svg{display:block;height:14px;width:auto;}
+.lock-status-icons svg path,.lock-status-icons svg rect{stroke:#fff;stroke-width:1.5;fill:none;}
+
+/* 时钟 */
+.lock-clock-wrap{
+  position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;
+  margin-top:14vh;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.25);
+}
+.lock-date{font-size:16px;font-weight:400;opacity:.9;margin-bottom:6px;letter-spacing:.5px;}
+.lock-time{font-size:78px;font-weight:200;line-height:1;letter-spacing:-2px;font-variant-numeric:tabular-nums;}
+
+/* 通知卡片（毛玻璃） */
+.lock-notifications{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px;padding:0 16px;margin-top:26px;}
+.lock-notify{
+  display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;
+  background:var(--glass-bg);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1px solid var(--color-border-white);color:#fff;
+  animation:lockNotifyIn .5s cubic-bezier(.2,.7,.2,1) both;
+}
+.lock-notify:nth-child(2){animation-delay:.08s;}
+@keyframes lockNotifyIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+.lock-notify-icon{
+  flex:0 0 auto;width:30px;height:30px;border-radius:9px;
+  background:rgba(255,255,255,.22);border:1px solid var(--color-border-white);
+  display:flex;align-items:center;justify-content:center;
+}
+.lock-notify-icon svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+.lock-notify-body{min-width:0;flex:1;}
+.lock-notify-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.lock-notify-app{font-size:11px;letter-spacing:.4px;opacity:.75;text-transform:uppercase;}
+.lock-notify-time{font-size:11px;opacity:.65;}
+.lock-notify-title{font-size:13px;font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lock-notify-text{font-size:12px;opacity:.8;line-height:1.4;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+/* 底部：快捷 + 上滑提示 */
+.lock-bottom{
+  position:relative;z-index:1;margin-top:auto;
+  display:flex;flex-direction:column;align-items:center;gap:22px;
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px);color:#fff;
+}
+.lock-shortcuts{display:flex;gap:120px;}
+.lock-shortcut{
+  width:44px;height:44px;border-radius:50%;
+  background:rgba(255,255,255,.22);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,.3);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:transform .18s ease,background .2s ease;
+}
+.lock-shortcut:active{transform:scale(.94);background:rgba(255,255,255,.34);}
+.lock-shortcut svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+.lock-shortcut.on{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.6);}
+.lock-shortcut.on svg{stroke:#1a1a1a;}
+.lock-unlock-hint{
+  font-size:13px;opacity:.85;display:flex;flex-direction:column;align-items:center;gap:4px;
+  animation:lockHintFloat 2s ease-in-out infinite;cursor:pointer;
+}
+.lock-unlock-hint svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+@keyframes lockHintFloat{0%,100%{transform:translateY(0);opacity:.7;}50%{transform:translateY(-6px);opacity:1;}}
+
+/* ===== 4. 暗色微调 ===== */
+html.dark-mode .lock-shortcut{background:rgba(40,40,40,.5);border-color:rgba(255,255,255,.15);}
+html.dark-mode .lock-clock-wrap{text-shadow:0 1px 4px rgba(0,0,0,.6);}
+
+/* 手电筒 */
+.lock-flash{position:absolute;inset:0;z-index:2;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s ease;}
+.lock-flash.on{opacity:.92;}
+
+/* 短屏（iPhone SE / 小屏 Android）等比收敛，不出现挤压或溢出 */
+@media (max-height:700px){
+  .lock-clock-wrap{margin-top:9vh;}
+  .lock-time{font-size:64px;}
+  .lock-notifications{margin-top:18px;}
+  .lock-bottom{gap:16px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px);}
+  .lock-shortcuts{gap:96px;}
+}
+
+/* ===== 5. 解锁之后（仅为演示 lock()，风格同源） ===== */
+.after-screen{
+  position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--color-bg);color:var(--text-main);gap:18px;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.after-time{font-size:44px;font-weight:200;letter-spacing:-1px;color:var(--color-deep-black);font-variant-numeric:tabular-nums;}
+.after-note{font-size:13px;color:var(--color-deep-gray);}
+.after-card{
+  width:min(320px,86%);padding:18px;border-radius:16px;
+  background:var(--color-white);border:1px solid rgba(0,0,0,.06);
+  box-shadow:0 8px 28px rgba(0,0,0,.06);
+  display:flex;flex-direction:column;gap:6px;
+}
+.after-card-title{font-size:13px;font-weight:600;color:var(--color-deep-black);}
+.after-card-text{font-size:12px;line-height:1.6;color:var(--color-deep-gray);}
+.after-btn{
+  margin-top:6px;height:40px;padding:0 22px;border:none;border-radius:22px;
+  background:var(--color-deep-black);color:#fff;font-size:13px;font-weight:500;
+  font-family:var(--font-family);cursor:pointer;align-self:flex-start;
+}
+html.dark-mode .after-btn{background:#e0e0e0;color:#1a1a1a;}
+html.dark-mode .after-card{border-color:rgba(255,255,255,.12);box-shadow:none;}
+</style>
+</head>
+<body>
+
+<!-- ================= 锁屏 ================= -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-wallpaper"></div>
+  <div class="lock-flash" id="lockFlash"></div>
+
+  <div class="lock-status-bar">
+    <span class="lock-carrier">Beloved Time</span>
+    <span class="lock-status-icons" aria-hidden="true">
+      <svg viewBox="0 0 20 16" role="img" aria-label="信号">
+        <path d="M2 13.5V11"/><path d="M6.4 13.5V8.6"/><path d="M10.8 13.5V5.4"/><path d="M15.2 13.5V2.4"/>
+      </svg>
+      <svg viewBox="0 0 26 16" role="img" aria-label="电池">
+        <rect x="1" y="3.5" width="20" height="9" rx="2.6"/>
+        <rect x="3.8" y="6.3" width="12.6" height="3.4" rx="1.4" fill="rgba(255,255,255,.86)" stroke="none"/>
+        <path d="M23.6 6.6v2.8" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <div class="lock-clock-wrap">
+    <div class="lock-date" id="lockDate">11月22日 星期六</div>
+    <div class="lock-time" id="lockTime">14:30</div>
+  </div>
+
+  <div class="lock-notifications" id="lockNotifications">
+    <div class="lock-notify">
+      <div class="lock-notify-icon">
+        <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3.4 6.6L12 12.8l8.6-6.2"/></svg>
+      </div>
+      <div class="lock-notify-body">
+        <div class="lock-notify-top">
+          <span class="lock-notify-app">Beloved Time</span>
+          <span class="lock-notify-time">现在</span>
+        </div>
+        <div class="lock-notify-title">梦角</div>
+        <div class="lock-notify-text">想起你说过的话，今晚早点睡。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lock-bottom">
+    <div class="lock-shortcuts">
+      <button class="lock-shortcut" id="btnFlash" type="button" aria-label="手电筒">
+        <svg viewBox="0 0 24 24"><path d="M9 3h6v3.4l-2 2v11.4a1 1 0 0 1-2 0V8.4l-2-2V3z"/><path d="M9.2 6.4h5.6"/></svg>
+      </button>
+      <button class="lock-shortcut" id="btnCamera" type="button" aria-label="相机">
+        <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.6"/><path d="M8.6 7l1.2-2.2h4.4L15.4 7"/></svg>
+      </button>
+    </div>
+    <div class="lock-unlock-hint" id="unlockHint">
+      <svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+      <span>上滑解锁</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 解锁之后（演示 lock() 用） ================= -->
+<div class="after-screen" id="afterScreen">
+  <div class="after-time" id="afterTime">14:30</div>
+  <div class="after-note">已解锁</div>
+  <div class="after-card">
+    <div class="after-card-title">重新锁屏</div>
+    <div class="after-card-text">调用 LockScreen.lock() 随时把锁屏拉回来，动画与解锁同源。</div>
+    <button class="after-btn" id="relockBtn" type="button">锁定屏幕</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var lockScreen = document.getElementById('lockScreen');
+  var timeEl = document.getElementById('lockTime');
+  var dateEl = document.getElementById('lockDate');
+  var afterTimeEl = document.getElementById('afterTime');
+  var hintEl = document.getElementById('unlockHint');
+  var flashEl = document.getElementById('lockFlash');
+  var flashBtn = document.getElementById('btnFlash');
+  var cameraBtn = document.getElementById('btnCamera');
+  var relockBtn = document.getElementById('relockBtn');
+  var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+  var UNLOCK_DISTANCE = 60;   /* 上滑超过 60px 即解锁 */
+  var unlocked = false;
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function tick() {
+    var t = new Date();
+    var hhmm = pad(t.getHours()) + ':' + pad(t.getMinutes());
+    timeEl.textContent = hhmm;
+    afterTimeEl.textContent = hhmm;
+    dateEl.textContent = (t.getMonth() + 1) + '月' + t.getDate() + '日 星期' + WEEK[t.getDay()];
+  }
+  tick();
+  setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', tick);
+
+  /* ---------- 解锁 / 上锁 ---------- */
+  function unlock() {
+    if (unlocked) return;
+    unlocked = true;
+    var h = lockScreen.clientHeight || window.innerHeight || 800;
+    var dragging0 = lockScreen.style.transform;   /* 跟手中途松手时会带行内位移 */
+    lockScreen.classList.add('unlocking');
+    if (dragging0) {
+      /* 从当前跟手位置继续往上滑走，不要跳回 0 再滑 */
+      lockScreen.style.transition = 'none';
+      void lockScreen.offsetHeight;
+      lockScreen.style.transition = 'transform .45s cubic-bezier(.25,.46,.45,.94), opacity .45s';
+      lockScreen.style.transform = 'translateY(-' + (h + 24) + 'px)';
+      lockScreen.style.opacity = '0';
+    }
+    setTimeout(function () {
+      lockScreen.style.display = 'none';
+      lockScreen.classList.remove('unlocking');
+      lockScreen.style.transform = '';
+      lockScreen.style.opacity = '';
+      lockScreen.style.transition = '';
+      document.dispatchEvent(new CustomEvent('lockscreen:unlock'));
+    }, 470);
+  }
+
+  function lock() {
+    unlocked = false;
+    lockScreen.style.display = 'flex';
+    lockScreen.classList.remove('unlocking');
+    /* 先钉在屏幕上方，再落回 0，形成从顶部滑下的动画 */
+    lockScreen.style.transition = 'none';
+    lockScreen.style.transform = 'translateY(-100%)';
+    lockScreen.style.opacity = '0';
+    void lockScreen.offsetHeight;
+    lockScreen.style.transition = '';
+    lockScreen.style.transform = '';
+    lockScreen.style.opacity = '';
+    document.dispatchEvent(new CustomEvent('lockscreen:lock'));
+  }
+
+  /* ---------- 跟手上滑 ---------- */
+  var dragging = false, startY = 0, dy = 0;
+  var lastY = 0, lastT = 0, velocity = 0;
+
+  function setFollow(on) {
+    lockScreen.style.transition = on
+      ? 'transform .45s cubic-bezier(.25,.46,.45,.94), opacity .45s'
+      : 'none';
+  }
+
+  function canDrag(target) {
+    return !target.closest('.lock-shortcut') && !target.closest('.lock-unlock-hint');
+  }
+
+  lockScreen.addEventListener('pointerdown', function (e) {
+    if (unlocked || !canDrag(e.target)) return;
+    dragging = true;
+    startY = e.clientY; dy = 0;
+    lastY = e.clientY; lastT = Date.now(); velocity = 0;
+    setFollow(false);
+    try { lockScreen.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  window.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    dy = e.clientY - startY;
+    var now = Date.now();
+    if (now > lastT) {
+      velocity = (e.clientY - lastY) / (now - lastT);
+      lastY = e.clientY; lastT = now;
+    }
+    if (dy < 0) {
+      /* 跟手：最多拉到一屏高度的 90% */
+      var max = -(lockScreen.clientHeight || window.innerHeight) * 0.9;
+      lockScreen.style.transform = 'translateY(' + Math.max(dy, max) + 'px)';
+    } else {
+      /* 向下拖给一点阻尼回弹感 */
+      lockScreen.style.transform = 'translateY(' + (dy * 0.18) + 'px)';
+    }
+  }, { passive: true });
+
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    var moved = (e && typeof e.clientY === 'number') ? e.clientY - startY : dy;
+    var flick = velocity < -0.45;           /* 快速轻扫 */
+    if (moved <= -UNLOCK_DISTANCE || flick) {
+      setFollow(true);
+      unlock();
+      return;
+    }
+    setFollow(true);
+    lockScreen.style.transform = 'translateY(0)';
+    setTimeout(function () {
+      if (!dragging) lockScreen.style.transform = '';
+    }, 460);
+  }
+
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  /* 点提示也能解锁 */
+  hintEl.addEventListener('click', function () { setFollow(true); unlock(); });
+
+  /* 快捷按钮：手电筒 / 相机 */
+  flashBtn.addEventListener('click', function () {
+    var on = flashEl.classList.toggle('on');
+    flashBtn.classList.toggle('on', on);
+  });
+  cameraBtn.addEventListener('click', function () {
+    cameraBtn.classList.add('on');
+    setTimeout(function () { cameraBtn.classList.remove('on'); }, 400);
+  });
+
+  /* 解锁后回到锁屏 */
+  relockBtn.addEventListener('click', function () { lock(); });
+
+  /* 对外接口：LockScreen.lock() / .unlock() / .setDark(bool) */
+  window.LockScreen = {
+    lock: lock,
+    unlock: unlock,
+    isLocked: function () { return !unlocked; },
+    setDark: function (on) { document.documentElement.classList.toggle('dark-mode', !!on); }
+  };
+})();
+</script>
+</body>
+</html>
