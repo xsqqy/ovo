@@ -557,6 +557,23 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
     }
 
     function sendCallEvent(icon, label, detail) {
+        /* 先落一条持久通话记录：不管接通没接通、是拒接还是自动挂断，都留痕 */
+        try {
+            var logRaw = localStorage.getItem('ovo_call_log_v1');
+            var log = logRaw ? JSON.parse(logRaw) : [];
+            if (!Array.isArray(log)) log = [];
+            var sid = (typeof window.SESSION_ID !== 'undefined' && window.SESSION_ID) ? String(window.SESSION_ID) : '';
+            log.unshift({
+                id: 'cl' + Date.now() + Math.random(),
+                sessionId: sid,
+                icon: icon || 'fa-video',
+                label: label || '通话',
+                detail: detail || null,
+                ts: Date.now()
+            });
+            localStorage.setItem('ovo_call_log_v1', JSON.stringify(log.slice(0, 400)));
+        } catch (e) { }
+
         if (typeof window._addCallEvent === 'function') {
             window._addCallEvent(icon, label, detail);
         } else if (typeof window.messages !== 'undefined') {
@@ -573,6 +590,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
                 favorited: false,
                 note: null,
             });
+            if (typeof window.__ovoSave === 'function') window.__ovoSave();
         } else {
             let tries = 0;
             const t = setInterval(() => {
@@ -586,7 +604,11 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
     }
 
     function sendCallMsg(dur) {
-        if (dur < 2000) return;
+        if (dur < 2000) {
+            /* 打过去没接通 / 秒挂，也要留一条记录 */
+            sendCallEvent('fa-phone-slash', '通话未接通', null);
+            return;
+        }
         sendCallEvent('fa-video', '视频通话已结束', fmt(dur));
     }
 

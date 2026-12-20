@@ -1051,3 +1051,336 @@ html[data-chat-night="1"] .c2-actionfloat {
     border-color: rgba(255, 255, 255, 0.1) !important;
 }
 html[data-chat-night="1"] .c2-actionfloat .meta-action-btn { color: #D9D3E3 !important; }
+
+/* ============================================================
+   八、v85：气泡方角加大字、聊天设置/高级/数据改版、问卷卡片
+   ============================================================ */
+
+/* 气泡：小方角 + 更大更粗的字，尺寸不变 */
+.message-sent,
+.message-received,
+.message-sent.rounded,
+.message-received.rounded {
+    border-radius: 9px !important;
+    font-size: 16.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.32 !important;
+    padding: 5px 10px !important;
+}
+.message-sent { border-bottom-right-radius: 4px !important; }
+.message-received { border-bottom-left-radius: 4px !important; }
+
+/* 气泡外时间更灰 */
+.message-wrapper .message-meta,
+.message-wrapper .message-meta .timestamp { color: #B7B1C1 !important; font-weight: 500 !important; }
+
+/* 底部：透明，无分割线 */
+.input-area-wrapper { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+/* ============ 聊天设置：四个入口竖排 ============ */
+#chat-modal .cs-header { padding-bottom: 4px !important; }
+#chat-modal .cs-tabs {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+}
+#chat-modal .cs-tab {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    padding: 9px 4px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #1C1C1E !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    text-align: left !important;
+    position: relative !important;
+    transform: none !important;
+    transition: none !important;
+}
+#chat-modal .cs-tab:active { transform: none !important; background: transparent !important; }
+#chat-modal .cs-tab > i {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 11px !important;
+    background: #F9FAFB !important;
+    color: #1C1C1E !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 16px !important;
+    flex: 0 0 auto !important;
+}
+#chat-modal .cs-tab.active { color: #1C1C1E !important; background: transparent !important; }
+#chat-modal .cs-tab.active > i { background: #ECEAF1 !important; }
+#chat-modal .cs-tab::after {
+    content: '' !important;
+    margin-left: auto !important;
+    width: 8px; height: 8px;
+    border-right: 1.8px solid #C4C9D0;
+    border-bottom: 1.8px solid #C4C9D0;
+    transform: rotate(-45deg);
+}
+#chat-modal .cs-tab.active::after { transform: rotate(45deg); }
+
+/* 面板内部：去卡片、去分割线、点按不缩 */
+#chat-modal .cs-panel .cs-card,
+#chat-modal .cs-panel .cs-card * {
+    border-color: transparent !important;
+}
+#chat-modal .cs-panel .cs-card {
+    background: transparent !important;
+    box-shadow: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+#chat-modal .cs-panel .setting-pill-row { border: 0 !important; }
+#chat-modal .cs-panel .setting-pill-row:active,
+#chat-modal .cs-panel .setting-pill-row:active > *,
+#chat-modal .cs-panel .cs-card > *:active { transform: none !important; }
+#chat-modal .cs-group-label { color: #9AA0A6 !important; font-size: 13px !important; font-weight: 600 !important; }
+
+/* ============ 高级功能：去分区标题，竖排列 ============ */
+#advanced-modal .settings-section-title { display: none !important; }
+#advanced-modal .settings-section { padding: 0 !important; background: transparent !important; }
+#advanced-modal .settings-item-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    background: transparent !important;
+}
+#advanced-modal .settings-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 9px 4px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    position: relative !important;
+}
+#advanced-modal .settings-item > i {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 11px !important;
+    background: #F9FAFB !important;
+    color: #1C1C1E !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 16px !important;
+    margin: 0 !important;
+    flex: 0 0 auto !important;
+}
+#advanced-modal .settings-item > span {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: #1C1C1E !important;
+}
+#advanced-modal .settings-item::after {
+    content: '' !important;
+    margin-left: auto !important;
+    width: 8px; height: 8px;
+    border-right: 1.8px solid #C4C9D0;
+    border-bottom: 1.8px solid #C4C9D0;
+    transform: rotate(-45deg);
+}
+
+/* ============ 数据管理：图标统一黑白灰 ============ */
+#data-modal .dm-tile-icon,
+#data-modal .dm-row-icon,
+#data-modal .dm-stat-block-icon,
+#data-modal .dm-danger-card-icon {
+    background: #F1F0F3 !important;
+    color: #1C1C1E !important;
+    box-shadow: none !important;
+    border: 0 !important;
+}
+#data-modal .dm-tile-icon i,
+#data-modal .dm-row-icon i,
+#data-modal .dm-stat-block-icon i,
+#data-modal .dm-danger-card-icon i { color: #1C1C1E !important; }
+
+/* ============ 问卷卡片 ============ */
+.sv-card {
+    min-width: 210px;
+    background: #FFFFFF;
+    border: 1px solid rgba(60, 45, 80, 0.08);
+    border-radius: 14px;
+    padding: 12px 13px;
+    box-shadow: 0 6px 18px rgba(40, 30, 55, 0.06);
+}
+.sv-q { font-size: 15px; font-weight: 700; color: #211E28; line-height: 1.4; margin-bottom: 9px; }
+.sv-opts { display: flex; flex-direction: column; gap: 6px; }
+.sv-opt {
+    font-size: 14px; font-weight: 500; color: #3A3444;
+    background: #F5F3F8; border-radius: 9px; padding: 7px 10px;
+    border: 1px solid transparent;
+}
+.sv-opt.pick { background: #E4DAEF; border-color: #D6C8E6; color: #3A2748; font-weight: 700; }
+.sv-opt.dim { opacity: .5; }
+.sv-foot {
+    margin-top: 9px; padding-top: 8px;
+    border-top: 1px solid rgba(60, 45, 80, 0.07);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: #8F889B;
+}
+.sv-foot-val { font-weight: 700; color: #4A3F5A; }
+
+/* 问卷编辑面板 */
+.sv-mask {
+    position: fixed; inset: 0; z-index: 99998;
+    background: rgba(20, 16, 26, 0.32);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    display: flex; align-items: flex-end; justify-content: center;
+}
+.sv-sheet {
+    width: 100%; max-width: 560px; max-height: 86vh; overflow: auto;
+    background: #FFFFFF; border-radius: 22px 22px 0 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+}
+.sv-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.sv-sheet-title { font-size: 17px; font-weight: 800; color: #1C1C1E; }
+.sv-sheet-close { border: 0; background: #F2F1F4; color: #5E5769; width: 30px; height: 30px; border-radius: 999px; font-size: 14px; }
+.sv-item { border: 1px solid rgba(60,45,80,.1); border-radius: 14px; padding: 10px 11px; margin-bottom: 10px; }
+.sv-item-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sv-item-no { font-size: 13px; font-weight: 700; color: #6E667A; }
+.sv-item-del { border: 0; background: transparent; color: #B4544F; font-size: 12.5px; }
+.sv-in {
+    width: 100%; box-sizing: border-box; border: 1px solid #E7E4EC; border-radius: 10px;
+    padding: 9px 11px; font-size: 14px; color: #26232C; background: #FBFAFC;
+    font-family: inherit; margin-bottom: 8px; resize: vertical;
+}
+.sv-in:focus { outline: none; border-color: #C9BCD9; background: #fff; }
+.sv-time { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #6E667A; }
+.sv-sec {
+    width: 68px; border: 1px solid #E7E4EC; border-radius: 9px; padding: 6px 8px;
+    font-size: 14px; text-align: center; background: #FBFAFC; color: #26232C;
+}
+.sv-add {
+    width: 100%; border: 1px dashed #D9D3E1; background: #FBFAFC; color: #5F576C;
+    border-radius: 12px; padding: 11px; font-size: 14px; font-weight: 600; margin-bottom: 10px;
+}
+.sv-send {
+    width: 100%; border: 0; background: #1C1C1E; color: #fff;
+    border-radius: 14px; padding: 13px; font-size: 15px; font-weight: 700;
+}
+html[data-theme="dark"] .sv-card { background: #1C1B20; border-color: rgba(255,255,255,.08); }
+html[data-theme="dark"] .sv-q { color: #F2F0F7; }
+html[data-theme="dark"] .sv-opt { background: #26252B; color: #DDD8E6; }
+html[data-theme="dark"] .sv-opt.pick { background: #3A3145; border-color: #4A3F58; color: #F4EFFA; }
+html[data-theme="dark"] .sv-sheet { background: #17161A; }
+html[data-theme="dark"] .sv-sheet-title { color: #F4F1FA; }
+html[data-theme="dark"] .sv-in, html[data-theme="dark"] .sv-sec { background: #201F25; border-color: #302E36; color: #F0EDF7; }
+
+/* 聊天设置 / 数据管理 的英文大标题 */
+#chat-modal .cs-header-icon { display: none !important; }
+#chat-modal .cs-header-title {
+    font-size: 32px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.5px !important;
+    color: #1C1C1E !important;
+    padding: 0 !important;
+}
+#chat-modal .cs-header-title .c2-en-title { font-size: inherit; font-weight: inherit; color: inherit; letter-spacing: inherit; }
+#data-modal .dm-topbar-title { font-size: 32px !important; font-weight: 800 !important; letter-spacing: -0.5px !important; color: #1C1C1E !important; }
+html[data-theme="dark"] #chat-modal .cs-header-title,
+html[data-theme="dark"] #data-modal .dm-topbar-title { color: #F2F0F7 !important; }
+
+/* ---- v85 修正：高级页行内左图标 + 右箭头 ---- */
+#advanced-modal .settings-item {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    width: 100% !important;
+}
+#advanced-modal .settings-item > span {
+    flex: 1 1 auto !important;
+    text-align: left !important;
+    margin: 0 !important;
+}
+#advanced-modal .settings-item::after {
+    position: static !important;
+    transform: rotate(-45deg) !important;
+    display: block !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    margin-right: 6px !important;
+    opacity: 1 !important;
+}
+#advanced-modal .settings-item-list { padding: 0 2px !important; }
+
+/* 昵称 tab 隐藏（用户只要四项） */
+#chat-modal .cs-tab[data-panel="cs-panel-nickname"],
+#chat-modal .cs-tab[data-panel="cs-panel-names"] { display: none !important; }
+
+/* 分页条与下方分组之间收紧，去掉大空洞 */
+#chat-modal .cs-tabs {
+    margin: 0 0 10px 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+}
+#chat-modal .cs-panel { padding-top: 0 !important; margin-top: 0 !important; }
+#chat-modal .cs-group-label { margin: 14px 0 4px !important; }
+#chat-modal .cs-tab::after { margin-right: 6px !important; }
+
+/* ---- v85 二次微调 ---- */
+/* 气泡：四角统一小方角 */
+.message-sent, .message-received,
+.message-sent.rounded, .message-received.rounded,
+html body .message-sent, html body .message-received {
+    border-radius: 8px !important;
+}
+/* 气泡外时间更灰一档 */
+.message-wrapper .message-meta,
+.message-wrapper .message-meta .timestamp,
+html body .message-wrapper .timestamp { color: #9C97A6 !important; }
+
+/* 输入框：中性浅灰，背景与边框同色 */
+.input-area {
+    background: #F1F0F3 !important;
+    border: 1px solid #F1F0F3 !important;
+    border-radius: 999px !important;
+}
+#send-btn {
+    background: #E4E2E8 !important;
+    color: #7A7385 !important;
+}
+
+/* 数据管理：所有图标底统一灰、图标统一黑（含彩色 tile / 危险卡） */
+#data-modal .dm-tile-icon,
+#data-modal .dm-tile-icon.blue,
+#data-modal .dm-tile-icon.teal,
+#data-modal .dm-tile-icon.amber,
+#data-modal .dm-tile-icon.violet,
+#data-modal .dm-row-icon,
+#data-modal .dm-row-icon.amber,
+#data-modal .dm-row-icon.slate,
+#data-modal .dm-row-icon.violet,
+#data-modal .dm-stat-block-icon,
+#data-modal .dm-danger-card-icon {
+    background: #F1F0F3 !important;
+    color: #1C1C1E !important;
+    box-shadow: none !important;
+}
+#data-modal .dm-tile-icon i,
+#data-modal .dm-row-icon i,
+#data-modal .dm-stat-block-icon i,
+#data-modal .dm-danger-card-icon i { color: #1C1C1E !important; }

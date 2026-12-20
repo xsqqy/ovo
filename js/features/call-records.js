@@ -121,6 +121,38 @@
       }
     }
 
+    // 持久通话日志（即使消息被清、页面刷新也不会丢）
+    try {
+      const logRaw = localStorage.getItem('ovo_call_log_v1');
+      const log = logRaw ? JSON.parse(logRaw) : [];
+      if (Array.isArray(log)) {
+        const seen = new Set(records.map(r => String(r.timestamp.getTime()) + '|' + r.text));
+        for (const item of log) {
+          if (!item || !item.ts) continue;
+          const stamp = new Date(item.ts);
+          const text = (item.label || '通话') + (item.detail ? ' · ' + item.detail : '');
+          const key = String(stamp.getTime()) + '|' + text;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const sid = String(item.sessionId || '');
+          let name = '梦角';
+          const hit = sessions.find(s => String(s.id) === sid);
+          if (hit) name = hit.name || name;
+          records.push({
+            id: item.id || ('log' + item.ts),
+            sessionId: sid || (sessions[0] && sessions[0].id) || '',
+            partnerName: name,
+            callIcon: item.icon || 'fa-phone',
+            callDetail: item.detail || '',
+            text: text,
+            timestamp: stamp
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('[call-records] 读取通话日志失败:', e);
+    }
+
     // 按时间倒序
     records.sort((a, b) => b.timestamp - a.timestamp);
     return records;

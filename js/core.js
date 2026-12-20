@@ -1739,7 +1739,13 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     const isImageOnly = !msg.text && !!msg.image;
     const isRedPacket = msg.type === 'red-packet';
     const isVoice = msg.type === 'voice';
+    const isSurvey = msg.type === 'survey';
     let content = msg.text ? `<div>${msg.text.replace(/\n/g, '<br>')}</div>` : '';
+    if (isSurvey) {
+        content = (typeof window.surveyCardHTML === 'function')
+            ? window.surveyCardHTML(msg)
+            : `<div class="sv-card"><div class="sv-q">${(msg.survey && msg.survey.question) || ''}</div></div>`;
+    }
     if (isVoice) {
         // 微信风格语音消息
         const voiceText = msg.voiceText || '';
@@ -2097,6 +2103,11 @@ const addMessage = (message) => {
                 note: null,
             });
         };
+
+        /* 给问卷等新模块用的钩子 */
+        window.__ovoAddMessage = addMessage;
+        window.__ovoRender = function (keep) { renderMessages(!!keep); };
+        window.__ovoSave = function () { try { throttledSaveData(); } catch (e) {} };
 
         function optimizeImage(file, maxWidth = 800, quality = 0.7) {
             return new Promise((resolve, reject) => {

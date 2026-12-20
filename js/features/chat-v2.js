@@ -359,6 +359,30 @@
             if (s) s.textContent = TITLES[id];
             var tw = m.querySelector('.modal-title');
             if (tw) tw.style.display = 'none';
+            if (!m.querySelector(':scope > .ovo-topbar') && window.OVOPageMode && window.OVOPageMode.decorate) {
+                try { window.OVOPageMode.decorate(m); } catch (e) {}
+            }
+            var ot = m.querySelector(':scope > .ovo-topbar .ovo-title');
+            if (ot && ot.textContent !== TITLES[id]) ot.textContent = TITLES[id];
+
+            /* 内容里自带的标题也一起英文化 */
+            var csTitle = m.querySelector('.cs-header-title');
+            if (csTitle && id === 'chat-modal') {
+                var icon = csTitle.querySelector('.cs-header-icon');
+                if (icon) icon.style.display = 'none';
+                var walker = csTitle.childNodes;
+                for (var i = 0; i < walker.length; i++) {
+                    if (walker[i].nodeType === 3 && walker[i].nodeValue.trim()) walker[i].nodeValue = '';
+                }
+                if (!csTitle.querySelector('.c2-en-title')) {
+                    var en = document.createElement('span');
+                    en.className = 'c2-en-title';
+                    en.textContent = 'Chat';
+                    csTitle.appendChild(en);
+                }
+            }
+            var dmTitle = m.querySelector('.dm-topbar-title');
+            if (dmTitle && id === 'data-modal' && dmTitle.textContent !== 'Data') dmTitle.textContent = 'Data';
             titled(m);
         });
     }
@@ -590,6 +614,10 @@
             send.dataset.c2svg = '1';
             send.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#59525F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6.4 11.2L12 5.6l5.6 5.6"/></svg>';
         }
+
+        /* 输入框里那行提示文字去掉 */
+        var inp = document.getElementById('message-input');
+        if (inp && inp.getAttribute('placeholder')) inp.setAttribute('placeholder', '');
     }
 
     /* ---------- 消息长按：气泡上方的浮动操作条（定位不裁切） ---------- */
@@ -679,6 +707,6 @@
     else boot();
     setTimeout(boot, 500);
     setTimeout(boot, 1600);
-    setInterval(function () { safe(syncNames); safe(syncDaily); }, 1200);
+    setInterval(function () { safe(syncNames); safe(syncDaily); safe(englishTitles); }, 1200);
     window.__c2Rebuild = boot;
 })();
