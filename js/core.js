@@ -2897,6 +2897,31 @@ function showModal(modalElement, focusElement = null) {
         window.showModal = showModal;
         window.hideModal = hideModal;
 
+        // 面板型模态框 → 独立页面：注入统一「返回」键（聊天消息小弹窗不加）
+        (function injectPageBackButtons() {
+            var pageIds = [
+                'settings-modal', 'appearance-modal', 'chat-modal', 'advanced-modal',
+                'data-modal', 'stats-modal', 'session-modal', 'custom-replies-modal',
+                'theme-editor-modal', 'diary-modal', 'mood-modal', 'accounting-modal',
+                'moyu-modal', 'call-records-modal', 'group-chat-modal',
+                'group-member-edit-modal', 'envelope-modal'
+            ];
+            pageIds.forEach(function (id) {
+                var modal = document.getElementById(id);
+                if (!modal) return;
+                var content = modal.querySelector('.modal-content');
+                if (!content || content.querySelector('[data-page-back]')) return;
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.setAttribute('data-page-back', '1');
+                btn.setAttribute('aria-label', '返回');
+                btn.innerHTML = '&larr;&nbsp;返回';
+                btn.style.cssText = 'align-self:flex-start;display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:var(--text-secondary);font-size:13px;letter-spacing:.5px;padding:2px 0;margin:0 0 10px;cursor:pointer;';
+                btn.addEventListener('click', function () { hideModal(modal); });
+                content.prepend(btn);
+            });
+        })();
+
         function viewImage(src) {
             const modal = document.createElement('div');
             modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.92);display:flex;align-items:center;justify-content:center;animation:fadeIn 0.2s ease;touch-action:pinch-zoom;';

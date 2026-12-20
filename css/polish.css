@@ -153,3 +153,38 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
 .message-wrapper.selected .message {
     box-shadow: 0 0 0 2px #9a9a9a, 0 4px 12px rgba(0, 0, 0, 0.12) !important;
 }
+
+/* ============================================================
+   模态框 → 独立页面（设置 / 编辑类大面板；聊天消息小弹窗保持原样）
+   ============================================================ */
+:is(#settings-modal, #appearance-modal, #chat-modal, #advanced-modal, #data-modal,
+    #stats-modal, #session-modal, #custom-replies-modal, #theme-editor-modal,
+    #diary-modal, #mood-modal, #accounting-modal, #moyu-modal, #call-records-modal,
+    #group-chat-modal, #group-member-edit-modal, #envelope-modal) {
+    background: var(--primary-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+}
+:is(#settings-modal, #appearance-modal, #chat-modal, #advanced-modal, #data-modal,
+    #stats-modal, #session-modal, #custom-replies-modal, #theme-editor-modal,
+    #diary-modal, #mood-modal, #accounting-modal, #moyu-modal, #call-records-modal,
+    #group-chat-modal, #group-member-edit-modal, #envelope-modal) .modal-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 20px calc(env(safe-area-inset-bottom, 0px) + 24px) !important;
+    transform: none !important;
+    opacity: 1 !important;
+    animation: pageSlideIn 0.26s ease !important;
+    box-sizing: border-box !important;
+}
+@keyframes pageSlideIn {
+    from { opacity: 0; transform: translateX(10%); }
+    to { opacity: 1; transform: translateX(0); }
+}
