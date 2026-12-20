@@ -2,11 +2,62 @@
 <html lang="zh-CN" data-theme="light" data-color-theme="black-white">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#000000">
+    <script>
+        /* 全屏：主屏幕模式用 100vh，浏览器用 100dvh；键盘弹起时锁可视高度 */
+        (function () {
+            var root = document.documentElement;
+            var standalone = !!(navigator.standalone ||
+                (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
+                    window.matchMedia('(display-mode: fullscreen)').matches)));
+            var base = standalone ? '100vh' : '100dvh';
+
+            function fit() {
+                var vv = window.visualViewport;
+                if (!vv) { root.style.setProperty('--app-h', base); return; }
+                var wh = window.innerHeight || vv.height;
+                if (vv.height > 0 && wh - vv.height > 120) {
+                    root.style.setProperty('--app-h', vv.height + 'px');
+                    root.setAttribute('data-kb', 'open');
+                } else {
+                    root.removeAttribute('data-kb');
+                    root.style.setProperty('--app-h', base);
+                }
+            }
+
+            function safeFallback() {
+                if (!standalone) return;
+                function probe(p) {
+                    var d = document.createElement('div');
+                    d.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:' + p + ';opacity:0;pointer-events:none;';
+                    document.body.appendChild(d);
+                    var h = d.getBoundingClientRect().height;
+                    d.parentNode.removeChild(d);
+                    return h;
+                }
+                var sw = (window.screen && window.screen.width) || 0;
+                var sh = (window.screen && window.screen.height) || 0;
+                var ratio = (sw && sh) ? (Math.max(sw, sh) / Math.min(sw, sh)) : 0;
+                if (ratio < 2.05) return;
+                if (probe('env(safe-area-inset-top, 0px)') < 20) root.style.setProperty('--safe-top-min', '48px');
+                if (probe('env(safe-area-inset-bottom, 0px)') < 12) root.style.setProperty('--safe-bottom-min', '34px');
+            }
+
+            fit();
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', fit);
+                window.visualViewport.addEventListener('scroll', fit);
+            }
+            window.addEventListener('orientationchange', function () { setTimeout(fit, 220); });
+            document.addEventListener('visibilitychange', function () { if (!document.hidden) { fit(); safeFallback(); } });
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', safeFallback);
+            else safeFallback();
+        })();
+    </script>
 
     <title>传讯</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,6 +87,8 @@
     <link rel="stylesheet" href="css/map.css">
     <link rel="stylesheet" href="css/spark.css">
     <link rel="stylesheet" href="css/call-records.css">
+    <link rel="stylesheet" href="css/fullscreen.css">
+    <link rel="stylesheet" href="css/css-editor.css">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -2960,6 +3013,123 @@
             </div>
         </div>
 
+        <!-- 气泡 CSS 预设 -->
+        <div class="settings-section cz-section" style="margin-top:14px;">
+            <div class="settings-section-title">
+                <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>气泡预设
+            </div>
+            <div class="cz-hint">把上面写好的气泡 CSS 存成预设，换风格时一键套用，不用再来回粘贴。</div>
+            <div class="cz-save-row">
+                <input id="bubble-preset-name" class="cz-input" type="text" placeholder="预设名称，例如：圆角描边" maxlength="24" autocomplete="off">
+                <button id="bubble-preset-save" class="cz-btn cz-btn-primary" type="button">
+                    <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>保存预设
+                </button>
+            </div>
+            <div class="cz-drawer" id="bubble-preset-drawer">
+                <button class="cz-drawer-head" type="button" aria-expanded="false">
+                    <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+                    <span class="cz-drawer-title">已保存的气泡预设</span>
+                    <span class="cz-drawer-count" id="bubble-preset-count">0</span>
+                    <svg class="cz-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div class="cz-drawer-body" id="bubble-preset-list"></div>
+            </div>
+        </div>
+
+        <!-- 聊天界面 CSS -->
+        <div class="settings-section cz-section" style="margin-top:18px;">
+            <div class="settings-section-title">
+                <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>聊天界面 CSS
+            </div>
+            <div class="cz-hint">只作用于聊天界面，可直接覆盖下面的类名与变量，输入后自动实时应用。样式越靠后越优先，遇到深色主题或高特异度规则时，可加 html[data-theme] 前缀或 !important。</div>
+
+            <details class="cz-doc">
+                <summary>
+                    <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg>
+                    类名与变量参考
+                    <svg class="cz-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </summary>
+                <div class="cz-doc-body">
+                    <div class="cz-doc-label">结构</div>
+                    <pre class="cz-doc-pre">.header             顶栏容器        .header-inner      顶栏内层
+.user-info          头像与昵称组    .username          昵称
+.avatar-container   头像外框        .avatar            头像
+.status             在线状态        .header-actions    右侧按钮组
+.action-btn         单个按钮
+
+.main-chat-area     聊天主区域      .chat-container    消息列表
+.message-wrapper    一条消息        .message-wrapper.sent / .received
+.message-avatar     消息头像        .message-content-wrapper
+.message            气泡本体        .message.message-sent / .message-received
+.message-meta       时间与已读      .message-meta-actions
+.message-image-only 纯图片气泡
+
+.typing-indicator   正在输入        .typing-dots / .typing-dot
+.input-area-wrapper 输入区外层      .input-area
+.message-input      输入框          .send-btn
+.input-btn          输入行小按钮</pre>
+                    <div class="cz-doc-label">变量</div>
+                    <pre class="cz-doc-pre">配色  --accent-color  --accent-color-rgb  --accent-color-dark
+      --primary-bg  --secondary-bg  --header-bg  --input-area-bg
+      --text-primary  --text-secondary  --border-color
+
+气泡  --message-sent-bg  --message-sent-text
+      --message-received-bg  --message-received-text
+      --message-line-height  --message-font-family  --message-font-weight
+      --in-chat-avatar-size  --avatar-align
+
+尺寸  --radius  --radius-sm  --radius-xs  --shadow
+      --font-family  --font-size  --transition</pre>
+                    <div class="cz-doc-label">示例</div>
+                    <pre class="cz-doc-pre">.message-sent {
+    border-radius: 18px 18px 4px 18px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+.message-received {
+    border: 1px solid var(--border-color);
+}
+.chat-container {
+    gap: 6px;
+    padding: 28px 18px;
+}
+:root {
+    --message-line-height: 1.65;
+}</pre>
+                </div>
+            </details>
+
+            <textarea id="custom-chat-ui-css" class="modal-textarea cz-textarea" placeholder="/* 只写聊天界面相关选择器，清空即恢复默认 */
+.message-sent {
+  border-radius: 18px 18px 4px 18px;
+}"></textarea>
+            <div id="chat-ui-status" class="cz-status"></div>
+
+            <div class="cz-name-bar" id="chat-ui-name-bar">
+                <input id="chat-ui-preset-name" class="cz-input" type="text" placeholder="预设名称" maxlength="24" autocomplete="off">
+                <button id="chat-ui-name-confirm" class="cz-btn cz-btn-primary" type="button">确定</button>
+                <button id="chat-ui-name-cancel" class="cz-btn" type="button">取消</button>
+            </div>
+
+            <div class="cz-foot-row">
+                <button id="chat-ui-preset-save" class="cz-btn" type="button">
+                    <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>保存预设
+                </button>
+                <button id="chat-ui-export" class="cz-btn" type="button">
+                    <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M5 19h14"/></svg>导出 CSS 文件
+                </button>
+            </div>
+
+            <div class="cz-drawer" id="chat-ui-preset-drawer">
+                <button class="cz-drawer-head" type="button" aria-expanded="false">
+                    <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+                    <span class="cz-drawer-title">已保存的聊天界面预设</span>
+                    <span class="cz-drawer-count" id="chat-ui-preset-count">0</span>
+                    <svg class="cz-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div class="cz-drawer-body" id="chat-ui-preset-list"></div>
+            </div>
+        </div>
+
         <div class="settings-section" style="margin-top:18px;">
             <div class="settings-section-title"><i class="fas fa-paint-brush"></i>全局主题 CSS</div>
             <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;line-height:1.5;">作用于整个页面的 CSS，可覆盖任意元素样式、CSS 变量、布局等。支持完整的 CSS 语法。</div>
@@ -4612,6 +4782,7 @@
     <script src="js/gift-cabinet.js"></script>
     <script src="js/moments.js"></script>
     <script src="js/spark.js"></script>
+    <script src="js/features/css-presets.js"></script>
 
     <!-- 火花弹窗（放在 body 直接子级，避免被父容器 overflow:hidden 裁剪） -->
     <div class="spark-modal-overlay" id="spark-modal-overlay" onclick="SparkApp.closeSparkModal()">

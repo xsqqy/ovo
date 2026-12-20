@@ -1,0 +1,370 @@
+/* ============================================================
+   外观 / CSS 编辑器扩展：预设保存与收纳
+   只使用站点已有变量，深浅色自动跟随
+   ============================================================ */
+
+.cz-section {
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 14px;
+    background: var(--secondary-bg);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+}
+
+.cz-ico {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.85;
+}
+
+.settings-section-title .cz-ico {
+    margin-right: 6px;
+    opacity: 0.7;
+}
+
+.cz-section .settings-section-title {
+    margin-bottom: 2px;
+}
+
+.cz-hint {
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin: 6px 0 10px;
+    letter-spacing: 0.01em;
+}
+
+/* ---- 保存行 ---- */
+.cz-save-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.cz-input {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--primary-bg);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12.5px;
+    outline: none;
+    transition: var(--transition);
+}
+
+.cz-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.6;
+}
+
+.cz-input:focus {
+    border-color: rgba(var(--accent-color-rgb), 0.55);
+    box-shadow: 0 0 0 3px rgba(var(--accent-color-rgb), 0.1);
+}
+
+/* ---- 按钮 ---- */
+.cz-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: var(--transition);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cz-btn:hover {
+    border-color: rgba(var(--accent-color-rgb), 0.45);
+    color: var(--accent-color);
+}
+
+.cz-btn:active {
+    transform: scale(0.98);
+}
+
+.cz-btn-primary {
+    border-color: transparent;
+    background: var(--accent-color);
+    color: var(--message-sent-text, #fff);
+}
+
+.cz-btn-primary:hover {
+    color: var(--message-sent-text, #fff);
+    opacity: 0.9;
+}
+
+.cz-btn .cz-ico {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.85;
+}
+
+/* ---- 收纳区域 ---- */
+.cz-drawer {
+    margin-top: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--primary-bg);
+}
+
+.cz-drawer-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cz-drawer-title {
+    font-weight: 500;
+}
+
+.cz-drawer-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(var(--accent-color-rgb), 0.12);
+    color: var(--accent-color);
+    font-size: 10px;
+    line-height: 18px;
+    text-align: center;
+    letter-spacing: 0;
+}
+
+.cz-arrow {
+    margin-left: auto;
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.45;
+    transition: transform 0.25s ease;
+}
+
+.cz-drawer.is-open .cz-arrow {
+    transform: rotate(180deg);
+}
+
+.cz-drawer-body {
+    display: none;
+    border-top: 1px solid var(--border-color);
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.cz-drawer.is-open .cz-drawer-body {
+    display: block;
+}
+
+.cz-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.cz-item:last-child {
+    border-bottom: none;
+}
+
+.cz-item-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.cz-item-name {
+    font-size: 12.5px;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cz-item-meta {
+    margin-top: 2px;
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+    opacity: 0.85;
+}
+
+.cz-item-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.cz-mini {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    transition: var(--transition);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cz-mini:hover {
+    color: var(--accent-color);
+    border-color: rgba(var(--accent-color-rgb), 0.45);
+}
+
+.cz-mini-danger:hover {
+    color: #c0554f;
+    border-color: rgba(192, 85, 79, 0.45);
+}
+
+.cz-empty {
+    padding: 16px 12px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    opacity: 0.85;
+}
+
+/* ---- 类名 / 变量参考 ---- */
+.cz-doc {
+    margin: 10px 0 12px;
+    border: 1px dashed var(--border-color);
+    border-radius: 12px;
+    background: transparent;
+}
+
+.cz-doc > summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cz-doc > summary::-webkit-details-marker {
+    display: none;
+}
+
+.cz-doc > summary .cz-arrow {
+    margin-left: auto;
+}
+
+.cz-doc[open] > summary .cz-arrow {
+    transform: rotate(180deg);
+}
+
+.cz-doc-body {
+    padding: 0 12px 12px;
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.cz-doc-label {
+    margin-top: 10px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    opacity: 0.75;
+}
+
+.cz-doc-pre {
+    margin-top: 6px;
+    padding: 10px 11px;
+    border-radius: 10px;
+    background: rgba(var(--accent-color-rgb), 0.05);
+    color: var(--text-secondary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.cz-textarea {
+    height: 170px !important;
+    border-radius: 12px !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+    font-size: 12px !important;
+    line-height: 1.65 !important;
+    white-space: pre !important;
+    tab-size: 2;
+}
+
+/* ---- 底部操作行 ---- */
+.cz-foot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.cz-name-bar {
+    display: none;
+    gap: 8px;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.cz-name-bar.is-open {
+    display: flex;
+}
+
+.cz-status {
+    margin-top: 8px;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.cz-status.is-on {
+    opacity: 0.9;
+}

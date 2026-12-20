@@ -421,6 +421,7 @@ const loadData = async () => {
         try {
             if (settings.customFontUrl) applyCustomFont(settings.customFontUrl);
             if (settings.customBubbleCss) applyCustomBubbleCss(settings.customBubbleCss);
+            if (settings.customChatUiCss && window.applyCustomChatUiCss) { try { window.applyCustomChatUiCss(settings.customChatUiCss); } catch (e) {} }
             if (settings.customGlobalCss) applyGlobalThemeCss(settings.customGlobalCss);
         } catch(e) { console.warn("样式应用失败", e); }
         
@@ -571,6 +572,7 @@ const loadData = async () => {
             if (typeof updateUI === 'function') updateUI();
             if (settings.customBubbleCss) {
                 try { applyCustomBubbleCss(settings.customBubbleCss); } catch(e) {}
+                if (settings.customChatUiCss && window.applyCustomChatUiCss) { try { window.applyCustomChatUiCss(settings.customChatUiCss); } catch(e) {} }
             }
             // 同步数据到 Home 页
             if (typeof window.syncHomePageData === 'function') {
@@ -3190,6 +3192,7 @@ function showModal(modalElement, focusElement = null) {
                                 try {
                                     if (settings.customFontUrl) applyCustomFont(settings.customFontUrl);
                                     if (settings.customBubbleCss) applyCustomBubbleCss(settings.customBubbleCss);
+                                    if (settings.customChatUiCss && window.applyCustomChatUiCss) { try { window.applyCustomChatUiCss(settings.customChatUiCss); } catch (e) {} }
                                     if (settings.customGlobalCss) applyGlobalThemeCss(settings.customGlobalCss);
                                 } catch(e2) { console.warn('导入后样式应用失败', e2); }
                             }

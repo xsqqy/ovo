@@ -1,0 +1,49 @@
+/* ============================================================
+   全屏与安全区
+   - 真机铺满：主屏幕(standalone)用 100vh，浏览器用 100dvh
+   - 刘海 / 底部横条：优先用 env(safe-area-inset-*)，
+     取不到时由 --safe-top-min / --safe-bottom-min 兜底
+   ============================================================ */
+
+:root {
+    --app-h: 100dvh;
+    --safe-top-min: 0px;
+    --safe-bottom-min: 0px;
+}
+
+@supports not (height: 100dvh) {
+    :root { --app-h: 100vh; }
+}
+
+html,
+body {
+    height: var(--app-h);
+}
+
+body {
+    height: var(--app-h) !important;
+}
+
+/* 顶部：聊天页顶栏 */
+.header {
+    padding-top: max(env(safe-area-inset-top, 0px), var(--safe-top-min)) !important;
+}
+
+/* 底部：输入区与消息区 */
+.input-area-wrapper {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-min)) !important;
+    padding-left: env(safe-area-inset-left, 0px) !important;
+    padding-right: env(safe-area-inset-right, 0px) !important;
+}
+
+.main-chat-area {
+    padding-bottom: calc(70px + max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-min))) !important;
+}
+
+/* 开场声明页 */
+#splash-declaration {
+    height: var(--app-h);
+    padding-top: max(env(safe-area-inset-top, 0px), var(--safe-top-min));
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-min));
+    box-sizing: border-box;
+}
