@@ -7,9 +7,18 @@
      3. HTML / JS / CSS 一律 network-first + no-store，永远先拿服务器最新
      4. 每次部署改 SW_VERSION 即可触发更新（版本号写进缓存名）
    ============================================================ */
-var SW_VERSION = '2026-12-20.7';
+var SW_VERSION = '2026-12-20.8';
 var CACHE = 'chuanxun-shell-' + SW_VERSION;
-var PRECACHE = ['./', './index.html', './manifest.webmanifest', './lockscreen.html'];
+var PRECACHE = [
+  './', './index.html', './manifest.webmanifest', './lockscreen.html',
+  './vendor/fontawesome/css/all.min.css',
+  './vendor/fontawesome/webfonts/fa-solid-900.woff2',
+  './vendor/fontawesome/webfonts/fa-regular-400.woff2',
+  './vendor/fontawesome/webfonts/fa-brands-400.woff2',
+  './vendor/fontawesome/webfonts/fa-v4compatibility.woff2',
+  './vendor/lib/localforage.min.js',
+  './vendor/lib/jszip.min.js'
+];
 
 /* ---------- install：立刻接管，并预缓存外壳 ---------- */
 self.addEventListener('install', function (e) {
@@ -55,6 +64,25 @@ self.addEventListener('fetch', function (e) {
   if (url.pathname.slice(-6) === '/sw.js') return;       // sw.js 本身不进缓存
 
   var isNav = req.mode === 'navigate';
+  var versioned = url.searchParams.has('v') || url.pathname.indexOf('/vendor/') !== -1;
+
+  /* 带 ?v= 版本号的 JS/CSS 与 vendor 目录：内容不变，缓存优先（秒开）；没命中再走网络 */
+  if (versioned && !isNav) {
+    e.respondWith(
+      caches.match(req).then(function (hit) {
+        if (hit) return hit;
+        return fetch(req).then(function (res) {
+          if (res && res.ok) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put(req, copy).catch(function () {}); }).catch(function () {});
+          }
+          return res;
+        }).catch(function () { return Response.error(); });
+      })
+    );
+    return;
+  }
+
   var mustFresh = isNav || req.destination === 'script' ||
                   req.destination === 'style' || req.destination === 'worker' ||
                   req.destination === 'document';

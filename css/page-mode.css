@@ -3,9 +3,13 @@
    最后加载，优先级最高，专门收掉历史遗留的打架规则
    ============================================================ */
 
-/* ---------- 1. 全屏壳：照 O_Q 的 fixed 舞台，连底边都不留 ---------- */
+/* ---------- 1. 全屏壳：壳子高度锁成 --app-h（整屏），底部不再依赖 fixed bottom:0 ---------- */
+/* iOS Safari 里 fixed + bottom:0 贴的是「工具栏以上」的小视口（844），
+   物理屏 896 下方会空出 ~52px 底色带。这里所有全屏层一律 top:0 + height:var(--app-h)。 */
 html {
-    height: 100% !important;
+    height: var(--app-h, 100vh) !important;
+    min-height: var(--app-h, 100vh) !important;
+    max-height: var(--app-h, 100vh) !important;
     background: var(--primary-bg, #fafbfc) !important;
 }
 
@@ -14,11 +18,11 @@ body {
     top: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: 0 !important;
+    bottom: auto !important;
     width: auto !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
+    height: var(--app-h, 100vh) !important;
+    min-height: var(--app-h, 100vh) !important;
+    max-height: var(--app-h, 100vh) !important;
     background-color: var(--primary-bg, #fafbfc) !important;
     overscroll-behavior: none;
 }
@@ -28,19 +32,29 @@ body.home-active {
     overflow: hidden !important;
 }
 
-/* 所有浮层都用四边钉死，不再依赖 100vh / 100% */
+/* 所有浮层都用「顶对齐 + 整屏高」钉死，不再用 bottom:0 */
 .modal,
 #splash-declaration,
 .home-page-bg,
-.tour-overlay {
+.tour-overlay,
+.shop-container,
+#pet-container,
+.pet-container,
+#map-app-overlay,
+.mood-selector-overlay {
     top: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: 0 !important;
+    bottom: auto !important;
     width: auto !important;
-    height: auto !important;
+    height: var(--app-h, 100vh) !important;
     min-height: 0 !important;
     max-height: none !important;
+}
+
+#splash-declaration {
+    height: var(--app-h, 100vh) !important;
+    min-height: var(--app-h, 100vh) !important;
 }
 
 /* ---------- 2. 独立页面式面板 ---------- */
@@ -352,4 +366,204 @@ body.home-active .home-container {
 
 .modal.ovo-page > .modal-content {
     padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--chrome-gap, 0px)) + 20px) !important;
+}
+
+/* ---------- 9. 回复库：顶栏加号去掉灰底阴影，只留一个纯图标 ---------- */
+.ovo-topbar .ovo-act,
+.ovo-topbar #add-custom-reply {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #111111 !important;
+    border-radius: 50% !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    filter: none !important;
+    transform: none !important;
+    gap: 0 !important;
+}
+.ovo-topbar .ovo-act:hover,
+.ovo-topbar #add-custom-reply:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+}
+.ovo-topbar .ovo-act:active,
+.ovo-topbar #add-custom-reply:active {
+    background: #f2f2f2 !important;
+}
+
+/* ---------- 10. 心晴手帐：日期详情浮层必须盖在弹窗上面 ---------- */
+.mood-selector-overlay {
+    z-index: 100000001 !important;
+}
+
+/* ---------- 11. 会话管理：按钮紧跟存档列表，不浮到屏幕中间 ---------- */
+#session-modal .session-list {
+    flex: 0 1 auto !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+    margin: 0 0 16px !important;
+    padding: 0 !important;
+}
+#session-modal .modal-buttons {
+    margin-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* ---------- 12. 信封投递：整页排版，「提笔写信」沉到底部，信纸向下加长 ---------- */
+#envelope-modal.modal.ovo-page > .modal-content {
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+#envelope-modal.modal.ovo-page .env-wrapper {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    height: 100% !important;
+    background: transparent !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+#envelope-modal.modal.ovo-page .env-body {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    padding-bottom: 12px !important;
+}
+#envelope-modal.modal.ovo-page .env-send-area {
+    flex: 0 0 auto !important;
+    padding: 14px 18px calc(max(env(safe-area-inset-bottom, 0px), var(--chrome-gap, 0px)) + 18px) !important;
+    background: transparent !important;
+}
+#envelope-modal.modal.ovo-page .env-close-btn {
+    margin-top: 8px !important;
+}
+#envelope-modal.modal.ovo-page #envelope-input {
+    min-height: 46vh !important;
+}
+#envelope-modal.modal.ovo-page .env-compose-paper {
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+/* ---------- 13. 占卜：独立整页 + 顶部 tab 贴顶 ---------- */
+.modal.ovo-page .fl-modal-content {
+    padding: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+.modal.ovo-page .fl-tab-bar {
+    border-radius: 0 !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 6 !important;
+}
+.modal.ovo-page .fl-panel {
+    padding: 16px 20px 34px !important;
+}
+
+/* ---------- 14. 商城 / 萌宠屋 / 地图：顶栏统一（左返回箭头无文字、标题水平居中） ---------- */
+/* 商城 */
+.shop-container .shop-header {
+    position: relative !important;
+}
+.shop-container .shop-title {
+    position: absolute !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    white-space: nowrap !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+}
+.shop-container .shop-back {
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    margin-left: -6px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #111111 !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+    border-radius: 50% !important;
+}
+.shop-container .shop-back:active {
+    background: #f2f2f2 !important;
+}
+
+/* 萌宠屋 */
+.pet-container .pet-page-nav {
+    position: sticky !important;
+}
+.pet-container .pet-page-title {
+    position: absolute !important;
+    left: 50% !important;
+    top: calc(var(--sat, 0px) + 10px) !important;
+    height: 44px !important;
+    transform: translateX(-50%) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    max-width: 62% !important;
+    pointer-events: none !important;
+}
+.pet-container .pet-back-btn {
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    margin-left: -6px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #111111 !important;
+    border-radius: 0 !important;
+}
+.pet-container .pet-back-btn span {
+    display: none !important;
+}
+.pet-container .pet-back-btn i {
+    font-size: 18px !important;
+}
+.pet-container .pet-back-btn:hover,
+.pet-container .pet-back-btn:active {
+    background: transparent !important;
+    color: #111111 !important;
+}
+
+/* Zmiilk 地图 */
+#map-app-overlay > div:first-child {
+    position: relative !important;
+}
+#map-app-overlay > div:first-child > span {
+    position: absolute !important;
+    left: 50% !important;
+    bottom: 12px !important;
+    height: 36px !important;
+    transform: translateX(-50%) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: none !important;
+    max-width: 56% !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    pointer-events: none !important;
+}
+#map-app-overlay #map-search-btn {
+    margin-left: auto !important;
 }

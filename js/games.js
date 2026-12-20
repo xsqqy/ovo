@@ -151,7 +151,8 @@ function renderStatsContent() {
                 listContainer.innerHTML = '<div class="stats-empty" style="padding: 20px 0;"><p>还没有会话</p></div>';
                 return;
             }
-            listContainer.innerHTML = sessionList.map(session => `
+            const ordered = sessionList.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            listContainer.innerHTML = ordered.map(session => `
             <div class="session-item ${session.id === SESSION_ID ? 'active': ''}" data-id="${session.id}">
             <div class="session-info">
             <div class="session-name">${session.name}</div>

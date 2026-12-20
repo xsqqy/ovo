@@ -12,7 +12,7 @@
         'data-modal', 'stats-modal', 'session-modal', 'custom-replies-modal',
         'theme-editor-modal', 'diary-modal', 'mood-modal', 'accounting-modal',
         'moyu-modal', 'call-records-modal', 'group-chat-modal',
-        'group-member-edit-modal', 'envelope-modal'
+        'group-member-edit-modal', 'envelope-modal', 'fortune-lenormand-modal'
     ];
 
     var TITLE_FALLBACK = {
@@ -32,7 +32,8 @@
         'call-records-modal': '通讯记录',
         'group-chat-modal': '群聊',
         'group-member-edit-modal': '群成员',
-        'envelope-modal': '信封投递'
+        'envelope-modal': '信封投递',
+        'fortune-lenormand-modal': '运势占卜'
     };
 
     function cleanTitle(text) {
@@ -46,35 +47,71 @@
         return TITLE_FALLBACK[modal.id] || '';
     }
 
-    /* ---------- 页面栈：返回永远退回上一页，而不是一路跳回聊天 ---------- */
-    var stackTop = null;
-    var lastHidden = null, lastHiddenAt = 0;
+    /* ---------- 页面栈：显式数组，返回永远退回上一页，绝不互指打转 ---------- */
+    var stack = [];
 
     function isShown(m) {
-        return !!(m && getComputedStyle(m).display !== 'none');
+        return !!(m && m.isConnected && getComputedStyle(m).display !== 'none');
     }
 
     function noteShown(modal) {
-        if (stackTop === modal) return;
-        if (stackTop && stackTop !== modal && isShown(stackTop)) {
-            modal.__ovoParent = stackTop;
-        } else if (!modal.__ovoParent && lastHidden && lastHidden !== modal && (Date.now() - lastHiddenAt) < 800) {
-            /* 「先关上一页再开这一页」的跳转，也能记住来路 */
-            modal.__ovoParent = lastHidden;
+        if (!modal) return;
+        var now = Date.now();
+        var idx = stack.indexOf(modal);
+        if (idx >= 0) {
+            /* 重新显示一个已经在栈里的页面（通常是「上一页被还原」）：留在原位置 */
+            modal.__ovoShownAt = now;
+            modal.__ovoKept = false;
+            if (idx !== stack.length - 1) {
+                stack.splice(idx, 1);
+                stack.push(modal);
+            }
+            return;
         }
-        stackTop = modal;
+        /* 新开一页：记住它是在谁之后打开的，方便判断「先关旧页再开新页」的跳转 */
+        var prev = stack.length ? stack[stack.length - 1] : null;
+        if (prev && prev !== modal && prev.__ovoClosingAt) {
+            prev.__ovoChildShownAt = now;
+        }
+        modal.__ovoShownAt = now;
+        modal.__ovoKept = false;
+        stack.push(modal);
     }
 
     function noteHidden(modal) {
-        if (stackTop === modal) {
-            var p = modal.__ovoParent;
-            stackTop = (p && isShown(p)) ? p : null;
-        } else if (stackTop && stackTop !== modal && !stackTop.__ovoParent && isShown(stackTop)) {
-            /* 「先开新页、再关旧页」的跳转：把旧页记成新页的来路 */
-            stackTop.__ovoParent = modal;
+        if (!modal) return;
+        var idx = stack.indexOf(modal);
+        if (idx === -1) return;
+        if (idx < stack.length - 1) {
+            /* 上面还压着别的页面：只有「先关它、再开上面那页」的跳转才把它留作上一页 */
+            var above = stack[idx + 1];
+            var isNav = modal.__ovoClosingAt && above && above.__ovoShownAt &&
+                modal.__ovoClosingAt <= above.__ovoShownAt + 80;
+            if (isNav) {
+                modal.__ovoKept = true;
+                return;
+            }
+            stack.splice(idx, 1);
+            return;
         }
-        lastHidden = modal;
-        lastHiddenAt = Date.now();
+        stack.pop();
+        restoreTop();
+    }
+
+    /* 从栈顶往下找：遇到被「跳转」顶掉而隐藏的上一页就还原它，其他隐藏的旧页直接丢弃 */
+    function restoreTop() {
+        while (stack.length) {
+            var top = stack[stack.length - 1];
+            if (isShown(top)) return;
+            var closingAt = top.__ovoClosingAt || 0;
+            var childAt = top.__ovoChildShownAt || 0;
+            if (top.__ovoKept && closingAt && childAt && closingAt <= childAt + 80) {
+                top.__ovoKept = false;
+                reopen(top);
+                return;
+            }
+            stack.pop();
+        }
     }
 
     function reopen(modal) {
@@ -86,8 +123,21 @@
         document.body.classList.add('modal-open');
     }
 
+    /* 拦截 hideModal：记下「谁在什么时候主动关」，供上面的跳转判断使用 */
+    if (typeof window.hideModal === 'function' && !window.hideModal.__ovoWrapped) {
+        var origHideModal = window.hideModal;
+        var wrappedHide = function (modalElement) {
+            if (modalElement && modalElement.id && PAGE_IDS.indexOf(modalElement.id) !== -1) {
+                modalElement.__ovoClosingAt = Date.now();
+            }
+            return origHideModal.apply(this, arguments);
+        };
+        wrappedHide.__ovoWrapped = true;
+        window.hideModal = wrappedHide;
+    }
+
     function closePage(modal) {
-        var parent = modal && modal.__ovoParent;
+        var idx = stack.indexOf(modal);
         try {
             if (typeof window.hideModal === 'function') window.hideModal(modal);
             else {
@@ -97,12 +147,12 @@
         } catch (e) {
             modal.style.display = 'none';
         }
-        noteHidden(modal);
-        /* 上一页如果被这次跳转顶掉了，重新还原出来 */
-        if (parent && parent !== modal && !isShown(parent)) {
-            reopen(parent);
-            noteShown(parent);
+        if (idx !== -1) {
+            modal.__ovoKept = false;
+            stack.splice(idx, 1);
         }
+        /* 上一页如果被跳转顶掉了，立刻还原出来，不等 300ms 退场动画 */
+        restoreTop();
     }
 
     /* 删掉自带的「返回 / 关闭」按钮，保留保存、确定这类真正有功能的主按钮 */
@@ -393,5 +443,5 @@
     setTimeout(boot, 1800);
     setTimeout(boot, 3000);
 
-    window.OVOPageMode = { decorate: decorate, decorateAll: decorateAll, stripLegacyButtons: stripLegacyButtons, ids: PAGE_IDS, syncSafeTop: syncSafeTop, closePage: closePage, stack: function () { return { top: stackTop && stackTop.id, parent: stackTop && stackTop.__ovoParent && stackTop.__ovoParent.id }; } };
+    window.OVOPageMode = { decorate: decorate, decorateAll: decorateAll, stripLegacyButtons: stripLegacyButtons, ids: PAGE_IDS, syncSafeTop: syncSafeTop, closePage: closePage, stack: function () { return stack.map(function (m) { return m.id; }); } };
 })();

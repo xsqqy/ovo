@@ -103,13 +103,10 @@
     </script>
 
     <title>传讯</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261220g">
-    <link rel="icon" type="image/png" sizes="192x192" href="https://file.youtochat.com/images/20260216/1771224856844_qdqqd.jpeg">
-    <link rel="apple-touch-icon" href="https://file.youtochat.com/images/20260216/1771224856844_qdqqd.jpeg">
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/shop.css?v=20261220h">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M18 24h28v18a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V24zm0 0l14 10 14-10' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="assets/avatar-me.jpg">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="apple-mobile-web-app-title" content="ʚ𝑳𝑶𝑽𝑬ɞ">
     <script>
@@ -120,25 +117,26 @@
         };
     </script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="vendor/lib/localforage.min.js"></script>
+    <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261220g">
-    <link rel="stylesheet" href="css/diary.css?v=20261220g">
-    <link rel="stylesheet" href="css/home.css?v=20261220g">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261220g">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261220g">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261220g">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261220g">
-    <link rel="stylesheet" href="css/moments.css?v=20261220g">
-    <link rel="stylesheet" href="css/map.css?v=20261220g">
-    <link rel="stylesheet" href="css/spark.css?v=20261220g">
-    <link rel="stylesheet" href="css/call-records.css?v=20261220g">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261220g">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261220g">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261220g">
-    <link rel="stylesheet" href="css/polish.css?v=20261220g">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261220g">
+    <link rel="stylesheet" href="css/styles.css?v=20261220h">
+    <link rel="stylesheet" href="css/diary.css?v=20261220h">
+    <link rel="stylesheet" href="css/home.css?v=20261220h">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261220h">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261220h">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261220h">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261220h">
+    <link rel="stylesheet" href="css/moments.css?v=20261220h">
+    <link rel="stylesheet" href="css/map.css?v=20261220h">
+    <link rel="stylesheet" href="css/spark.css?v=20261220h">
+    <link rel="stylesheet" href="css/call-records.css?v=20261220h">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261220h">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261220h">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261220h">
+    <link rel="stylesheet" href="css/polish.css?v=20261220h">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261220h">
+    <link rel="stylesheet" href="css/perf.css?v=20261220h">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -758,7 +756,7 @@
     <!-- ========== 商城模块 ========== -->
     <div class="shop-container" id="shop-container" style="display:none;">
         <div class="shop-header">
-            <button class="shop-back" onclick="window.ShopApp.hideShop()">← 返回</button>
+            <button class="shop-back" onclick="window.ShopApp.hideShop()" aria-label="返回"><i class="fas fa-chevron-left"></i></button>
             <span class="shop-title" id="shop-page-title">商城</span>
             <div class="shop-balance" onclick="window.ShopApp.showBalanceModal()">
                 <i class="fas fa-wallet"></i>
@@ -1410,9 +1408,8 @@
     <div class="pet-container" id="pet-container" style="display:none;">
         <!-- 顶部导航 -->
         <div class="pet-page-nav">
-            <button class="pet-back-btn" onclick="hidePetPage()">
-                <i class="fas fa-arrow-left"></i>
-                <span>返回</span>
+            <button class="pet-back-btn" onclick="hidePetPage()" aria-label="返回">
+                <i class="fas fa-chevron-left"></i>
             </button>
             <h1 class="pet-page-title">萌宠屋</h1>
             <div class="pet-page-placeholder"></div>
@@ -3359,6 +3356,28 @@
                 </div>
             </div>
             <div id="global-css-status" style="display:none;margin-top:8px;font-size:11px;color:var(--text-secondary);padding:6px 10px;background:rgba(var(--accent-color-rgb),0.06);border-radius:8px;"></div>
+
+            <div class="cz-name-bar" id="global-css-name-bar">
+                <input id="global-css-preset-name" class="cz-input" type="text" placeholder="预设名称" maxlength="24" autocomplete="off">
+                <button id="global-css-name-confirm" class="cz-btn cz-btn-primary" type="button">确定</button>
+                <button id="global-css-name-cancel" class="cz-btn" type="button">取消</button>
+            </div>
+
+            <div class="cz-foot-row">
+                <button id="global-css-preset-save" class="cz-btn" type="button">
+                    <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>保存预设
+                </button>
+            </div>
+
+            <div class="cz-drawer" id="global-css-preset-drawer">
+                <button class="cz-drawer-head" type="button" aria-expanded="false">
+                    <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+                    <span class="cz-drawer-title">已保存的全局主题预设</span>
+                    <span class="cz-drawer-count" id="global-css-preset-count">0</span>
+                    <svg class="cz-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div class="cz-drawer-body" id="global-css-preset-list"></div>
+            </div>
         </div>
     </div>
 </div>
@@ -4990,21 +5009,24 @@
     <script>
         (function () {
             var files = ["js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/listeners.js","js/app.js","js/pet-game.js","js/pet-pixel.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/page-mode.js","js/features/keepalive.js","js/features/notify.js"];
-            function loadAt(i) {
-                if (i >= files.length) {
-                    if (window.DoubaoStore && window.DoubaoStore.flushDeferred) {
+            function boot() {
+                /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
+                var pending = files.length;
+                function done() {
+                    pending--;
+                    if (pending <= 0 && window.DoubaoStore && window.DoubaoStore.flushDeferred) {
                         window.DoubaoStore.flushDeferred();
                     }
-                    return;
                 }
-                var el = document.createElement('script');
-                el.src = files[i] + '?v=20261220g';
-                el.async = false;
-                el.onload = function () { loadAt(i + 1); };
-                el.onerror = function () { console.error('[boot] 脚本加载失败：' + files[i]); loadAt(i + 1); };
-                document.body.appendChild(el);
+                files.forEach(function (f) {
+                    var el = document.createElement('script');
+                    el.src = f + '?v=20261220h';
+                    el.async = false;
+                    el.onload = done;
+                    el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
+                    document.body.appendChild(el);
+                });
             }
-            function boot() { loadAt(0); }
             if (window.DoubaoStore && window.DoubaoStore.ready) {
                 window.DoubaoStore.ready.then(boot, boot);
             } else {
