@@ -202,7 +202,7 @@ autoSendInterval: 5,
         partnerPokeSoundPreset: 'tone_low',
         partnerPokeCustomSoundUrl: '',
         soundVolume: 0.15,
-        bottomCollapseMode: false,
+        bottomCollapseMode: true,
         emojiMixEnabled: true,
         kaomojiMixEnabled: true,
         enterKeySendEnabled: false,
@@ -765,7 +765,7 @@ if (customMottos && customMottos.length > 0) {
 } else {
     document.querySelector('.header-motto').textContent = '';
 }
-            const placeholder = "";
+            const placeholder = "今天有什么新想法？";
             DOMElements.messageInput.placeholder = placeholder.length > 20 ? placeholder.substring(0, 20) + "...": placeholder;
 
 
@@ -2320,7 +2320,7 @@ const addMessage = (message) => {
             DOMElements.batchBtn.classList.toggle('active', isBatchMode);
             DOMElements.batchBtn.title = isBatchMode ? "退出批量模式": "批量发送模式";
             DOMElements.batchPreview.style.display = isBatchMode ? 'flex': 'none';
-            const placeholder = "";
+            const placeholder = "今天有什么新想法？";
             DOMElements.messageInput.placeholder = isBatchMode ? "此刻，想说的有很多很多...": (placeholder.length > 20 ? placeholder.substring(0, 20) + "...": placeholder);
             if (isBatchMode) {
                 batchMessages = []; updateBatchPreview();
@@ -2396,7 +2396,7 @@ const addMessage = (message) => {
             setTimeout(simulateReply, batchMessages.length * 300 + randomDelay);
             isBatchMode = false; batchMessages = [];
             DOMElements.batchBtn.classList.remove('active'); DOMElements.batchPreview.style.display = 'none';
-            const placeholder = "";
+            const placeholder = "今天有什么新想法？";
             DOMElements.messageInput.placeholder = placeholder.length > 20 ? placeholder.substring(0, 20) + "...": placeholder;
         }
 
@@ -2842,6 +2842,25 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 } else {
                     lastTap = now; lastX = x; lastY = y;
                 }
+            });
+        })();
+
+        /* 发送键与多发键已隐藏：回车直接发送（Shift+Enter 换行）
+           兼容「回车键发送」开关处于关闭状态的情况 */
+        (function bindEnterToSend() {
+            const input = DOMElements.messageInput || document.getElementById('message-input');
+            if (!input || input.__ovoEnterSend) return;
+            input.__ovoEnterSend = true;
+            let lastAt = 0;
+            input.addEventListener('keydown', function (e) {
+                if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+                const now = Date.now();
+                if (now - lastAt < 250) return;
+                lastAt = now;
+                setTimeout(function () {
+                    if (!input.value.trim()) return;      // 已有监听发出去的话这里就是空
+                    if (typeof sendMessage === 'function') sendMessage();
+                }, 0);
             });
         })();
 

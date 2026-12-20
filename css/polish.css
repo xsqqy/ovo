@@ -81,22 +81,69 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
 
 /* 输入区：极简，只保留输入框与少量必要小图标 */
 .input-area {
-    padding: 10px 14px !important;
-    gap: 8px !important;
+    padding: 8px 12px !important;
+    gap: 6px !important;
 }
 .message-input {
-    border-radius: 22px !important;
+    border-radius: 20px !important;
     background: #f5f5f5 !important;
     border: none !important;
-    font-size: 15px !important;
+    font-size: 14px !important;
     font-weight: 400 !important;
-    padding: 9px 16px !important;
+    padding: 8px 14px !important;
     color: #111111 !important;
+}
+/* 底部圆形小按钮收一号，给输入框腾宽度 */
+.input-area .icon-btn,
+.input-area .action-icon,
+.input-area button[data-action],
+.input-area .attach-btn,
+.input-area .emoji-btn {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    font-size: 14px !important;
 }
 .message-input:focus {
     background: #f5f5f5 !important;
     border: none !important;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08) !important;
+}
+.message-input::placeholder,
+#message-input::placeholder {
+    color: #9a9a9a !important;
+    opacity: 1 !important;
+}
+
+/* 通知条：彩色语义 → 黑白灰 */.notification,
+.notification.success,
+.notification.error,
+.notification.info,
+.notification.warning {
+    background: #111111 !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18) !important;
+}
+.notification i,
+.notification span {
+    color: #ffffff !important;
+}
+
+/* 顶部提醒角标（火花等）遗留的橙色 → 中性黑 */
+.spark-badge,
+.spark-count,
+[id*="badge"],
+[class*="badge"] {
+    background: #111111 !important;
+    color: #ffffff !important;
+    border-color: #111111 !important;
+}
+.spark-modal-flame,
+.spark-flame,
+.spark-stat-value {
+    filter: grayscale(1) !important;
+    color: #111111 !important;
 }
 
 /* 气泡：我方深色无边框，对方浅灰发丝描边 */
@@ -250,4 +297,153 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
 #apps-pager.drag-left::before,
 #apps-pager.drag-right::after {
     background: rgba(0, 0, 0, 0.12) !important;
+}
+
+/* ============================================================
+   默认主题（gold）去金：默认打开就是黑白灰
+   其他主题（樱花/海洋/森林/日落/暗夜）保留，用户主动切换才生效
+   ============================================================ */
+:root[data-color-theme="gold"] {
+    --accent-color: #111111 !important;
+    --accent-color-dark: #d6d6d6 !important;
+    --accent-color-rgb: 17, 17, 17 !important;
+}
+
+/* 声明弹窗里遗留的红色/米色 → 中性灰（整块灰度处理，最稳） */
+#disclaimer-modal .modal-content {
+    background: #ffffff !important;
+}
+#disclaimer-modal #disclaimer-content {
+    filter: grayscale(1);
+}
+
+/* ============================================================
+   使用前声明（深色星空页）—— 文字回到浅色，避免黑白令牌下变黑看不见
+   ============================================================ */
+#splash-declaration {
+    background: #0a0a0a !important;
+}
+#splash-declaration,
+#splash-declaration .splash-slide-title,
+#splash-declaration .splash-slide-body,
+#splash-declaration .splash-slide-tag,
+#splash-declaration .splash-badge,
+#splash-declaration .splash-pledge-desc,
+#splash-declaration .splash-pledge-hint,
+#splash-declaration .splash-page-num,
+#splash-declaration strong,
+#splash-declaration em {
+    color: #ececec !important;
+}
+#splash-declaration .splash-slide-tag,
+#splash-declaration .splash-pledge-hint,
+#splash-declaration .splash-page-num {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+#splash-declaration .splash-card {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(6px);
+}
+#splash-declaration .splash-highlight-box {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    color: #eaeaea !important;
+}
+#splash-declaration .splash-pledge-required {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px dashed rgba(255, 255, 255, 0.3) !important;
+    color: #ececec !important;
+}
+#splash-declaration .splash-pledge-input {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    color: #ffffff !important;
+}
+#splash-declaration .splash-pledge-input::placeholder {
+    color: rgba(255, 255, 255, 0.35) !important;
+}
+#splash-declaration .splash-btn {
+    background: transparent !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    color: #ededed !important;
+    box-shadow: none !important;
+}
+#splash-declaration .splash-btn:disabled {
+    opacity: 0.35;
+}
+#splash-declaration .splash-btn-next,
+#splash-declaration .splash-btn-enter.ready {
+    background: #f2f2f2 !important;
+    border-color: #f2f2f2 !important;
+    color: #111111 !important;
+}
+#splash-declaration .splash-dot {
+    background: rgba(255, 255, 255, 0.22) !important;
+}
+#splash-declaration .splash-dot.active,
+#splash-declaration .splash-dot.done {
+    background: #f2f2f2 !important;
+}
+
+/* ============================================================
+   全站字体接管：统一系统无衬线（去掉遗留的 Noto Serif / Cormorant 等）
+   排除 Font Awesome 图标与代码块，避免图标变文字
+   ============================================================ */
+body,
+body :not(i):not(.fa):not(.fas):not(.far):not(.fab):not([class^="fa-"]):not(code):not(pre):not(kbd):not(samp) {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+        "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+        "Segoe UI", system-ui, sans-serif !important;
+}
+body i.fa, body i.fas, body i.far, body i.fab,
+body [class^="fa-"] {
+    font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands", "Font Awesome 6 Pro" !important;
+}
+
+/* 标题类统一细字重、收紧字距，接近 O_Q 的克制感 */
+.main-title,
+.pet-page-title,
+.modal-header,
+.header-motto,
+.section-title,
+.settings-section-title {
+    font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
+}
+
+
+/* ============ 独立页面面板：收尾细节 ============ */
+:is(#settings-modal,#appearance-modal,#chat-modal,#advanced-modal,#data-modal,#stats-modal,#session-modal,#custom-replies-modal,#theme-editor-modal,#diary-modal,#mood-modal,#accounting-modal,#moyu-modal,#call-records-modal,#group-chat-modal,#group-member-edit-modal,#envelope-modal) .modal-buttons {
+    justify-content: flex-start !important;
+    margin: 18px 0 0 !important;
+    padding: 0 !important;
+    gap: 12px !important;
+}
+:is(#settings-modal,#appearance-modal,#chat-modal,#advanced-modal,#data-modal,#stats-modal,#session-modal,#custom-replies-modal,#theme-editor-modal,#diary-modal,#mood-modal,#accounting-modal,#moyu-modal,#call-records-modal,#group-chat-modal,#group-member-edit-modal,#envelope-modal) .modal-buttons .modal-btn-secondary {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #8a8a8a !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    padding: 6px 0 !important;
+}
+:is(#settings-modal,#appearance-modal,#chat-modal,#advanced-modal,#data-modal,#stats-modal,#session-modal,#custom-replies-modal,#theme-editor-modal,#diary-modal,#mood-modal,#accounting-modal,#moyu-modal,#call-records-modal,#group-chat-modal,#group-member-edit-modal,#envelope-modal) .modal-content > .modal-title {
+    border-bottom: 1px solid #eeeeee !important;
+    padding-bottom: 12px !important;
+    margin-bottom: 16px !important;
+}
+
+/* 设置卡片 */
+.settings-card {
+    border: 1px solid #ececec !important;
+    border-radius: 16px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+}
+.settings-card i {
+    background: #f4f4f4 !important;
+    color: #111111 !important;
 }
