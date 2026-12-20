@@ -5,9 +5,8 @@
     'use strict';
 
     /* 把 ASCII 像素图转成 SVG（#=深灰，o=浅灰，.=透明） */
-    function sprite(rows, cell) {
-        cell = cell || 9;
-        var h = rows.length, w = rows[0].length, i, x, y, c, fill;
+    function sprite(rows) {
+        var h = rows.length, w = rows[0].length, x, y, c, fill;
         var out = [];
         for (y = 0; y < h; y++) {
             for (x = 0; x < rows[y].length; x++) {
@@ -17,8 +16,8 @@
                 out.push('<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + fill + '"/>');
             }
         }
-        return '<svg class="pixel-icon" width="' + (w * cell) + '" height="' + (h * cell) +
-            '" viewBox="0 0 ' + w + ' ' + h + '" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        return '<svg class="pixel-icon" width="1em" height="1em" viewBox="0 0 ' + w + ' ' + h +
+            '" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
             out.join('') + '</svg>';
     }
 
@@ -364,7 +363,14 @@
         if (!root) return;
         sweep(root);
         try {
-            var obs = new MutationObserver(function () { sweep(root); });
+            var timer = null;
+            var obs = new MutationObserver(function () {
+                if (timer) return;
+                timer = setTimeout(function () {
+                    timer = null;
+                    sweep(root);
+                }, 60);
+            });
             obs.observe(root, { childList: true, subtree: true, characterData: true });
         } catch (e) {}
     }
