@@ -145,10 +145,22 @@
         calendar: '<i class="fas fa-calendar-alt"></i>',
         decide: '<i class="fas fa-balance-scale"></i>',
         stats: '<i class="fas fa-chart-bar"></i>',
-        accounting: '<i class="fas fa-coins"></i>'
+        accounting: '<i class="fas fa-coins"></i>',
+        shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+        'gift-cabinet': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>',
+        pet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/><path d="M8 14v1"/><path d="M16 14v1"/><path d="M12 14v1"/><path d="M12 18c1.5 0 2-1 2-1"/></svg>',
+        'ta-phone': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="10" y1="18" x2="14" y2="18"/></svg>',
+        map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>'
     };
 
-    const defaultAppOrder = ['chat', 'mailbox', 'moyu', 'call-records', 'diary', 'fortune', 'mood', 'calendar', 'decide', 'stats', 'accounting', 'map'];
+    const appNameDefaults = {
+        shop: '商城', chat: '聊天', mailbox: '信封投递', moyu: '摸鱼小记', 'call-records': '通讯记录',
+        diary: '朝夕心记', fortune: '运势占卜', mood: '心晴手帐', calendar: '日历', decide: '抉择',
+        'gift-cabinet': '礼物柜', stats: '消息统计', accounting: '同心记账', pet: '萌宠屋',
+        'ta-phone': 'TA的手机', map: 'Zmilk地图'
+    };
+
+    const defaultAppOrder = ['shop', 'chat', 'mailbox', 'moyu', 'call-records', 'diary', 'fortune', 'mood', 'calendar', 'decide', 'gift-cabinet', 'stats', 'accounting', 'pet', 'ta-phone', 'map'];
     let appOrder = [...defaultAppOrder];
     let isEditMode = false;
 
@@ -158,14 +170,14 @@
         me: {
             name: '我',
             id: '@my_profile',
-            avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=me',
+            avatar: 'assets/avatar-me.jpg',
             signature: '"今天也要加油呀 ✨"',
             startDate: '' // 留空则默认从会话开始第一天计算
         },
         partner: {
             name: '梦角',
             id: '@dream_partner',
-            avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=partner',
+            avatar: 'assets/avatar-partner.jpg',
             signature: '"和你在一起的每一天都很开心 💕"',
             startDate: '' // 留空则默认从会话开始第一天计算
         }
@@ -429,6 +441,7 @@
     window.openCustomizePanel = function() {
         const overlay = document.getElementById('customize-overlay');
         if (overlay) overlay.classList.add('active');
+        document.body.classList.add('customize-open');
         // 更新主页绑定会话开关UI
         window.updateHomeSessionBindUI && window.updateHomeSessionBindUI();
     };
@@ -437,6 +450,7 @@
         if (e && e.target !== e.currentTarget) return;
         const overlay = document.getElementById('customize-overlay');
         if (overlay) overlay.classList.remove('active');
+        document.body.classList.remove('customize-open');
     };
 
     // ========== 页面背景 ==========
@@ -1110,98 +1124,230 @@
     }
 
     // ========== 功能图标替换 ==========
-    window.selectIconTarget = function(app) {
+    const appIconOrder = ['shop', 'chat', 'mailbox', 'moyu', 'call-records', 'diary', 'fortune', 'mood', 'calendar', 'decide', 'gift-cabinet', 'stats', 'accounting', 'pet', 'ta-phone', 'map'];
+
+    let customAppNames = {};
+    let appIconSize = 52;
+    let appNameSize = 11;
+
+    function applyIconMetrics() {
+        const pager = document.getElementById('apps-pager');
+        if (!pager) return;
+        pager.style.setProperty('--app-icon-size', appIconSize + 'px');
+        pager.style.setProperty('--app-name-size', appNameSize + 'px');
+    }
+
+    function paintIcon(app) {
+        const el = document.querySelector('.app-icon[data-app="' + app + '"]');
+        if (!el) return;
+        if (customAppIcons[app]) {
+            el.innerHTML = '<img src="' + customAppIcons[app] + '" alt="' + app + '">';
+        } else if (defaultAppIcons[app]) {
+            el.innerHTML = defaultAppIcons[app];
+        }
+    }
+
+    function paintAppName(app) {
+        const iconEl = document.querySelector('.app-icon[data-app="' + app + '"]');
+        const item = iconEl ? iconEl.closest('.app-item') : null;
+        if (!item) return;
+        const label = item.querySelector('.app-name');
+        if (label) label.textContent = customAppNames[app] || appNameDefaults[app] || app;
+    }
+
+    function paintAllIcons() {
+        appIconOrder.forEach(function (app) {
+            paintIcon(app);
+            paintAppName(app);
+        });
+        applyIconMetrics();
+    }
+    window.paintAllIcons = paintAllIcons;
+
+    window.selectIconTarget = function (app) {
+        window.openIconEditor(app);
+    };
+
+    window.openIconEditor = function (app) {
+        if (!app) return;
         currentIconTarget = app;
+        const box = document.getElementById('icon-editor');
+        if (!box) return;
+        box.classList.add('active');
+
+        const title = document.getElementById('icon-editor-title');
+        if (title) title.textContent = '修改「' + (customAppNames[app] || appNameDefaults[app] || app) + '」';
+
+        const nameInput = document.getElementById('icon-editor-name');
+        if (nameInput) nameInput.value = customAppNames[app] || appNameDefaults[app] || '';
+
+        const sizeRange = document.getElementById('icon-size-range');
+        if (sizeRange) sizeRange.value = appIconSize;
+        const nameRange = document.getElementById('name-size-range');
+        if (nameRange) nameRange.value = appNameSize;
+
+        if (typeof window.updateIconEditorValues === 'function') window.updateIconEditorValues();
         renderIconGrid();
+    };
+
+    window.closeIconEditor = function () {
+        const box = document.getElementById('icon-editor');
+        if (box) box.classList.remove('active');
+        currentIconTarget = null;
+        renderIconGrid();
+    };
+
+    window.updateIconEditorValues = function () {
+        const sEl = document.getElementById('icon-size-range');
+        const nEl = document.getElementById('name-size-range');
+        const sVal = document.getElementById('icon-size-value');
+        const nVal = document.getElementById('name-size-value');
+        if (sEl && sVal) sVal.textContent = sEl.value;
+        if (nEl && nVal) nVal.textContent = nEl.value;
+    };
+
+    window.changeIconSize = function (value) {
+        const num = Number(value);
+        if (!num) return;
+        appIconSize = Math.min(76, Math.max(36, num));
+        applyIconMetrics();
+        homeSetItem('home_icon_size', String(appIconSize));
+        window.updateIconEditorValues();
+    };
+
+    window.changeNameSize = function (value) {
+        const num = Number(value);
+        if (!num) return;
+        appNameSize = Math.min(16, Math.max(9, num));
+        applyIconMetrics();
+        homeSetItem('home_name_size', String(appNameSize));
+        window.updateIconEditorValues();
+    };
+
+    window.commitIconName = function (value) {
+        if (!currentIconTarget) return;
+        const v = String(value || '').trim();
+        if (v) customAppNames[currentIconTarget] = v;
+        else delete customAppNames[currentIconTarget];
+        paintAppName(currentIconTarget);
+        homeSetItem('home_app_names', JSON.stringify(customAppNames));
+        renderIconGrid();
+    };
+
+    window.pickIconImage = function () {
         const input = document.getElementById('app-icon-upload-input');
         if (input) input.click();
     };
 
-    window.handleAppIconUpload = function(event) {
-        const file = event.target.files[0];
-        if (!file || !currentIconTarget) return;
-
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            const url = e.target.result;
-            customAppIcons[currentIconTarget] = url;
-
-            const iconEl = document.querySelector(`.app-icon[data-app="${currentIconTarget}"]`);
-            if (iconEl) {
-                iconEl.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;">`;
-            }
-
-            renderIconGrid();
-            homeSetItem('home_app_icons', JSON.stringify(customAppIcons));
-            currentIconTarget = null;
-        };
-        reader.readAsDataURL(file);
+    window.resetIconFromEditor = function () {
+        if (currentIconTarget) window.resetAppIcon(currentIconTarget);
     };
 
-    window.resetAppIcon = function(app) {
-        if (!app || !customAppIcons[app]) return;
+    function readIconFile(file, cb) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const raw = e.target.result;
+            const img = new Image();
+            img.onload = function () {
+                try {
+                    const max = 256;
+                    const scale = Math.min(1, max / Math.max(img.width, img.height));
+                    const w = Math.max(1, Math.round(img.width * scale));
+                    const h = Math.max(1, Math.round(img.height * scale));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    cb(canvas.toDataURL('image/jpeg', 0.86));
+                } catch (err) {
+                    cb(raw);
+                }
+            };
+            img.onerror = function () { cb(raw); };
+            img.src = raw;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    window.handleAppIconUpload = function (event) {
+        const input = event.target;
+        const files = Array.prototype.slice.call(input.files || []);
+        input.value = '';
+        if (!files.length) return;
+
+        const startApp = currentIconTarget || appIconOrder[0];
+        let startIndex = appIconOrder.indexOf(startApp);
+        if (startIndex < 0) startIndex = 0;
+
+        const targets = appIconOrder.slice(startIndex, startIndex + files.length);
+        let pending = targets.length;
+        if (!pending) return;
+
+        const finish = function () {
+            pending -= 1;
+            if (pending > 0) return;
+            homeSetItem('home_app_icons', JSON.stringify(customAppIcons));
+            renderIconGrid();
+            paintAllIcons();
+            if (typeof window.showNotification === 'function') {
+                window.showNotification('已替换 ' + targets.length + ' 个图标', 'success');
+            }
+        };
+
+        targets.forEach(function (app, i) {
+            readIconFile(files[i], function (url) {
+                customAppIcons[app] = url;
+                paintIcon(app);
+                finish();
+            });
+        });
+    };
+
+    window.resetAppIcon = function (app) {
+        if (!app) return;
         delete customAppIcons[app];
-
-        const iconEl = document.querySelector(`.app-icon[data-app="${app}"]`);
-        if (iconEl) {
-            iconEl.innerHTML = defaultAppIcons[app];
-        }
-
+        paintIcon(app);
         renderIconGrid();
         homeSetItem('home_app_icons', JSON.stringify(customAppIcons));
     };
 
-    window.resetAllAppIcons = function() {
-        if (Object.keys(customAppIcons).length === 0) return;
+    window.resetAllAppIcons = function () {
         customAppIcons = {};
-
-        Object.keys(defaultAppIcons).forEach(app => {
-            const iconEl = document.querySelector(`.app-icon[data-app="${app}"]`);
-            if (iconEl) {
-                iconEl.innerHTML = defaultAppIcons[app];
-            }
+        customAppNames = {};
+        appIconOrder.forEach(function (app) {
+            paintIcon(app);
+            paintAppName(app);
         });
-
         renderIconGrid();
         homeRemoveItem('home_app_icons');
+        homeRemoveItem('home_app_names');
     };
 
     function renderIconGrid() {
         const grid = document.getElementById('icon-grid');
         if (!grid) return;
-
         grid.innerHTML = '';
-        const nameMap = { chat:'聊天', mailbox:'信封', moyu:'摸鱼', 'call-records':'通讯', diary:'朝夕心记', fortune:'运势', mood:'心晴', calendar:'日历', decide:'抉择', stats:'统计', accounting:'记账' };
 
-        Object.keys(defaultAppIcons).forEach(app => {
+        appIconOrder.forEach(function (app) {
             const item = document.createElement('div');
             item.className = 'icon-grid-item' + (currentIconTarget === app ? ' active' : '');
 
             const preview = document.createElement('div');
             preview.className = 'icon-grid-preview';
-            if (customAppIcons[app]) {
-                preview.innerHTML = `<img src="${customAppIcons[app]}" alt="${app}">`;
-            } else {
-                preview.innerHTML = defaultAppIcons[app];
-            }
+            preview.innerHTML = customAppIcons[app]
+                ? '<img src="' + customAppIcons[app] + '" alt="' + app + '">'
+                : (defaultAppIcons[app] || '');
 
             const label = document.createElement('span');
             label.className = 'icon-grid-label';
-            label.textContent = nameMap[app] || app;
+            label.textContent = customAppNames[app] || appNameDefaults[app] || app;
 
-            // 点击预览区域上传图标
-            preview.onclick = (e) => {
-                e.stopPropagation();
-                window.selectIconTarget(app);
-            };
-
-            // 如果已自定义，添加清除按钮
             if (customAppIcons[app]) {
                 const clearBtn = document.createElement('span');
                 clearBtn.className = 'icon-grid-clear';
                 clearBtn.innerHTML = '<i class="fas fa-times"></i>';
                 clearBtn.title = '恢复默认';
-                clearBtn.onclick = (e) => {
+                clearBtn.onclick = function (e) {
                     e.stopPropagation();
                     window.resetAppIcon(app);
                 };
@@ -1210,6 +1356,10 @@
 
             item.appendChild(preview);
             item.appendChild(label);
+            item.onclick = function (e) {
+                e.stopPropagation();
+                window.openIconEditor(app);
+            };
             grid.appendChild(item);
         });
     }
@@ -1386,7 +1536,7 @@
                 avatarEl.style.display = 'block';
             } else {
                 // 优先从 profileData 获取，其次用默认头像
-                const fallbackAvatar = (profileData && profileData.partner && profileData.partner.avatar) || 'https://api.dicebear.com/7.x/avataaars/svg?seed=partner';
+                const fallbackAvatar = (profileData && profileData.partner && profileData.partner.avatar) || 'assets/avatar-partner.jpg';
                 avatarEl.src = fallbackAvatar;
                 avatarEl.style.display = 'block';
             }
@@ -1484,22 +1634,7 @@
         currentAppsPage = pageIndex;
     };
 
-    // 触摸滑动翻页
-    (function() {
-        const pager = document.getElementById('apps-pager');
-        if (!pager) return;
-        let startX = 0;
-        pager.addEventListener('touchstart', (e) => {
-            startX = e.touches[0].clientX;
-        }, { passive: true });
-        pager.addEventListener('touchend', (e) => {
-            const diff = startX - e.changedTouches[0].clientX;
-            if (Math.abs(diff) > 50) {
-                if (diff > 0) window.switchAppsPage(currentAppsPage + 1);
-                else window.switchAppsPage(currentAppsPage - 1);
-            }
-        }, { passive: true });
-    })();
+
 
     // ========== 功能导航 ==========
     window.openApp = function(app) {
@@ -1876,11 +2011,11 @@
             // 先重置为默认值，避免残留上一个会话的数据
             const defaults = who === 'me' ? {
                 name: '我', id: '@my_profile',
-                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=me',
+                avatar: 'assets/avatar-me.jpg',
                 signature: '"今天也要加油呀 ✨"', startDate: ''
             } : {
                 name: '梦角', id: '@dream_partner',
-                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=partner',
+                avatar: 'assets/avatar-partner.jpg',
                 signature: '"和你在一起的每一天都很开心 💕"', startDate: ''
             };
             profileData[who] = { ...defaults };
@@ -2007,8 +2142,31 @@
             saveAppOrder();
         }
 
+        // 应用名称 / 图标尺寸 / 名称字号
+        const savedNames = homeGetItem('home_app_names');
+        if (savedNames) {
+            try { customAppNames = JSON.parse(savedNames) || {}; } catch (e) { customAppNames = {}; }
+        }
+        const savedIconSize = homeGetItem('home_icon_size');
+        if (savedIconSize) appIconSize = Math.min(76, Math.max(36, Number(savedIconSize) || 52));
+        const savedNameSize = homeGetItem('home_name_size');
+        if (savedNameSize) appNameSize = Math.min(16, Math.max(9, Number(savedNameSize) || 11));
+
+        applyIconMetrics();
+        paintAllIcons();
+
+        // 桌面组件
+        const savedWidgets = homeGetItem('home_widgets');
+        if (savedWidgets) {
+            try {
+                const parsedWidgets = JSON.parse(savedWidgets);
+                if (Array.isArray(parsedWidgets)) homeWidgets = parsedWidgets;
+            } catch (e) {}
+        }
+        window.renderHomeWidgets();
+
         renderIconGrid();
-        
+
         // 渲染自定义背景预设
         renderPageBgPresets();
         renderCardBgPresets();
@@ -2110,6 +2268,11 @@
 
         // 初始化应用拖拽功能
         initAppDragAndDrop();
+
+        // 图标尺寸 / 桌面组件 / 全区域翻页
+        applyIconMetrics();
+        window.renderHomeWidgets();
+        initHomeSwipe();
     };
 
     // ========== 应用图标长按拖拽功能 ==========
@@ -2553,6 +2716,203 @@
     } else {
         updateTime();
         setInterval(updateTime, 1000);
+    }
+
+    // ========== 桌面组件 ==========
+    const HOME_WIDGET_DEFS = [
+        { id: 'hero', name: '资料卡', desc: '头像、昵称与签名' },
+        { id: 'clock', name: '时间日期', desc: '大字时间与日期' },
+        { id: 'note', name: '便签', desc: '随手写一句话' },
+        { id: 'countdown', name: '纪念日', desc: '距离某个日子还有多少天' }
+    ];
+    let homeWidgets = ['hero'];
+
+    function widgetHas(id) {
+        return homeWidgets.indexOf(id) > -1;
+    }
+
+    window.renderHomeWidgets = function () {
+        const hero = document.getElementById('hero-card');
+        const clock = document.querySelector('.standalone-time');
+        if (hero) hero.style.display = widgetHas('hero') ? 'block' : 'none';
+        if (clock) clock.style.display = widgetHas('clock') ? 'block' : 'none';
+
+        const host = document.getElementById('home-widget-extras');
+        if (host) {
+            host.innerHTML = '';
+            if (widgetHas('note')) host.appendChild(buildNoteWidget());
+            if (widgetHas('countdown')) host.appendChild(buildCountdownWidget());
+        }
+        renderWidgetList();
+    };
+
+    function renderWidgetList() {
+        const host = document.getElementById('home-widget-list');
+        if (!host) return;
+        host.innerHTML = '';
+
+        HOME_WIDGET_DEFS.forEach(function (def) {
+            const row = document.createElement('div');
+            row.className = 'widget-row';
+
+            const info = document.createElement('div');
+            info.className = 'widget-row-info';
+
+            const name = document.createElement('div');
+            name.className = 'widget-row-name';
+            name.textContent = def.name;
+
+            const desc = document.createElement('div');
+            desc.className = 'widget-row-desc';
+            desc.textContent = def.desc;
+
+            info.appendChild(name);
+            info.appendChild(desc);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'widget-row-btn' + (widgetHas(def.id) ? ' is-on' : '');
+            btn.textContent = widgetHas(def.id) ? '移除' : '添加';
+            btn.onclick = function () { window.toggleHomeWidget(def.id); };
+
+            row.appendChild(info);
+            row.appendChild(btn);
+            host.appendChild(row);
+        });
+    }
+
+    window.toggleHomeWidget = function (id) {
+        const idx = homeWidgets.indexOf(id);
+        if (idx > -1) homeWidgets.splice(idx, 1);
+        else homeWidgets.push(id);
+        homeSetItem('home_widgets', JSON.stringify(homeWidgets));
+        window.renderHomeWidgets();
+        if (id === 'clock' && widgetHas('clock')) updateTime();
+    };
+
+    function buildNoteWidget() {
+        const card = document.createElement('div');
+        card.className = 'home-widget-card';
+
+        const title = document.createElement('div');
+        title.className = 'home-widget-title';
+        title.textContent = '便签';
+
+        const body = document.createElement('div');
+        body.className = 'home-widget-note';
+        body.contentEditable = 'true';
+        body.spellcheck = false;
+        body.textContent = homeGetItem('home_note_text') || '点一下，写下今天想记住的事';
+        body.addEventListener('blur', function () {
+            homeSetItem('home_note_text', body.textContent.trim());
+        });
+
+        card.appendChild(title);
+        card.appendChild(body);
+        return card;
+    }
+
+    function buildCountdownWidget() {
+        const card = document.createElement('div');
+        card.className = 'home-widget-card';
+
+        const head = document.createElement('div');
+        head.className = 'home-widget-head';
+
+        const label = document.createElement('input');
+        label.className = 'home-widget-label-input';
+        label.type = 'text';
+        label.maxLength = 12;
+        label.value = homeGetItem('home_countdown_label') || '纪念日';
+        label.addEventListener('change', function () {
+            homeSetItem('home_countdown_label', label.value.trim() || '纪念日');
+        });
+
+        const dateInput = document.createElement('input');
+        dateInput.className = 'home-widget-date-input';
+        dateInput.type = 'date';
+        dateInput.value = homeGetItem('home_countdown_date') || '';
+
+        const days = document.createElement('div');
+        days.className = 'home-widget-days';
+
+        const unit = document.createElement('div');
+        unit.className = 'home-widget-sub';
+
+        function refresh() {
+            const v = dateInput.value;
+            if (!v) {
+                days.textContent = '—';
+                unit.textContent = '选一个日子';
+                return;
+            }
+            const target = new Date(v + 'T00:00:00');
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const diff = Math.round((target - today) / 86400000);
+            if (diff > 0) {
+                days.textContent = String(diff);
+                unit.textContent = '天后';
+            } else if (diff === 0) {
+                days.textContent = '今天';
+                unit.textContent = '就在今天';
+            } else {
+                days.textContent = String(Math.abs(diff));
+                unit.textContent = '天前';
+            }
+        }
+
+        dateInput.addEventListener('change', function () {
+            homeSetItem('home_countdown_date', dateInput.value);
+            refresh();
+        });
+
+        head.appendChild(label);
+        head.appendChild(dateInput);
+
+        const row = document.createElement('div');
+        row.className = 'home-widget-days-row';
+        row.appendChild(days);
+        row.appendChild(unit);
+
+        card.appendChild(head);
+        card.appendChild(row);
+        refresh();
+        return card;
+    }
+
+    // ========== 桌面任意区域翻页 ==========
+    function initHomeSwipe() {
+        const home = document.getElementById('home-container');
+        if (!home || home.dataset.swipeBound === '1') return;
+        home.dataset.swipeBound = '1';
+
+        let startX = 0;
+        let startY = 0;
+        let tracking = false;
+        let blocked = false;
+
+        home.addEventListener('touchstart', function (e) {
+            if (e.touches.length !== 1) return;
+            const t = e.target;
+            blocked = !!(t.closest('.home-nav-bar') || t.closest('.apps-dots') ||
+                t.closest('input') || t.closest('textarea') || t.closest('[contenteditable="true"]') ||
+                t.closest('.customize-overlay'));
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            tracking = true;
+        }, { passive: true });
+
+        home.addEventListener('touchend', function (e) {
+            if (!tracking || blocked) { tracking = false; return; }
+            tracking = false;
+            if (_dragIsDragging) return;
+            const dx = e.changedTouches[0].clientX - startX;
+            const dy = e.changedTouches[0].clientY - startY;
+            if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+            if (dx < 0) window.switchAppsPage(currentAppsPage + 1);
+            else window.switchAppsPage(currentAppsPage - 1);
+        }, { passive: true });
     }
 
     // 主题预设点击 - 直接绑定到 document 确保一定能触发

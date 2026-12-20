@@ -9,7 +9,7 @@
   const userConfig = {
     name: '我',
     signature: '生活不止眼前的代码',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=me&backgroundColor=b6e3f4',
+    avatar: 'assets/avatar-me.jpg',
     coverImage: 'https://picsum.photos/seed/cover123/800/400'
   };
 
@@ -330,11 +330,11 @@
 
   // 缓存系统（伴侣）信息，避免每次都异步读取
   let cachedPartnerName = '梦角';
-  let cachedPartnerAvatar = 'https://api.dicebear.com/7.x/avataaars/svg?seed=partner&backgroundColor=c0aede';
+  let cachedPartnerAvatar = 'assets/avatar-partner.jpg';
 
   async function loadPartnerInfo() {
     let partnerName = '梦角';
-    let partnerAvatar = 'https://api.dicebear.com/7.x/avataaars/svg?seed=partner&backgroundColor=c0aede';
+    let partnerAvatar = 'assets/avatar-partner.jpg';
 
     try {
       // 1. 从 settings 获取（最低优先级）
@@ -1533,7 +1533,7 @@
       html += `
         <div class="visitor-item" data-visitor-id="${record.id}">
           <div class="visitor-item-inner" ontouchstart="MomentsApp._visitorTouchStart(event,'${record.id}')" ontouchmove="MomentsApp._visitorTouchMove(event,'${record.id}')" ontouchend="MomentsApp._visitorTouchEnd(event,'${record.id}')">
-            <img class="visitor-avatar" src="${partnerAvatar}" alt="${partnerName}" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=partner&backgroundColor=c0aede'">
+            <img class="visitor-avatar" src="${partnerAvatar}" alt="${partnerName}" onerror="this.src='assets/avatar-partner.jpg'">
             <div class="visitor-info">
               <div class="visitor-name">${partnerName}${streakTag}</div>
               <div class="visitor-time">${visitTimeStr}</div>

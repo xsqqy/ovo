@@ -1,0 +1,317 @@
+﻿/* ============================================================
+   桌面二改样式：图标尺寸、组件、图标编辑、面板滚动
+   只补充不覆盖原视觉，所有颜色沿用站点既有取值
+   ============================================================ */
+
+/* ---------- 桌面整体下移（底栏不动） ---------- */
+.home-container {
+    padding-top: 34px;
+}
+
+/* 时间日期由「桌面组件」控制，默认移除 */
+.standalone-time {
+    display: none;
+}
+
+/* ---------- 图标尺寸 ---------- */
+.apps-pager {
+    --app-icon-size: 52px;
+    --app-name-size: 11px;
+}
+
+.app-icon {
+    width: var(--app-icon-size) !important;
+    height: var(--app-icon-size) !important;
+    border-radius: calc(var(--app-icon-size) * 0.3) !important;
+}
+
+.app-icon i {
+    font-size: calc(var(--app-icon-size) * 0.38);
+}
+
+.app-icon svg {
+    width: calc(var(--app-icon-size) * 0.54) !important;
+    height: calc(var(--app-icon-size) * 0.54) !important;
+}
+
+.app-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    display: block;
+}
+
+.app-name {
+    font-size: var(--app-name-size) !important;
+}
+
+/* ---------- 自定义面板：滚动不穿透桌面 ---------- */
+.customize-panel {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+body.customize-open {
+    overflow: hidden !important;
+}
+
+.customize-hint-text {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #a0a0a0;
+    margin: -4px 0 10px;
+}
+
+.cz-inline-ico {
+    width: 14px;
+    height: 14px;
+    display: inline-block;
+    vertical-align: -2px;
+    margin-right: 4px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+/* ---------- 桌面组件 ---------- */
+.home-widget-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.home-widget-stack:empty {
+    display: none;
+}
+
+.home-widget-card {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 20px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.05);
+    padding: 14px 16px;
+}
+
+.home-widget-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #a0a0a0;
+    margin-bottom: 8px;
+}
+
+.home-widget-note {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #3a3a3a;
+    outline: none;
+    min-height: 22px;
+    word-break: break-word;
+}
+
+.home-widget-note:empty::before {
+    content: '点一下，写下今天想记住的事';
+    color: #c0c0c0;
+}
+
+.home-widget-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.home-widget-label-input {
+    border: none;
+    background: transparent;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #a0a0a0;
+    outline: none;
+    font-family: inherit;
+    padding: 0;
+    min-width: 0;
+    flex: 1;
+}
+
+.home-widget-date-input {
+    border: 1px solid #f0f0f0;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 10px;
+    padding: 4px 8px;
+    font-size: 11px;
+    color: #8a8a8a;
+    font-family: inherit;
+    outline: none;
+}
+
+.home-widget-days-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.home-widget-days {
+    font-size: 30px;
+    font-weight: 200;
+    letter-spacing: 1px;
+    color: #3a3a3a;
+    line-height: 1;
+}
+
+.home-widget-sub {
+    font-size: 11px;
+    color: #a0a0a0;
+}
+
+/* ---------- 组件列表 ---------- */
+.widget-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.widget-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #fafafa;
+    border: 1px solid #f2f2f2;
+}
+
+.widget-row-name {
+    font-size: 12.5px;
+    color: #3a3a3a;
+}
+
+.widget-row-desc {
+    font-size: 10.5px;
+    color: #a0a0a0;
+    margin-top: 2px;
+}
+
+.widget-row-btn {
+    border: 1px solid #eaeaea;
+    background: #fff;
+    color: #6b5b7b;
+    font-size: 11.5px;
+    font-family: inherit;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.widget-row-btn.is-on {
+    background: #f5f0f9;
+    border-color: #ece4f3;
+    color: #8a7a9a;
+}
+
+/* ---------- 图标编辑区 ---------- */
+.icon-editor {
+    display: none;
+    margin-top: 10px;
+    padding: 12px 14px 14px;
+    border-radius: 16px;
+    background: #fafafa;
+    border: 1px solid #f2f2f2;
+}
+
+.icon-editor.active {
+    display: block;
+}
+
+.icon-editor-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.icon-editor-title {
+    font-size: 12.5px;
+    color: #3a3a3a;
+    font-weight: 600;
+}
+
+.icon-editor-done {
+    font-size: 12px;
+    color: #8a7a9a;
+    cursor: pointer;
+}
+
+.icon-editor-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.icon-editor-label {
+    font-size: 11.5px;
+    color: #a0a0a0;
+    width: 56px;
+    flex-shrink: 0;
+}
+
+.icon-editor-input {
+    flex: 1;
+    border: 1px solid #ececec;
+    background: #fff;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    color: #3a3a3a;
+    font-family: inherit;
+    outline: none;
+    min-width: 0;
+}
+
+.icon-editor-input:focus {
+    border-color: #ddd0e6;
+}
+
+.icon-editor-range {
+    flex: 1;
+    accent-color: #b8a9c9;
+    min-width: 0;
+}
+
+.icon-editor-value {
+    font-size: 11px;
+    color: #8a8a8a;
+    width: 26px;
+    text-align: right;
+}
+
+.icon-editor-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.icon-editor-actions .customize-upload-btn {
+    flex: 1;
+    margin-top: 0;
+}
+/* 面板关闭按钮：改用线性 SVG */
+.customize-close svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}

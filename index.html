@@ -82,6 +82,7 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/diary.css">
     <link rel="stylesheet" href="css/home.css">
+    <link rel="stylesheet" href="css/home-desktop.css">
     <link rel="stylesheet" href="css/pet-style.css">
     <link rel="stylesheet" href="css/moments.css">
     <link rel="stylesheet" href="css/map.css">
@@ -437,10 +438,10 @@
             <!-- 头像：骑在分界线上 -->
             <div class="hero-avatars-float">
                 <div class="hero-avatar-wrap hero-avatar-left" onclick="event.stopPropagation(); showProfile('me')">
-                    <img class="hero-avatar" id="avatar-me" src="https://api.dicebear.com/7.x/avataaars/svg?seed=me" alt="我">
+                    <img class="hero-avatar" id="avatar-me" src="assets/avatar-me.jpg" alt="我">
                 </div>
                 <div class="hero-avatar-wrap hero-avatar-right" onclick="event.stopPropagation(); showProfile('partner')">
-                    <img class="hero-avatar" id="avatar-partner" src="https://api.dicebear.com/7.x/avataaars/svg?seed=partner" alt="梦角">
+                    <img class="hero-avatar" id="avatar-partner" src="assets/avatar-partner.jpg" alt="梦角">
                     <button class="hero-session-switch-btn" id="hero-session-switch-btn" title="切换会话" onclick="event.stopPropagation(); window.showSessionSwitcher()">
                         <i class="fas fa-exchange-alt"></i>
                     </button>
@@ -461,6 +462,7 @@
             <div class="time-display" id="home-time-display">09:41</div>
             <div class="date-display" id="home-date-display">5月24日 周六</div>
         </div>
+        <div class="home-widget-stack" id="home-widget-extras"></div>
 
         <!-- 功能网格（翻页容器） -->
         <div class="apps-pager" id="apps-pager">
@@ -918,7 +920,7 @@
         <div class="customize-panel" id="customize-panel" onclick="event.stopPropagation()">
             <div class="customize-header">
                 <span class="customize-title">自定义主页</span>
-                <button class="customize-close" onclick="closeCustomizePanel()">✕</button>
+                <button class="customize-close" onclick="closeCustomizePanel()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             </div>
 
             <!-- 主页绑定会话开关 - 位于第一位 -->
@@ -947,10 +949,10 @@
                 </div>
                 <div style="display:flex;gap:8px;margin-top:10px;">
                     <button class="customize-upload-btn" onclick="uploadPageBg()" style="flex:1;">
-                        <span>🖼️</span> 上传页面背景
+                        <svg class="cz-inline-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg> 上传页面背景
                     </button>
                     <button class="customize-upload-btn" onclick="savePageBgToPreset()" style="flex:1;background:var(--accent-color);color:#fff;border-color:var(--accent-color);">
-                        <span>💾</span> 存为预设
+                        <svg class="cz-inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v5h6V4"/><path d="M8 14h8"/></svg> 存为预设
                     </button>
                 </div>
                 <input type="file" id="page-bg-upload-input" accept="image/*" style="display:none;" onchange="handlePageBgUpload(event)">
@@ -969,10 +971,10 @@
                 </div>
                 <div style="display:flex;gap:8px;margin-top:10px;">
                     <button class="customize-upload-btn" onclick="uploadCardBg()" style="flex:1;">
-                        <span>📷</span> 上传卡片背景
+                        <svg class="cz-inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg> 上传卡片背景
                     </button>
                     <button class="customize-upload-btn" onclick="saveCardBgToPreset()" style="flex:1;background:var(--accent-color);color:#fff;border-color:var(--accent-color);">
-                        <span>💾</span> 存为预设
+                        <svg class="cz-inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v5h6V4"/><path d="M8 14h8"/></svg> 存为预设
                     </button>
                 </div>
                 <input type="file" id="bg-upload-input" accept="image/*" style="display:none;" onchange="handleBgUpload(event)">
@@ -993,11 +995,11 @@
                 </div>
                 <div class="avatar-customize-row">
                     <div class="avatar-customize-item" onclick="changeAvatar('me')">
-                        <img id="customize-avatar-me" src="https://api.dicebear.com/7.x/avataaars/svg?seed=me" class="avatar-customize-preview">
+                        <img id="customize-avatar-me" src="assets/avatar-me.jpg" class="avatar-customize-preview">
                         <span>我的头像</span>
                     </div>
                     <div class="avatar-customize-item" onclick="changeAvatar('partner')">
-                        <img id="customize-avatar-partner" src="https://api.dicebear.com/7.x/avataaars/svg?seed=partner" class="avatar-customize-preview">
+                        <img id="customize-avatar-partner" src="assets/avatar-partner.jpg" class="avatar-customize-preview">
                         <span>梦角头像</span>
                     </div>
                 </div>
@@ -1135,15 +1137,50 @@
                 </div>
             </div>
 
+            <!-- 桌面组件 -->
+            <div class="customize-section">
+                <div class="customize-section-title">桌面组件</div>
+                <div class="customize-hint-text">组件可以从桌面移除，也可以随时加回来。</div>
+                <div class="widget-list" id="home-widget-list"></div>
+            </div>
+
             <!-- 功能图标替换 -->
             <div class="customize-section">
                 <div class="customize-section-title">功能图标</div>
                 <div class="icon-grid" id="icon-grid">
                     <!-- 由 JS 动态生成 -->
                 </div>
-                <input type="file" id="app-icon-upload-input" accept="image/*" style="display:none;" onchange="handleAppIconUpload(event)">
+                <div class="icon-editor" id="icon-editor">
+                    <div class="icon-editor-head">
+                        <span class="icon-editor-title" id="icon-editor-title">修改图标</span>
+                        <span class="icon-editor-done" onclick="closeIconEditor()">完成</span>
+                    </div>
+                    <div class="icon-editor-field">
+                        <label class="icon-editor-label">应用名称</label>
+                        <input class="icon-editor-input" id="icon-editor-name" type="text" maxlength="8" placeholder="应用名称" onchange="commitIconName(this.value)">
+                    </div>
+                    <div class="icon-editor-field">
+                        <label class="icon-editor-label">图标大小</label>
+                        <input class="icon-editor-range" id="icon-size-range" type="range" min="36" max="76" step="1" value="52" oninput="changeIconSize(this.value)">
+                        <span class="icon-editor-value" id="icon-size-value">52</span>
+                    </div>
+                    <div class="icon-editor-field">
+                        <label class="icon-editor-label">名称字号</label>
+                        <input class="icon-editor-range" id="name-size-range" type="range" min="9" max="16" step="1" value="11" oninput="changeNameSize(this.value)">
+                        <span class="icon-editor-value" id="name-size-value">11</span>
+                    </div>
+                    <div class="icon-editor-actions">
+                        <button class="customize-upload-btn" type="button" onclick="pickIconImage()">
+                            <svg class="cz-inline-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg> 上传图片
+                        </button>
+                        <button class="customize-upload-btn" type="button" onclick="resetIconFromEditor()">
+                            <svg class="cz-inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg> 恢复默认
+                        </button>
+                    </div>
+                </div>
+                <input type="file" id="app-icon-upload-input" accept="image/*" multiple style="display:none;" onchange="handleAppIconUpload(event)">
                 <button class="customize-upload-btn" onclick="resetAllAppIcons()" style="margin-top:8px;">
-                    <span>🔄</span> 恢复全部默认
+                    <svg class="cz-inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg> 恢复全部默认
                 </button>
             </div>
         </div>
@@ -1158,7 +1195,7 @@
             <div id="profile-view-mode">
                 <div class="profile-avatar-section">
                     <div class="profile-avatar-wrapper" onclick="changeAvatarFromProfile()">
-                        <img id="profile-avatar-img" src="https://api.dicebear.com/7.x/avataaars/svg?seed=me" alt="头像" class="profile-avatar-img">
+                        <img id="profile-avatar-img" src="assets/avatar-me.jpg" alt="头像" class="profile-avatar-img">
                         <div class="profile-avatar-edit">📷</div>
                     </div>
                     <div class="profile-name" id="profile-name">我</div>
@@ -1192,7 +1229,7 @@
                 </div>
 
                 <div class="profile-edit-avatar" onclick="changeAvatarFromProfile()">
-                    <img id="profile-edit-avatar-img" src="https://api.dicebear.com/7.x/avataaars/svg?seed=me" alt="头像">
+                    <img id="profile-edit-avatar-img" src="assets/avatar-me.jpg" alt="头像">
                     <div class="profile-edit-avatar-badge">📷 更换</div>
                 </div>
 
@@ -1743,7 +1780,7 @@
                         <div class="info">
                             <span class="name" id="userName">我</span>
                         </div>
-                        <img class="avatar" id="userAvatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=me&backgroundColor=b6e3f4" alt="头像" onclick="MomentsApp.openCollectionPanel()" style="cursor:pointer;">
+                        <img class="avatar" id="userAvatar" src="assets/avatar-me.jpg" alt="头像" onclick="MomentsApp.openCollectionPanel()" style="cursor:pointer;">
                     </div>
                     <span class="signature" id="userSignature">生活不止眼前的代码</span>
                 </div>
