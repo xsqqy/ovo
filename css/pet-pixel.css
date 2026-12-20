@@ -1,0 +1,293 @@
+/* ============================================================
+   像素宠物 —— Game Boy 灰度像素风（覆盖梦幻粉彩）
+   ============================================================ */
+
+.pet-container {
+    /* 覆盖原粉彩变量为灰阶像素调色板 */
+    --white: #f7f7f7;
+    --cream: #ececec;
+    --pink: #1a1a1a;
+    --pink-light: #e8e8e8;
+    --pink-dark: #1a1a1a;
+    --lavender: #7a7a7a;
+    --lavender-light: #eeeeee;
+    --lavender-dark: #555555;
+    --mint: #1a1a1a;
+    --mint-light: #e8e8e8;
+    --mint-dark: #555555;
+    --yellow: #8a8a8a;
+    --yellow-light: #efefef;
+    --peach: #1a1a1a;
+    --text: #1a1a1a;
+    --text-light: #7a7a7a;
+    --border: #1a1a1a;
+    --shadow: rgba(0, 0, 0, 0.18);
+    --purple: #555555;
+
+    font-family: "Press Start 2P", "Zpix", "Courier New", monospace;
+    background: #e4e4e4;
+    background-image:
+        linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+    background-size: 16px 16px;
+    image-rendering: pixelated;
+}
+
+/* 全部硬边，禁止圆角 */
+.pet-container * {
+    border-radius: 0 !important;
+}
+
+/* 标题与文本：像素字重 */
+.pet-container .main-title,
+.pet-container .pet-page-title,
+.pet-container .story-text,
+.pet-container .transition-title,
+.pet-container .pet-name-display,
+.pet-container .level-text,
+.pet-container .modal-header {
+    font-family: "Press Start 2P", "Zpix", "Courier New", monospace !important;
+    letter-spacing: 0;
+}
+
+/* 宠物图像：灰度 + 像素化放大 */
+.pet-container .pet-avatar img,
+.pet-container .pet-circle img,
+.pet-container .pet-card-avatar img,
+.pet-container .mate-pet-avatar,
+.pet-container .switch-pet-card img {
+    image-rendering: pixelated;
+    filter: grayscale(1) contrast(1.18) brightness(1.02);
+    border-radius: 0 !important;
+}
+
+/* 像素宠物图像挂载后同样处理 */
+#game-pet-img {
+    image-rendering: pixelated;
+    filter: grayscale(1) contrast(1.18) brightness(1.02);
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* 顶栏 */
+.pet-container .pet-page-nav {
+    background: #f2f2f2;
+    border-bottom: 3px solid #1a1a1a;
+}
+.pet-container .pet-back-btn {
+    background: #ffffff;
+    border: 2px solid #1a1a1a;
+    box-shadow: 2px 2px 0 #1a1a1a;
+    color: #1a1a1a;
+    font-size: 11px;
+}
+.pet-container .pet-back-btn:hover {
+    background: #1a1a1a;
+    color: #ffffff;
+}
+
+/* 卡片 / 面板：白底 + 粗黑边 + 硬阴影 */
+.pet-container .story-box,
+.pet-container .guide-box,
+.pet-container .input-card,
+.pet-container .dreamy-card,
+.pet-container .pet-card,
+.pet-container .status-cell,
+.pet-container .locker-item,
+.pet-container .shop-item,
+.pet-container .wardrobe-item,
+.pet-container .furniture-item,
+.pet-container .achievement-item,
+.pet-container .option-card,
+.pet-container .mate-pet-item,
+.pet-container .chart-item,
+.pet-container .task-item,
+.pet-container .house-desc {
+    background: #ffffff;
+    border: 2px solid #1a1a1a;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.16);
+}
+
+.pet-container .pet-card.selected,
+.pet-container .switch-pet-card.current,
+.pet-container .locker-tab.active,
+.pet-container .house-tab.active,
+.pet-container .shop-tab.active,
+.pet-container .breeding-tab.active {
+    background: #1a1a1a;
+    color: #ffffff;
+    border-color: #1a1a1a;
+}
+
+/* 宠物选择卡片文字 */
+.pet-container .pet-card.selected .pet-name,
+.pet-container .pet-card.selected .pet-tag {
+    color: #ffffff;
+}
+
+/* 宠物头像框：方形像素框 */
+.pet-container .pet-avatar {
+    border-radius: 0 !important;
+    border: 2px solid #1a1a1a;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+}
+
+/* 主宠物展示区：方形像素框 */
+.pet-container .pet-circle {
+    border-radius: 0 !important;
+    width: 150px;
+    height: 150px;
+    border: 4px solid #1a1a1a;
+    background: #ffffff;
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.18);
+    animation: none;
+}
+.pet-container .pet-showcase {
+    padding: 24px 0;
+}
+
+/* 气泡：方形 + 像素箭头 */
+.pet-container .speech-bubble {
+    border-radius: 0 !important;
+    border: 2px solid #1a1a1a;
+    background: #ffffff;
+    font-family: "Press Start 2P", "Zpix", "Courier New", monospace;
+    font-size: 11px;
+}
+.pet-container .speech-bubble::after {
+    display: none;
+}
+
+/* 按钮：像素 3D */
+.pet-container .dreamy-btn,
+.pet-container .action-btn,
+.pet-container .mini-btn,
+.pet-container .icon-btn,
+.pet-container .house-tab,
+.pet-container .breeding-tab,
+.pet-container .shop-tab,
+.pet-container .locker-tab,
+.pet-container .locker-sell-btn,
+.pet-container .wardrobe-item-btn,
+.pet-container .task-checkbox {
+    background: #ffffff !important;
+    border: 2px solid #1a1a1a !important;
+    color: #1a1a1a !important;
+    box-shadow: 3px 3px 0 #1a1a1a !important;
+    font-family: "Press Start 2P", "Zpix", "Courier New", monospace !important;
+    font-size: 10px !important;
+    transition: none;
+}
+.pet-container .dreamy-btn.primary,
+.pet-container .dreamy-btn.danger {
+    background: #1a1a1a !important;
+    color: #ffffff !important;
+}
+.pet-container .action-btn:hover,
+.pet-container .mini-btn:hover,
+.pet-container .icon-btn:hover,
+.pet-container .dreamy-btn:hover {
+    background: #1a1a1a !important;
+    color: #ffffff !important;
+    transform: translate(1px, 1px);
+    box-shadow: 2px 2px 0 #1a1a1a !important;
+}
+
+/* 状态条：黑边 + 灰阶填充 */
+.pet-container .status-bar,
+.pet-container .exp-bar,
+.pet-container .pet-card-bar,
+.pet-container .pregnant-progress {
+    height: 12px;
+    background: #ffffff;
+    border: 2px solid #1a1a1a;
+    overflow: hidden;
+}
+.pet-container .status-bar-fill,
+.pet-container .exp-fill {
+    background: #1a1a1a !important;
+}
+.pet-container .status-bar-fill.green { background: #3a3a3a !important; }
+.pet-container .status-bar-fill.yellow { background: #6a6a6a !important; }
+.pet-container .status-bar-fill.orange { background: #9a9a9a !important; }
+.pet-container .status-bar-fill.red { background: #b8b8b8 !important; }
+
+/* 弹窗：像素窗框 */
+.pet-container .modal {
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+.pet-container .modal-content {
+    background: #f2f2f2;
+    border: 4px solid #1a1a1a;
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.28);
+}
+.pet-container .modal-header,
+.pet-container .modal-header.pink,
+.pet-container .modal-header.purple,
+.pet-container .modal-header.mint,
+.pet-container .modal-header.yellow {
+    background: #1a1a1a;
+    color: #ffffff;
+    border-bottom: 3px solid #000000;
+}
+.pet-container .modal-footer {
+    border-top: 3px solid #1a1a1a;
+}
+
+/* 状态/图标单元格 */
+.pet-container .status-value,
+.pet-container .shop-item-price,
+.pet-container .pregnant-days,
+.pet-container .pet-card-value.sick {
+    color: #1a1a1a;
+}
+
+/* 成就弹窗 */
+.pet-container .achievement-popup-content {
+    background: #ffffff;
+    border: 4px solid #1a1a1a;
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.3);
+    animation: none;
+}
+
+/* Toast */
+.pet-container .toast {
+    background: #1a1a1a;
+    color: #ffffff;
+    border: 2px solid #1a1a1a;
+    font-family: "Press Start 2P", "Zpix", "Courier New", monospace;
+    font-size: 11px;
+}
+
+/* 图标按钮里的 emoji 兜底：灰度 */
+.pet-container .icon-btn,
+.pet-container .mini-btn,
+.pet-container .btn-icon,
+.pet-container .modal-icon,
+.pet-container .status-icon,
+.pet-container .story-icon,
+.pet-container .transition-icon,
+.pet-container .title-icon,
+.pet-container .locker-item-icon,
+.pet-container .shop-item-icon,
+.pet-container .wardrobe-item-icon,
+.pet-container .furniture-item-icon,
+.pet-container .achievement-icon,
+.pet-container .chart-icon,
+.pet-container .option-icon {
+    filter: grayscale(1) contrast(1.15);
+}
+
+/* 像素 SVG 精灵 */
+.pet-container svg.pixel-icon {
+    display: inline-block;
+    vertical-align: middle;
+    image-rendering: pixelated;
+}
