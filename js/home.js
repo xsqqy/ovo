@@ -171,14 +171,14 @@
             name: '我',
             id: '@my_profile',
             avatar: 'assets/avatar-me.jpg',
-            signature: '"今天也要加油呀 ✨"',
+            signature: '"今天也要好好生活"',
             startDate: '' // 留空则默认从会话开始第一天计算
         },
         partner: {
             name: '梦角',
             id: '@dream_partner',
             avatar: 'assets/avatar-partner.jpg',
-            signature: '"和你在一起的每一天都很开心 💕"',
+            signature: '"和你在一起的每一天都很开心"',
             startDate: '' // 留空则默认从会话开始第一天计算
         }
     };
@@ -1160,7 +1160,9 @@
             paintIcon(app);
             paintAppName(app);
         });
+        if (typeof paintDockApps === 'function') paintDockApps();
         applyIconMetrics();
+        if (typeof applyDeskPositions === 'function') applyDeskPositions();
     }
     window.paintAllIcons = paintAllIcons;
 
@@ -1230,6 +1232,7 @@
         if (v) customAppNames[currentIconTarget] = v;
         else delete customAppNames[currentIconTarget];
         paintAppName(currentIconTarget);
+        if (typeof window.paintDockApps === 'function') window.paintDockApps();
         homeSetItem('home_app_names', JSON.stringify(customAppNames));
         renderIconGrid();
     };
@@ -1297,6 +1300,7 @@
         targets.forEach(function (app, i) {
             readIconFile(files[i], function (url) {
                 customAppIcons[app] = url;
+        if (typeof window.paintDockApps === 'function') window.paintDockApps();
                 paintIcon(app);
                 finish();
             });
@@ -1306,6 +1310,7 @@
     window.resetAppIcon = function (app) {
         if (!app) return;
         delete customAppIcons[app];
+        if (typeof window.paintDockApps === 'function') window.paintDockApps();
         paintIcon(app);
         renderIconGrid();
         homeSetItem('home_app_icons', JSON.stringify(customAppIcons));
@@ -2012,11 +2017,11 @@
             const defaults = who === 'me' ? {
                 name: '我', id: '@my_profile',
                 avatar: 'assets/avatar-me.jpg',
-                signature: '"今天也要加油呀 ✨"', startDate: ''
+                signature: '"今天也要好好生活"', startDate: ''
             } : {
                 name: '梦角', id: '@dream_partner',
                 avatar: 'assets/avatar-partner.jpg',
-                signature: '"和你在一起的每一天都很开心 💕"', startDate: ''
+                signature: '"和你在一起的每一天都很开心"', startDate: ''
             };
             profileData[who] = { ...defaults };
 
@@ -2266,13 +2271,11 @@
         // 更新标题显示
         updateHeroTitleFromProfiles();
 
-        // 初始化应用拖拽功能
-        initAppDragAndDrop();
-
-        // 图标尺寸 / 桌面组件 / 全区域翻页
+        // 图标尺寸
         applyIconMetrics();
-        window.renderHomeWidgets();
-        initHomeSwipe();
+
+        // 自由桌面画布（多页 / 自由拖动 / 组件）
+        initDeskCanvas();
     };
 
     // ========== 应用图标长按拖拽功能 ==========
@@ -2914,6 +2917,724 @@
             else window.switchAppsPage(currentAppsPage - 1);
         }, { passive: true });
     }
+
+    // ============================================================
+    // 自由桌面：多页画布 / 图标与组件自由拖动
+    // ============================================================
+    const DOCK_APP_DEFS = [
+        { id: 'dock-appearance', name: '外观设置', icon: '<i class="fas fa-palette"></i>', nav: 0 },
+        { id: 'dock-cards', name: '字卡库', icon: '<i class="fas fa-comment-dots"></i>', nav: 1 },
+        { id: 'dock-chat', name: '聊天设置', icon: '<i class="fas fa-sliders-h"></i>', nav: 2 },
+        { id: 'dock-stats', name: '消息统计', icon: '<i class="fas fa-chart-bar"></i>', nav: 3 },
+        { id: 'dock-moments', name: '朋友圈', icon: '<i class="fas fa-users"></i>', nav: 4 }
+    ];
+    DOCK_APP_DEFS.forEach(function (def) {
+        if (!defaultAppIcons[def.id]) defaultAppIcons[def.id] = def.icon;
+        if (!appNameDefaults[def.id]) appNameDefaults[def.id] = def.name;
+        if (appIconOrder.indexOf(def.id) === -1) appIconOrder.push(def.id);
+    });
+
+    function paintDockApps() {
+        const navItems = document.querySelectorAll('.home-nav-bar .home-nav-item');
+        DOCK_APP_DEFS.forEach(function (def) {
+            const item = navItems[def.nav];
+            if (!item) return;
+            const iconBox = item.querySelector('.home-nav-icon');
+            if (iconBox) {
+                const badge = iconBox.querySelector('.nav-badge');
+                iconBox.innerHTML = customAppIcons[def.id]
+                    ? '<img src="' + customAppIcons[def.id] + '" alt="">'
+                    : (defaultAppIcons[def.id] || '');
+                if (badge) iconBox.appendChild(badge);
+            }
+            const label = item.querySelector('.home-nav-label');
+            if (label) label.textContent = customAppNames[def.id] || appNameDefaults[def.id] || def.name;
+        });
+    }
+    window.paintDockApps = paintDockApps;
+
+    const DESK_WIDGET_TYPES = [
+        { id: 'hero', name: '资料卡', desc: '头像、昵称与签名', w: 0.94 },
+        { id: 'clock', name: '时间日期', desc: '大字时间与日期', w: 0.62 },
+        { id: 'note', name: '便签', desc: '随手写一句话', w: 0.94 },
+        { id: 'countdown', name: '纪念日', desc: '距离某个日子还有多少天', w: 0.6 },
+        { id: 'photo', name: '照片框', desc: '放一张图，可换圆角或圆形', w: 0.44 }
+    ];
+    const DESK_APP_IDS = ['shop', 'chat', 'mailbox', 'moyu', 'call-records', 'diary', 'fortune', 'mood', 'calendar', 'decide', 'gift-cabinet', 'stats', 'accounting', 'pet', 'ta-phone', 'map'];
+
+    let deskPages = parseInt(homeGetItem('home_desk_pages') || '2', 10);
+    if (!(deskPages >= 1 && deskPages <= 6)) deskPages = 2;
+    let appPositions = {};
+    try { appPositions = JSON.parse(homeGetItem('home_app_positions') || '{}') || {}; } catch (e) { appPositions = {}; }
+    let deskWidgets = null;
+    try { deskWidgets = JSON.parse(homeGetItem('home_desk_widgets') || 'null'); } catch (e) { deskWidgets = null; }
+    if (!Array.isArray(deskWidgets) || !deskWidgets.length) deskWidgets = defaultDeskWidgets();
+
+    let deskPrepared = false;
+    let deskPageIndex = 0;
+    let deskPressTimer = null;
+    let deskPending = null;
+    let deskDrag = null;
+    let deskSwipe = null;
+    let deskSuppressClick = false;
+    let deskPhotoPickId = null;
+
+    function deskClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function defaultDeskWidgets() {
+        return [
+            { id: 'hero', type: 'hero', p: 0, x: 0.03, y: 0.012, w: 0.94 },
+            { id: 'note', type: 'note', p: 1, x: 0.03, y: 0.02, w: 0.94 },
+            { id: 'countdown', type: 'countdown', p: 1, x: 0.03, y: 0.235, w: 0.6 }
+        ];
+    }
+
+    function saveDeskState() {
+        homeSetItem('home_desk_pages', String(deskPages));
+        homeSetItem('home_app_positions', JSON.stringify(appPositions));
+        try { homeSetItem('home_desk_widgets', JSON.stringify(deskWidgets)); } catch (e) {}
+    }
+
+    function deskDefaultPage(app) {
+        const idx = DESK_APP_IDS.indexOf(app);
+        return idx >= 11 ? 1 : 0;
+    }
+
+    function deskItemApp(el) {
+        const icon = el.querySelector('.app-icon');
+        return icon && icon.dataset.app;
+    }
+
+    function prepareDesk() {
+        if (deskPrepared) return;
+        const pager = document.getElementById('apps-pager');
+        if (!pager) return;
+
+        if (!document.getElementById('desk-stash')) {
+            const stash = document.createElement('div');
+            stash.id = 'desk-stash';
+            stash.style.display = 'none';
+            document.body.appendChild(stash);
+        }
+        const stashEl = document.getElementById('desk-stash');
+
+        // 如果组件节点已经在 pager 里（重复初始化），先搬回暂存区，避免被清空
+        const heroNode = document.getElementById('hero-card');
+        if (heroNode && pager.contains(heroNode)) stashEl.appendChild(heroNode);
+        const clockNode = document.querySelector('.standalone-time');
+        if (clockNode && pager.contains(clockNode)) stashEl.appendChild(clockNode);
+
+        const items = Array.prototype.slice.call(pager.querySelectorAll('.app-item'));
+        pager.innerHTML = '';
+        pager.classList.add('desk-pager');
+
+        for (let i = 0; i < deskPages; i++) {
+            const page = document.createElement('div');
+            page.className = 'apps-page' + (i === 0 ? ' active' : '');
+            page.dataset.page = String(i);
+            pager.appendChild(page);
+        }
+        const dots = document.createElement('div');
+        dots.className = 'apps-dots';
+        dots.id = 'apps-dots';
+        pager.appendChild(dots);
+
+        items.forEach(function (it) {
+            const app = deskItemApp(it);
+            if (!app) return;
+            const rec = appPositions[app];
+            let p = rec && typeof rec.p === 'number' ? rec.p : deskDefaultPage(app);
+            p = deskClamp(p, 0, deskPages - 1);
+            const target = pager.querySelector('.apps-page[data-page="' + p + '"]');
+            if (target) target.appendChild(it);
+        });
+
+        deskPrepared = true;
+        deskPageIndex = 0;
+    }
+
+    function renderDeskDots() {
+        const dots = document.getElementById('apps-dots');
+        if (!dots) return;
+        dots.innerHTML = '';
+        for (let i = 0; i < deskPages; i++) {
+            const d = document.createElement('span');
+            d.className = 'apps-dot' + (i === deskPageIndex ? ' active' : '');
+            d.onclick = (function (k) {
+                return function (e) { e.stopPropagation(); window.switchAppsPage(k); };
+            })(i);
+            dots.appendChild(d);
+        }
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'apps-dot-add';
+        add.title = '添加页面';
+        add.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+        add.onclick = function (e) { e.stopPropagation(); window.addDeskPage(); };
+        dots.appendChild(add);
+    }
+
+    window.switchAppsPage = function (pageIndex) {
+        const pager = document.getElementById('apps-pager');
+        if (!pager) return;
+        const pages = pager.querySelectorAll('.apps-page');
+        if (!pages.length) return;
+        const idx = deskClamp(pageIndex, 0, pages.length - 1);
+        pages.forEach(function (p, i) { p.classList.toggle('active', i === idx); });
+        pager.querySelectorAll('.apps-dot').forEach(function (d, i) { d.classList.toggle('active', i === idx); });
+        deskPageIndex = idx;
+        currentAppsPage = idx;
+    };
+
+    window.addDeskPage = function () {
+        if (deskPages >= 6) return;
+        deskPages += 1;
+        const pager = document.getElementById('apps-pager');
+        const page = document.createElement('div');
+        page.className = 'apps-page';
+        page.dataset.page = String(deskPages - 1);
+        const dots = document.getElementById('apps-dots');
+        if (pager && dots) pager.insertBefore(page, dots);
+        saveDeskState();
+        renderDesk();
+        window.switchAppsPage(deskPages - 1);
+    };
+
+    window.removeDeskPage = function () {
+        if (deskPages <= 1) return;
+        const last = deskPages - 1;
+        Object.keys(appPositions).forEach(function (app) {
+            if (appPositions[app] && appPositions[app].p === last) delete appPositions[app];
+        });
+        deskWidgets = deskWidgets.filter(function (w) { return w.p !== last; });
+        const pager = document.getElementById('apps-pager');
+        const page = pager ? pager.querySelector('.apps-page[data-page="' + last + '"]') : null;
+        if (page) page.remove();
+        deskPages = last;
+        saveDeskState();
+        renderDesk();
+        window.switchAppsPage(Math.min(deskPageIndex, deskPages - 1));
+    };
+
+    function buildDeskPhoto(rec) {
+        const box = document.createElement('div');
+        box.className = 'desk-photo' + (rec.shape === 'circle' ? ' is-circle' : (rec.shape === 'square' ? ' is-square' : ''));
+        if (rec.img) {
+            const img = document.createElement('img');
+            img.src = rec.img;
+            img.alt = '';
+            box.appendChild(img);
+        } else {
+            const empty = document.createElement('div');
+            empty.className = 'desk-photo-empty';
+            empty.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><span>添加图片</span>';
+            box.appendChild(empty);
+        }
+        box.addEventListener('click', function (e) {
+            e.stopPropagation();
+            deskPickPhoto(rec.id);
+        });
+        return box;
+    }
+
+    function deskPickPhoto(id) {
+        deskPhotoPickId = id;
+        let input = document.getElementById('desk-photo-input');
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.id = 'desk-photo-input';
+            input.style.display = 'none';
+            input.addEventListener('change', handleDeskPhotoFile);
+            document.body.appendChild(input);
+        }
+        input.value = '';
+        input.click();
+    }
+
+    function handleDeskPhotoFile(e) {
+        const file = e.target.files && e.target.files[0];
+        const id = deskPhotoPickId;
+        if (!file || !id) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+                const max = 900;
+                let w = img.width;
+                let h = img.height;
+                if (w > max || h > max) {
+                    const r = Math.min(max / w, max / h);
+                    w = Math.round(w * r);
+                    h = Math.round(h * r);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                const data = canvas.toDataURL('image/jpeg', 0.82);
+                const rec = deskWidgets.filter(function (x) { return x.id === id; })[0];
+                if (!rec) return;
+                rec.img = data;
+                saveDeskState();
+                const wrap = document.querySelector('.desk-widget[data-id="' + id + '"]');
+                if (wrap) {
+                    const inner = wrap.querySelector('.desk-widget-inner');
+                    inner.innerHTML = '';
+                    inner.appendChild(buildDeskPhoto(rec));
+                }
+                applyDeskPositions();
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function renderDeskWidgetsIntoPages(pages) {
+        const stash = document.getElementById('desk-stash');
+        Array.prototype.slice.call(document.querySelectorAll('.desk-widget')).forEach(function (wrap) {
+            const alive = deskWidgets.some(function (x) { return x.id === wrap.dataset.id; });
+            if (alive) return;
+            const hero = wrap.querySelector('#hero-card');
+            const clock = wrap.querySelector('.standalone-time');
+            if (hero && stash) stash.appendChild(hero);
+            if (clock && stash) stash.appendChild(clock);
+            wrap.remove();
+        });
+
+        deskWidgets.forEach(function (rec) {
+            let wrap = document.querySelector('.desk-widget[data-id="' + rec.id + '"]');
+            if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.className = 'desk-widget';
+                wrap.dataset.id = rec.id;
+                wrap.dataset.type = rec.type;
+                const inner = document.createElement('div');
+                inner.className = 'desk-widget-inner';
+                wrap.appendChild(inner);
+                let content = null;
+                if (rec.type === 'hero') content = document.getElementById('hero-card');
+                else if (rec.type === 'clock') content = document.querySelector('.standalone-time');
+                else if (rec.type === 'note') content = buildNoteWidget();
+                else if (rec.type === 'countdown') content = buildCountdownWidget();
+                else if (rec.type === 'photo') content = buildDeskPhoto(rec);
+                if (content) inner.appendChild(content);
+                else wrap.remove();
+            }
+            if (!wrap) return;
+            const p = deskClamp(rec.p || 0, 0, pages.length - 1);
+            if (pages[p] && wrap.parentElement !== pages[p]) pages[p].appendChild(wrap);
+        });
+    }
+
+    let deskApplyRetry = null;
+
+    function applyDeskPositions() {
+        const pager = document.getElementById('apps-pager');
+        if (!pager || !pager.classList.contains('desk-pager')) return;
+        // 桌面还没显示或尺寸没算出来时不要排，否则会把图标排到错位置
+        if (pager.clientWidth < 120 || pager.clientHeight < 120) {
+            if (!deskApplyRetry) {
+                deskApplyRetry = setTimeout(function () {
+                    deskApplyRetry = null;
+                    applyDeskPositions();
+                }, 260);
+            }
+            return;
+        }
+        const W = pager.clientWidth;
+        const H = pager.clientHeight;
+        const pages = pager.querySelectorAll('.apps-page');
+        const cell = Math.min(96, Math.floor((W - 12) / 4));
+        const rowH = appIconSize + 42;
+
+        pages.forEach(function (page, pi) {
+            let bottom = 6;
+            page.querySelectorAll('.desk-widget').forEach(function (wrap) {
+                const rec = deskWidgets.filter(function (x) { return x.id === wrap.dataset.id; })[0];
+                if (!rec || rec.p !== pi) { wrap.style.display = 'none'; return; }
+                wrap.style.display = 'block';
+                const width = deskClamp((rec.w || 0.6) * W, 120, W - 8);
+                wrap.style.width = width + 'px';
+                wrap.style.left = deskClamp((rec.x || 0.03) * W, 0, Math.max(0, W - width)) + 'px';
+                wrap.style.top = Math.max(0, (rec.y || 0.02) * H) + 'px';
+                bottom = Math.max(bottom, parseFloat(wrap.style.top) + wrap.offsetHeight + 12);
+            });
+
+            let flow = 0;
+            page.querySelectorAll('.app-item').forEach(function (it) {
+                const app = deskItemApp(it);
+                const rec = app && appPositions[app];
+                let left;
+                let top;
+                if (rec && rec.p === pi) {
+                    left = rec.x * W;
+                    top = rec.y * H;
+                } else {
+                    const col = flow % 4;
+                    const row = Math.floor(flow / 4);
+                    left = 6 + col * ((W - 12) / 4) + (((W - 12) / 4) - cell) / 2;
+                    top = bottom + row * rowH;
+                    flow += 1;
+                }
+                it.style.width = cell + 'px';
+                it.style.left = deskClamp(left, 0, Math.max(0, W - cell)) + 'px';
+                it.style.top = deskClamp(top, 0, Math.max(0, H - 72)) + 'px';
+            });
+        });
+    }
+
+    function renderDesk() {
+        const pager = document.getElementById('apps-pager');
+        if (!pager) return;
+        if (!deskPrepared) prepareDesk();
+        const pages = Array.prototype.slice.call(pager.querySelectorAll('.apps-page'));
+        while (pages.length < deskPages) {
+            const page = document.createElement('div');
+            page.className = 'apps-page';
+            page.dataset.page = String(pages.length);
+            const dots = document.getElementById('apps-dots');
+            if (dots) pager.insertBefore(page, dots);
+            else pager.appendChild(page);
+            pages.push(page);
+        }
+
+        const itemMap = {};
+        pager.querySelectorAll('.app-item').forEach(function (it) {
+            const app = deskItemApp(it);
+            if (app) itemMap[app] = it;
+        });
+        DESK_APP_IDS.forEach(function (app) {
+            const it = itemMap[app];
+            if (!it) return;
+            const rec = appPositions[app];
+            let p = rec && typeof rec.p === 'number' ? rec.p : deskDefaultPage(app);
+            p = deskClamp(p, 0, pages.length - 1);
+            if (pages[p] && it.parentElement !== pages[p]) pages[p].appendChild(it);
+            it.classList.add('desk-app');
+        });
+
+        renderDeskWidgetsIntoPages(pages);
+        applyDeskPositions();
+        renderDeskDots();
+        window.switchAppsPage(deskPageIndex);
+        renderDeskWidgetList();
+    }
+    window.renderDesk = renderDesk;
+    window.refreshDesk = function () { applyDeskPositions(); };
+
+    function renderDeskWidgetList() {
+        const host = document.getElementById('home-widget-list');
+        if (host) {
+            host.innerHTML = '';
+            DESK_WIDGET_TYPES.forEach(function (def) {
+                const has = deskWidgets.some(function (w) { return w.type === def.id; });
+                const row = document.createElement('div');
+                row.className = 'widget-row';
+                const info = document.createElement('div');
+                info.className = 'widget-row-info';
+                const name = document.createElement('div');
+                name.className = 'widget-row-name';
+                name.textContent = def.name;
+                const desc = document.createElement('div');
+                desc.className = 'widget-row-desc';
+                desc.textContent = def.desc;
+                info.appendChild(name);
+                info.appendChild(desc);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'widget-row-btn' + (has ? ' is-on' : '');
+                btn.textContent = has ? '移除' : '添加';
+                btn.onclick = function () { window.toggleHomeWidget(def.id); };
+                row.appendChild(info);
+                row.appendChild(btn);
+                host.appendChild(row);
+            });
+        }
+
+        const pageHost = document.getElementById('home-page-list');
+        if (pageHost) {
+            pageHost.innerHTML = '';
+            const row = document.createElement('div');
+            row.className = 'widget-row';
+            const info = document.createElement('div');
+            info.className = 'widget-row-info';
+            const name = document.createElement('div');
+            name.className = 'widget-row-name';
+            name.textContent = '当前 ' + deskPages + ' 页';
+            const desc = document.createElement('div');
+            desc.className = 'widget-row-desc';
+            desc.textContent = '左右滑动翻页，长按图标或组件拖动位置';
+            info.appendChild(name);
+            info.appendChild(desc);
+            const btns = document.createElement('div');
+            btns.className = 'page-btn-row';
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'widget-row-btn';
+            add.textContent = '加一页';
+            add.onclick = function () { window.addDeskPage(); };
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'widget-row-btn';
+            del.textContent = '删末页';
+            del.onclick = function () { window.removeDeskPage(); };
+            btns.appendChild(add);
+            btns.appendChild(del);
+            row.appendChild(info);
+            row.appendChild(btns);
+            pageHost.appendChild(row);
+        }
+    }
+
+    window.renderHomeWidgets = function () { renderDesk(); };
+
+    window.toggleHomeWidget = function (type) {
+        const types = deskWidgets.map(function (w) { return w.type; });
+        const idx = types.indexOf(type);
+        if (idx > -1) {
+            deskWidgets.splice(idx, 1);
+        } else {
+            const def = DESK_WIDGET_TYPES.filter(function (d) { return d.id === type; })[0] || { id: type, w: 0.6 };
+            deskWidgets.push({
+                id: type + '-' + Date.now().toString(36),
+                type: type,
+                p: deskPageIndex,
+                x: 0.04,
+                y: 0.06,
+                w: def.w || 0.6
+            });
+        }
+        saveDeskState();
+        renderDesk();
+    };
+
+    function deskHitAt(target) {
+        if (!target || !target.closest) return null;
+        if (target.closest('.apps-dots') || target.closest('.home-nav-bar')) return null;
+        const item = target.closest('.app-item');
+        if (item) return { el: item, kind: 'app' };
+        const wrap = target.closest('.desk-widget');
+        if (wrap) {
+            if (target.closest('input,textarea,select,button,[contenteditable="true"],.desk-photo')) return null;
+            return { el: wrap, kind: 'widget' };
+        }
+        return null;
+    }
+
+    function deskBeginDrag(hit, x, y) {
+        const page = hit.el.closest('.apps-page');
+        if (!page) return;
+        const rect = hit.el.getBoundingClientRect();
+        const prect = page.getBoundingClientRect();
+        deskDrag = {
+            hit: hit,
+            page: page,
+            offX: x - rect.left,
+            offY: y - rect.top,
+            pw: prect.width,
+            ph: prect.height,
+            left: parseFloat(hit.el.style.left) || 0,
+            top: parseFloat(hit.el.style.top) || 0
+        };
+        hit.el.classList.add('desk-dragging');
+        if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) {} }
+    }
+
+    function deskMoveDrag(x, y) {
+        const d = deskDrag;
+        if (!d) return;
+        const prect = d.page.getBoundingClientRect();
+        const w = d.hit.el.offsetWidth;
+        const h = d.hit.el.offsetHeight;
+        const left = deskClamp(x - d.offX - prect.left, 0, Math.max(0, d.pw - w));
+        const top = deskClamp(y - d.offY - prect.top, 0, Math.max(0, d.ph - h));
+        d.hit.el.style.left = left + 'px';
+        d.hit.el.style.top = top + 'px';
+        d.left = left;
+        d.top = top;
+    }
+
+    function deskFinishDrag() {
+        const d = deskDrag;
+        deskDrag = null;
+        if (!d) return;
+        const el = d.hit.el;
+        el.classList.remove('desk-dragging');
+        const pi = parseInt(d.page.dataset.page, 10) || 0;
+        const rx = d.left / (d.pw || 1);
+        const ry = d.top / (d.ph || 1);
+        if (d.hit.kind === 'app') {
+            const app = deskItemApp(el);
+            if (app) {
+                appPositions[app] = { p: pi, x: rx, y: ry };
+                saveDeskState();
+            }
+        } else {
+            const rec = deskWidgets.filter(function (w) { return w.id === el.dataset.id; })[0];
+            if (rec) {
+                rec.p = pi;
+                rec.x = rx;
+                rec.y = ry;
+                saveDeskState();
+            }
+        }
+        deskSuppressClick = true;
+        setTimeout(function () { deskSuppressClick = false; }, 400);
+        applyDeskPositions();
+    }
+
+    function onDeskMouseMove(e) {
+        if (deskDrag) {
+            e.preventDefault();
+            deskMoveDrag(e.clientX, e.clientY);
+            return;
+        }
+        if (deskPending && Math.hypot(e.clientX - deskPending.x, e.clientY - deskPending.y) > 8) {
+            clearTimeout(deskPressTimer);
+            deskPending = null;
+        }
+    }
+
+    function onDeskMouseUp(e) {
+        document.removeEventListener('mousemove', onDeskMouseMove);
+        document.removeEventListener('mouseup', onDeskMouseUp);
+        clearTimeout(deskPressTimer);
+        deskPending = null;
+        if (deskDrag) { deskFinishDrag(); return; }
+        const s = deskSwipe;
+        deskSwipe = null;
+        if (!s) return;
+        const dx = e.clientX - s.x;
+        const dy = e.clientY - s.y;
+        if (Math.abs(dx) >= 45 && Math.abs(dx) >= Math.abs(dy) * 1.2) {
+            window.switchAppsPage(deskPageIndex + (dx < 0 ? 1 : -1));
+        }
+    }
+
+    function bindDeskEvents() {
+        const pager = document.getElementById('apps-pager');
+        if (!pager || pager.dataset.deskEvents === '1') return;
+        pager.dataset.deskEvents = '1';
+
+        pager.addEventListener('touchstart', function (e) {
+            if (e.touches.length !== 1) return;
+            const t = e.touches[0];
+            const hit = deskHitAt(e.target);
+            deskSwipe = { x: t.clientX, y: t.clientY, moved: false };
+            if (!hit) return;
+            deskPending = { hit: hit, x: t.clientX, y: t.clientY };
+            clearTimeout(deskPressTimer);
+            deskPressTimer = setTimeout(function () {
+                if (!deskPending) return;
+                deskBeginDrag(deskPending.hit, deskPending.x, deskPending.y);
+                deskPending = null;
+            }, 300);
+        }, { passive: true });
+
+        pager.addEventListener('touchmove', function (e) {
+            const t = e.touches[0];
+            if (!t) return;
+            if (deskDrag) {
+                e.preventDefault();
+                deskMoveDrag(t.clientX, t.clientY);
+                return;
+            }
+            if (deskSwipe && (Math.abs(t.clientX - deskSwipe.x) > 8 || Math.abs(t.clientY - deskSwipe.y) > 8)) {
+                deskSwipe.moved = true;
+            }
+            if (deskPending && Math.hypot(t.clientX - deskPending.x, t.clientY - deskPending.y) > 8) {
+                clearTimeout(deskPressTimer);
+                deskPending = null;
+            }
+        }, { passive: false });
+
+        pager.addEventListener('touchend', function (e) {
+            clearTimeout(deskPressTimer);
+            deskPending = null;
+            if (deskDrag) { deskFinishDrag(); return; }
+            const s = deskSwipe;
+            deskSwipe = null;
+            if (!s) return;
+            const t = e.changedTouches && e.changedTouches[0];
+            if (!t) return;
+            const dx = t.clientX - s.x;
+            const dy = t.clientY - s.y;
+            if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+            window.switchAppsPage(deskPageIndex + (dx < 0 ? 1 : -1));
+        });
+
+        pager.addEventListener('touchcancel', function () {
+            clearTimeout(deskPressTimer);
+            deskPending = null;
+            if (deskDrag) deskFinishDrag();
+            deskSwipe = null;
+        });
+
+        pager.addEventListener('mousedown', function (e) {
+            if (e.button !== 0) return;
+            const hit = deskHitAt(e.target);
+            deskSwipe = { x: e.clientX, y: e.clientY, moved: false };
+            if (!hit) return;
+            deskPending = { hit: hit, x: e.clientX, y: e.clientY };
+            clearTimeout(deskPressTimer);
+            deskPressTimer = setTimeout(function () {
+                if (!deskPending) return;
+                deskBeginDrag(deskPending.hit, deskPending.x, deskPending.y);
+                deskPending = null;
+            }, 300);
+            document.addEventListener('mousemove', onDeskMouseMove);
+            document.addEventListener('mouseup', onDeskMouseUp);
+        });
+
+        pager.addEventListener('click', function (e) {
+            if (deskSuppressClick) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
+    }
+
+    function initDeskCanvas() {
+        if (!deskPrepared) prepareDesk();
+        bindDeskEvents();
+        renderDesk();
+        window.addEventListener('resize', function () { applyDeskPositions(); });
+        if (window.ResizeObserver) {
+            try {
+                new ResizeObserver(function () { applyDeskPositions(); }).observe(pager);
+            } catch (e) {}
+        }
+        setTimeout(applyDeskPositions, 200);
+        setTimeout(applyDeskPositions, 900);
+        setTimeout(applyDeskPositions, 2000);
+
+        const homeEl = document.getElementById('home-container');
+        if (window.MutationObserver && homeEl && homeEl.dataset.deskObserve !== '1') {
+            homeEl.dataset.deskObserve = '1';
+            new MutationObserver(function () {
+                if (homeEl.classList.contains('active')) setTimeout(applyDeskPositions, 50);
+            }).observe(homeEl, { attributes: true, attributeFilter: ['class'] });
+        }
+        if (typeof window.showHomePage === 'function' && !window.showHomePage.__deskWrapped) {
+            const origShow = window.showHomePage;
+            const wrapped = function () {
+                const r = origShow.apply(this, arguments);
+                setTimeout(applyDeskPositions, 60);
+                return r;
+            };
+            wrapped.__deskWrapped = true;
+            window.showHomePage = wrapped;
+        }
+        if (!window.__deskVisBound) {
+            window.__deskVisBound = true;
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) setTimeout(applyDeskPositions, 80);
+            });
+        }
+    }
+    window.initDeskCanvas = initDeskCanvas;
 
     // 主题预设点击 - 直接绑定到 document 确保一定能触发
     document.addEventListener('click', function(e) {
