@@ -382,7 +382,7 @@
         var bar = modal.querySelector(':scope > .ovo-topbar');
         var titleEl = bar && bar.querySelector('.ovo-title');
         var backBtn = bar && bar.querySelector('.ovo-back');
-        var baseTitle = '外观设置';
+        var baseTitle = 'Appearance';
 
         function subOpen() {
             var box = document.getElementById('appearance-panel-container');
