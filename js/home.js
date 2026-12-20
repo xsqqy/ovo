@@ -695,6 +695,12 @@
         const heroBg = document.getElementById('hero-bg-inner');
         if (heroBg) heroBg.style.background = bg;
 
+        // 选了卡片背景就让位给用户的选择（去掉 polish.css 里那层 !important 兜底）
+        try {
+            if (preset === 'default') document.documentElement.removeAttribute('data-card-bg');
+            else document.documentElement.setAttribute('data-card-bg', '1');
+        } catch (e) {}
+
         document.querySelectorAll('#bg-presets .bg-preset').forEach(el => {
             el.classList.toggle('active', el.dataset.bg === preset);
         });
@@ -733,6 +739,7 @@
             const url = e.target.result;
             const heroBg = document.getElementById('hero-bg-inner');
             if (heroBg) heroBg.style.background = `url(${url}) center/cover no-repeat`;
+            try { document.documentElement.setAttribute('data-card-bg', '1'); } catch (e) {}
 
             document.querySelectorAll('#bg-presets .bg-preset').forEach(el => el.classList.remove('active'));
             // 使用大容量存储保存自定义背景 URL
