@@ -1587,13 +1587,8 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     if (messageDate !== prevDate) {
         const dateDivider = document.createElement('div');
         dateDivider.className = 'date-divider';
-        const today = new Date().toDateString();
-        const yesterday = new Date(Date.now() - 86400000).toDateString();
-        const displayDate = (messageDate === today) ? '今天' : (messageDate === yesterday) ? '昨天' : new Date(msg.timestamp).toLocaleDateString('zh-CN', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
+        const _d = new Date(msg.timestamp);
+        const displayDate = (_d.getMonth() + 1) + '/' + _d.getDate();
         dateDivider.innerHTML = `<span>${displayDate}</span>`;
         fragment.appendChild(dateDivider);
         lastSenderRef.current = null;

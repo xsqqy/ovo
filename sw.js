@@ -7,7 +7,7 @@
      3. HTML / JS / CSS 一律 network-first + no-store，永远先拿服务器最新
      4. 每次部署改 SW_VERSION 即可触发更新（版本号写进缓存名）
    ============================================================ */
-var SW_VERSION = '2026-12-21.18';
+var SW_VERSION = '2026-12-21.19';
 var CACHE = 'chuanxun-shell-' + SW_VERSION;
 var PRECACHE = [
   './', './index.html', './manifest.webmanifest', './lockscreen.html',

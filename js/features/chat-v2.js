@@ -560,6 +560,103 @@
         }
     }
 
+    /* ---------- 输入区：图标与位置 ---------- */
+    function inputIcons() {
+        var wrap = document.querySelector('.input-area');
+        if (!wrap) return;
+        var collapseBtn = document.getElementById('collapse-expand-btn');
+        var attach = document.getElementById('attachment-btn');
+        var send = document.getElementById('send-btn');
+        var buttons = wrap.querySelector('.input-buttons');
+
+        /* 图片按钮挪到右侧、发送按钮前面 */
+        if (attach && buttons && send && attach.parentNode !== buttons) {
+            buttons.insertBefore(attach, send);
+        }
+        if (collapseBtn) {
+            collapseBtn.style.setProperty('display', 'inline-flex', 'important');
+        }
+
+        var gray = '#8B8595';
+        if (collapseBtn && !collapseBtn.dataset.c2svg) {
+            collapseBtn.dataset.c2svg = '1';
+            collapseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M6 18L18 6"/></svg>';
+        }
+        if (attach && !attach.dataset.c2svg) {
+            attach.dataset.c2svg = '1';
+            attach.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.4"/><circle cx="8.6" cy="9.4" r="1.6"/><path d="M4.2 17.4l4.6-4.2a2.2 2.2 0 0 1 3 0l3.4 3.1"/><path d="M13.4 15.2l2.2-2a2.2 2.2 0 0 1 3 0l1.2 1.1"/></svg>';
+        }
+        if (send && !send.dataset.c2svg) {
+            send.dataset.c2svg = '1';
+            send.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#59525F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6.4 11.2L12 5.6l5.6 5.6"/></svg>';
+        }
+    }
+
+    /* ---------- 消息长按：气泡上方的浮动操作条（定位不裁切） ---------- */
+    var floatBar = null;
+    function closeFloat() {
+        if (floatBar && floatBar.parentNode) floatBar.parentNode.removeChild(floatBar);
+        floatBar = null;
+    }
+    function openFloat(wrapper) {
+        var actions = wrapper.querySelector('.message-meta-actions');
+        if (!actions) return;
+        closeFloat();
+        var bubble = wrapper.querySelector('.message-sent, .message-received') || wrapper;
+        var rect = bubble.getBoundingClientRect();
+
+        floatBar = document.createElement('div');
+        floatBar.className = 'c2-actionfloat';
+        Array.prototype.forEach.call(actions.children, function (btn) {
+            var copy = btn.cloneNode(true);
+            copy.addEventListener('click', function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                btn.click();
+                closeFloat();
+            });
+            floatBar.appendChild(copy);
+        });
+        document.body.appendChild(floatBar);
+
+        var bw = floatBar.offsetWidth;
+        var bh = floatBar.offsetHeight;
+        var left = rect.left + rect.width / 2 - bw / 2;
+        left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
+        var top = rect.top - bh - 8;
+        if (top < 64) top = Math.min(rect.bottom + 8, window.innerHeight - bh - 8);
+        floatBar.style.left = left + 'px';
+        floatBar.style.top = top + 'px';
+    }
+    function hookLongPress() {
+        var container = document.getElementById('chat-container');
+        if (!container || container.dataset.c2lp) return;
+        container.dataset.c2lp = '1';
+        var timer = null;
+        var startX = 0, startY = 0;
+
+        container.addEventListener('touchstart', function (e) {
+            var wrapper = e.target.closest ? e.target.closest('.message-wrapper') : null;
+            if (!wrapper || e.target.closest('.message-meta-actions')) return;
+            var t = e.touches[0];
+            startX = t.clientX; startY = t.clientY;
+            clearTimeout(timer);
+            timer = setTimeout(function () { openFloat(wrapper); }, 420);
+        }, { passive: true });
+
+        container.addEventListener('touchmove', function (e) {
+            var t = e.touches[0];
+            if (Math.abs(t.clientX - startX) > 8 || Math.abs(t.clientY - startY) > 8) clearTimeout(timer);
+        }, { passive: true });
+        container.addEventListener('touchend', function () { clearTimeout(timer); }, { passive: true });
+        container.addEventListener('touchcancel', function () { clearTimeout(timer); }, { passive: true });
+
+        document.addEventListener('touchstart', function (e) {
+            if (floatBar && !floatBar.contains(e.target)) closeFloat();
+        }, { passive: true });
+        container.addEventListener('scroll', closeFloat, { passive: true });
+    }
+
     function boot() {
         safe(buildTopBar);
         safe(buildHub);
@@ -574,6 +671,8 @@
         safe(buildExtras);
         safe(hideNickTab);
         safe(syncDaily);
+        safe(inputIcons);
+        safe(hookLongPress);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

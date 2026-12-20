@@ -875,3 +875,179 @@ html[data-theme="dark"] .ovo-page .cz-input {
 
 html[data-theme="dark"] .ovo-page .cs-tabs { background: #26262A !important; }
 html[data-theme="dark"] .ovo-page .cs-tab.active { background: #3A3A40 !important; color: #fff !important; }
+
+/* ============================================================
+   七、聊天页 v84：系统字体 / 气泡缩小内距 / 时间外置 / 输入区重做
+   ============================================================ */
+
+:root {
+    --c2-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", system-ui, sans-serif;
+}
+
+/* 顶栏：返回 / 名字 / 更多 都放大 */
+.header.c2-on .c2-top { padding-left: 14px; padding-right: 14px; }
+.c2-btn { width: 42px !important; height: 42px !important; opacity: 1 !important; color: #1C1C1E !important; }
+.c2-btn i { font-size: 20px !important; }
+.c2-btn:active { opacity: .45 !important; }
+.c2-name {
+    font-family: var(--c2-ui) !important;
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.2px !important;
+    color: #16151A !important;
+}
+
+/* 聊天正文：系统字体 */
+.chat-container,
+.message-sent,
+.message-received,
+.message-sent div,
+.message-received div,
+#message-input,
+.timestamp,
+.date-divider span {
+    font-family: var(--c2-ui) !important;
+}
+
+/* 气泡 */
+.message-sent,
+.message-received,
+.message-sent.rounded,
+.message-received.rounded {
+    font-size: 15px !important;
+    line-height: 1.42 !important;
+    padding: 7px 12px !important;
+    border-radius: 18px !important;
+    letter-spacing: 0 !important;
+}
+
+/* 时间挪到气泡外面：发出在气泡左侧，收到在气泡右侧 */
+.message-content-wrapper { position: relative; }
+.message-wrapper .message-meta {
+    position: absolute !important;
+    bottom: 1px !important;
+    margin: 0 !important;
+    height: auto !important;
+    width: max-content !important;
+    white-space: nowrap !important;
+    font-size: 11.5px !important;
+    color: #9F98AA !important;
+    letter-spacing: 0.2px;
+    pointer-events: none;
+}
+.message-wrapper.sent .message-meta { left: -9px !important; transform: translateX(-100%) !important; }
+.message-wrapper.received .message-meta { right: -9px !important; transform: translateX(100%) !important; }
+.message-wrapper .message-meta .timestamp { color: #9F98AA !important; }
+.message-wrapper .message-meta .read-receipt { display: none !important; }
+
+/* 日期胶囊：灰更深、字号正常 */
+.date-divider { margin: 14px 0 12px !important; }
+.date-divider span,
+.date-divider .date-text,
+.day-divider span {
+    background: #EEECF1 !important;
+    color: #645E6F !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.2px !important;
+    padding: 4px 12px !important;
+    border-radius: 999px !important;
+}
+
+/* 底部输入区：无色块、无分割线 */
+.input-area-wrapper {
+    background: transparent !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
+    padding: 4px 10px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.input-area {
+    background: #EFEDF2 !important;
+    border: 1px solid #EFEDF2 !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+    padding: 4px 6px 4px 10px !important;
+    min-height: 46px !important;
+    gap: 2px !important;
+}
+
+#message-input,
+.input-area #message-input {
+    font-size: 15px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: #26232C !important;
+    padding: 4px 2px !important;
+}
+.input-area #message-input::placeholder,
+#message-input::placeholder { color: #A9A3B4 !important; }
+
+/* 收纳 / 图片：灰色线性图标，无底色 */
+#collapse-expand-btn,
+#attachment-btn {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: #8B8595 !important;
+    font-size: 20px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    flex: 0 0 auto;
+}
+#collapse-expand-btn i { font-size: 20px !important; }
+#collapse-expand-btn svg,
+#attachment-btn svg { width: 23px; height: 23px; display: block; }
+#collapse-expand-btn:active,
+#attachment-btn:active { opacity: .5 !important; }
+
+/* 发送：灰色向上箭头 + 灰色椭圆底 */
+#send-btn {
+    width: 42px !important;
+    height: 32px !important;
+    border-radius: 999px !important;
+    background: #DEDBE3 !important;
+    color: #59525F !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin-left: 2px !important;
+    flex: 0 0 auto;
+}
+#send-btn svg { width: 19px; height: 19px; display: block; }
+
+/* 长按浮出的操作条：固定定位，永不被裁切 */
+.c2-actionfloat {
+    position: fixed;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(60, 45, 80, 0.08);
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(40, 30, 55, 0.16);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}
+.c2-actionfloat .meta-action-btn {
+    width: 38px !important;
+    height: 34px !important;
+    font-size: 15px !important;
+    color: #6F6879 !important;
+    border-radius: 999px !important;
+}
+html[data-chat-night="1"] .c2-actionfloat {
+    background: rgba(30, 28, 35, 0.96) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html[data-chat-night="1"] .c2-actionfloat .meta-action-btn { color: #D9D3E3 !important; }
