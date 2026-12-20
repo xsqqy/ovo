@@ -971,7 +971,6 @@ function initDecisionModule() {
         const newBtn = entryBtn.cloneNode(true);
         entryBtn.parentNode.replaceChild(newBtn, entryBtn);
         newBtn.addEventListener('click', () => {
-            hideModal(document.getElementById('advanced-modal'));
             const dm = document.getElementById('decision-menu-modal');
             if (dm) {
                 document.body.appendChild(dm);

@@ -14,11 +14,16 @@
        底部会空出一条 40~50px 的底色带，看起来就是没全屏。
        这里改用 100vh（= 物理屏幕高度），壳子铺满整屏，
        刘海与横条只交给内部元素的 safe-area。 */
-    --app-h: 100vh;
+    --app-h: 100dvh;
+    --app-height: 100dvh;
     --safe-top-min: 0px;
     --safe-bottom-min: 0px;
     --sat: env(safe-area-inset-top, 0px);
     --sab: env(safe-area-inset-bottom, 0px);
+}
+
+@supports not (height: 100dvh) {
+    :root { --app-h: 100vh; --app-height: 100vh; }
 }
 
 html,

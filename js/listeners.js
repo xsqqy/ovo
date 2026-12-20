@@ -660,22 +660,25 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
                 applyFontBtn.addEventListener('click', () => {
                     const url = fontUrlInput.value.trim();
                     settings.customFontUrl = url;
-                    
+                    try { AppStore.removeItem('ovo_active_font_id'); AppStore.removeItem('ovo_active_font_name'); } catch (e) {}
                     showNotification('正在尝试加载字体...', 'info', 1000);
                     applyCustomFont(url).then(() => {
                         throttledSaveData();
+                        if (typeof window.ovoRenderFontList === 'function') window.ovoRenderFontList();
                         if(url) showNotification('字体已应用', 'success');
                         else showNotification('已恢复默认字体', 'success');
                     });
                 });
             }
 
-            
             const followSystemBtn = document.getElementById('follow-system-font-btn');
             if (followSystemBtn) {
                 followSystemBtn.addEventListener('click', () => {
-                    
-                    const systemFontStack = 'system-ui, -apple-system, sans-serif';
+                    if (typeof window.ovoFollowSystemFont === 'function') {
+                        window.ovoFollowSystemFont();
+                        return;
+                    }
+const systemFontStack = 'system-ui, -apple-system, sans-serif';
                     
                     
                     if (fontUrlInput) fontUrlInput.value = "";
@@ -689,6 +692,7 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
                     
                     document.documentElement.style.setProperty('--font-family', systemFontStack);
                     document.documentElement.style.setProperty('--message-font-family', systemFontStack);
+                    document.documentElement.style.removeProperty('--app-font-stack');
                     
                     
                     throttledSaveData();
@@ -794,6 +798,7 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
             const fontSizeSlider = document.getElementById('font-size-slider');
             const fontSizeValue = document.getElementById('font-size-value');
 
+            if (!settings.fontSize) settings.fontSize = 16;
             fontSizeSlider.value = settings.fontSize;
             fontSizeValue.textContent = `${settings.fontSize}px`;
 

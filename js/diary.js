@@ -14,11 +14,11 @@ let diaryPeriodViewYear = 0;   // 月经日历当前查看年份
 let diaryPeriodViewMonth = 0;  // 月经日历当前查看月份（0-11）
 let diaryAnniversaries = [];  // 纪念日 [{ id, name, date, type: 'anniversary'|'countdown' }]
 let diaryTodoCategories = [   // 待办分类 [{ id, name, icon, color }]
-    { id: 'work', name: '工作', icon: '💼', color: '#4d96ff' },
-    { id: 'life', name: '生活', icon: '🏠', color: '#6bcb77' },
-    { id: 'study', name: '学习', icon: '📚', color: '#a29bfe' },
-    { id: 'health', name: '健康', icon: '💪', color: '#fd79a8' },
-    { id: 'other', name: '其他', icon: '📌', color: '#95a5a6' }
+    { id: 'work', name: '工作', icon: '', color: '#4d96ff' },
+    { id: 'life', name: '生活', icon: '', color: '#6bcb77' },
+    { id: 'study', name: '学习', icon: '', color: '#a29bfe' },
+    { id: 'health', name: '健康', icon: '', color: '#fd79a8' },
+    { id: 'other', name: '其他', icon: '', color: '#95a5a6' }
 ];
 
 let diaryCurrentTab = 'todo'; // 当前子标签页
@@ -79,7 +79,7 @@ function addTodoCategory(name, icon, color) {
         return null;
     }
     const id = 'cat_' + Date.now();
-    const newCategory = { id, name: name.trim(), icon: icon || '📁', color: color || '#95a5a6' };
+    const newCategory = { id, name: name.trim(), icon: '', color: color || '#95a5a6' };
     diaryTodoCategories.push(newCategory);
     saveDiaryTodoCategories();
     renderTodoSubTabs();
@@ -289,7 +289,7 @@ function showMiniCalDayDetail(dateStr) {
         const startDate = new Date(periodStart);
         const targetDate = new Date(dateStr);
         const dayNum = Math.round((targetDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
-        periodDayInfo = `<div class="mini-cal-detail-section"><div class="mini-cal-detail-icon">🌸</div><div class="mini-cal-detail-content"><div class="mini-cal-detail-label">经期第 ${dayNum} 天</div></div></div>`;
+        periodDayInfo = `<div class="mini-cal-detail-section"><div class="mini-cal-detail-icon"></div><div class="mini-cal-detail-content"><div class="mini-cal-detail-label">经期第 ${dayNum} 天</div></div></div>`;
     }
 
     // 构建弹窗内容
@@ -297,17 +297,17 @@ function showMiniCalDayDetail(dateStr) {
 
     // 待办事项
     if (todos.length > 0) {
-        contentHtml += '<div class="mini-cal-detail-group"><div class="mini-cal-detail-group-title">📋 待办事项</div>';
+        contentHtml += '<div class="mini-cal-detail-group"><div class="mini-cal-detail-group-title">待办事项</div>';
         todos.forEach(t => {
-            const priorityIcon = t.priority === 'high' ? '🔴' : t.priority === 'medium' ? '🟡' : '🟢';
-            contentHtml += `<div class="mini-cal-detail-section"><div class="mini-cal-detail-icon">${priorityIcon}</div><div class="mini-cal-detail-content"><div class="mini-cal-detail-label">${diaryEscHtml(t.text)}</div></div></div>`;
+            const priorityCol = t.priority === 'high' ? '#ff6b6b' : t.priority === 'medium' ? '#ffa502' : '#6bcb77';
+            contentHtml += `<div class="mini-cal-detail-section"><div class="mini-cal-detail-icon"><i class="fas fa-circle" style="font-size:10px;color:${priorityCol};"></i></div><div class="mini-cal-detail-content"><div class="mini-cal-detail-label">${diaryEscHtml(t.text)}</div></div></div>`;
         });
         contentHtml += '</div>';
     }
 
     // 打卡事项
     if (checkedHabits.length > 0) {
-        contentHtml += '<div class="mini-cal-detail-group"><div class="mini-cal-detail-group-title">✅ 已打卡</div>';
+        contentHtml += '<div class="mini-cal-detail-group"><div class="mini-cal-detail-group-title">已打卡</div>';
         checkedHabits.forEach(h => {
             contentHtml += `<div class="mini-cal-detail-section"><div class="mini-cal-detail-icon" style="color:${h.color};"><i class="${h.icon}"></i></div><div class="mini-cal-detail-content"><div class="mini-cal-detail-label">${diaryEscHtml(h.name)}</div></div></div>`;
         });
@@ -316,7 +316,7 @@ function showMiniCalDayDetail(dateStr) {
 
     // 未打卡习惯
     if (uncheckedHabits.length > 0) {
-        contentHtml += '<div class="mini-cal-detail-group"><div class="mini-cal-detail-group-title">⬜ 未打卡</div>';
+        contentHtml += '<div class="mini-cal-detail-group"><div class="mini-cal-detail-group-title">未打卡</div>';
         uncheckedHabits.forEach(h => {
             contentHtml += `<div class="mini-cal-detail-section"><div class="mini-cal-detail-icon" style="color:${h.color};opacity:0.5;"><i class="${h.icon}"></i></div><div class="mini-cal-detail-content"><div class="mini-cal-detail-label" style="opacity:0.6;">${diaryEscHtml(h.name)}</div></div></div>`;
         });
@@ -325,7 +325,7 @@ function showMiniCalDayDetail(dateStr) {
 
     // 纪念日
     if (anniversaries.length > 0) {
-        contentHtml += '<div class="mini-cal-detail-group"><div class="mini-cal-detail-group-title">💝 纪念日</div>';
+        contentHtml += '<div class="mini-cal-detail-group"><div class="mini-cal-detail-group-title">纪念日</div>';
         anniversaries.forEach(a => {
             const origDate = new Date(a.date);
             const today = new Date();
@@ -335,14 +335,14 @@ function showMiniCalDayDetail(dateStr) {
             if (diffDays === 0) dayText = '就是今天！';
             else if (diffDays > 0) dayText = `还有 ${diffDays} 天`;
             else dayText = `已过 ${Math.abs(diffDays)} 天`;
-            contentHtml += `<div class="mini-cal-detail-section"><div class="mini-cal-detail-icon">💝</div><div class="mini-cal-detail-content"><div class="mini-cal-detail-label">${diaryEscHtml(a.name)}</div><div class="mini-cal-detail-sub">${dayText}</div></div></div>`;
+            contentHtml += `<div class="mini-cal-detail-section"><div class="mini-cal-detail-icon"></div><div class="mini-cal-detail-content"><div class="mini-cal-detail-label">${diaryEscHtml(a.name)}</div><div class="mini-cal-detail-sub">${dayText}</div></div></div>`;
         });
         contentHtml += '</div>';
     }
 
     // 经期
     if (periodDayInfo) {
-        contentHtml += '<div class="mini-cal-detail-group"><div class="mini-cal-detail-group-title">🌸 经期记录</div>';
+        contentHtml += '<div class="mini-cal-detail-group"><div class="mini-cal-detail-group-title">经期记录</div>';
         contentHtml += periodDayInfo;
         contentHtml += '</div>';
     }
@@ -479,7 +479,7 @@ function renderTodoSubTabs() {
     html += `<button class="diary-sub-tab-btn ${diaryTodoSubTab === 'all' ? 'active' : ''}" data-subtab="all" onclick="switchTodoSubTab('all')">全部</button>`;
 
     diaryTodoCategories.forEach(cat => {
-        html += `<button class="diary-sub-tab-btn ${diaryTodoSubTab === cat.id ? 'active' : ''}" data-subtab="${cat.id}" onclick="switchTodoSubTab('${cat.id}')">${cat.icon} ${cat.name}</button>`;
+        html += `<button class="diary-sub-tab-btn ${diaryTodoSubTab === cat.id ? 'active' : ''}" data-subtab="${cat.id}" onclick="switchTodoSubTab('${cat.id}')">${cat.name}</button>`;
     });
 
     container.innerHTML = html;
@@ -491,7 +491,7 @@ function updateTodoCategorySelect() {
     if (!select) return;
 
     select.innerHTML = diaryTodoCategories.map(cat =>
-        `<option value="${cat.id}">${cat.icon} ${cat.name}</option>`
+        `<option value="${cat.id}">${cat.name}</option>`
     ).join('');
 }
 
@@ -509,7 +509,6 @@ function showTodoCategoryManager() {
             <h4 style="margin:0 0 12px;font-size:15px;">管理分类</h4>
             <div style="display:flex;gap:8px;margin-bottom:12px;">
                 <input type="text" id="new-category-name" class="diary-input" placeholder="新分类名称" style="flex:1;">
-                <input type="text" id="new-category-icon" class="diary-input" placeholder="图标" style="width:60px;text-align:center;" value="📁">
                 <button class="modal-btn modal-btn-primary" onclick="addNewCategoryFromManager()">添加</button>
             </div>
         </div>
@@ -519,7 +518,6 @@ function showTodoCategoryManager() {
     diaryTodoCategories.forEach(cat => {
         html += `
             <div style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--border-color);">
-                <span style="font-size:18px;">${cat.icon}</span>
                 <input type="text" class="diary-input category-edit-name" data-id="${cat.id}" value="${cat.name}" style="flex:1;">
                 <button class="diary-todo-delete" onclick="deleteTodoCategory('${cat.id}')" title="删除"><i class="fas fa-trash-alt"></i></button>
             </div>
@@ -561,7 +559,7 @@ function addNewCategoryFromManager() {
     }
 
     const name = nameInput.value.trim();
-    const icon = iconInput ? iconInput.value.trim() : '📁';
+    const icon = '';
     console.log('[朝夕心记] 准备添加分类:', name, icon);
 
     const result = addTodoCategory(name, icon);
@@ -648,7 +646,7 @@ function getCategoryName(categoryId) {
 // 获取分类显示（图标+名称）
 function getCategoryLabel(categoryId) {
     const cat = diaryTodoCategories.find(c => c.id === categoryId);
-    return cat ? `${cat.icon} ${cat.name}` : '📌 其他';
+    return cat ? `${cat.name}` : '其他';
 }
 
 function renderDiaryTodoItem(todo) {
@@ -839,7 +837,7 @@ function showEditTodoModal(todoId) {
     if (!todo) return;
 
     const categoryObj = diaryTodoCategories.find(c => c.id === (todo.category || 'other'));
-    const categoryIcon = categoryObj ? categoryObj.icon : '📌';
+    const categoryIcon = '<i class="fas fa-clipboard-check"></i>';
 
     // 创建编辑弹窗
     const modal = document.createElement('div');
@@ -864,15 +862,15 @@ function showEditTodoModal(todoId) {
                 <div>
                     <label style="display:block;font-size:12px;color:var(--text-secondary);margin-bottom:6px;">分类</label>
                     <select id="edit-todo-category" class="diary-input" style="width:100%;box-sizing:border-box;">
-                        ${diaryTodoCategories.map(c => `<option value="${c.id}" ${c.id === (todo.category || 'other') ? 'selected' : ''}>${c.icon} ${c.name}</option>`).join('')}
+                        ${diaryTodoCategories.map(c => `<option value="${c.id}" ${c.id === (todo.category || 'other') ? 'selected' : ''}>${c.name}</option>`).join('')}
                     </select>
                 </div>
                 <div>
                     <label style="display:block;font-size:12px;color:var(--text-secondary);margin-bottom:6px;">紧急程度</label>
                     <select id="edit-todo-priority" class="diary-input" style="width:100%;box-sizing:border-box;">
-                        <option value="high" ${todo.priority === 'high' ? 'selected' : ''}>🔴 紧急</option>
-                        <option value="medium" ${todo.priority === 'medium' ? 'selected' : ''}>🟡 一般</option>
-                        <option value="low" ${todo.priority === 'low' ? 'selected' : ''}>🟢 轻松</option>
+                        <option value="high" ${todo.priority === 'high' ? 'selected' : ''}>紧急</option>
+                        <option value="medium" ${todo.priority === 'medium' ? 'selected' : ''}>一般</option>
+                        <option value="low" ${todo.priority === 'low' ? 'selected' : ''}>轻松</option>
                     </select>
                 </div>
             </div>
@@ -1354,7 +1352,7 @@ function buildPeriodMonthGrid(year, month, todayStr, recordMap, lastPeriodDates,
         }
 
         // 排卵日小花标记
-        const flowerMark = isOvulation ? '<span class="period-ovulation-flower">🌸</span>' : '';
+        const flowerMark = '';
 
         gridHtml += `<div class="${dayClass}" data-date="${dateStr}" onclick="openPeriodRecordEditor('${dateStr}')">${d}${flowerMark}</div>`;
     }
@@ -1898,7 +1896,7 @@ function showPeriodReminderNotification(title, isFirstDay) {
     const notification = document.createElement('div');
     notification.className = 'period-reminder-notification';
     notification.innerHTML = `
-        <div class="period-reminder-icon">🌸</div>
+        <div class="period-reminder-icon"><i class="fas fa-heart"></i></div>
         <div class="period-reminder-title">${title}</div>
         <div class="period-reminder-hint">
             <span class="period-reminder-partner">${partnerName}</span>
@@ -2018,7 +2016,6 @@ function triggerDiaryHabitReminder(habit) {
         try {
             new Notification('朝夕心记 - 习惯提醒', {
                 body: `该打卡「${habit.name}」了 ${repeatLabel}`,
-                icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🔥</text></svg>',
                 tag: 'diary-habit-' + habit.id
             });
         } catch (e) {
@@ -2041,8 +2038,7 @@ function showHabitReminderNotification(habitId, name, icon, color, repeatLabel) 
     notification.className = 'todo-reminder-notification';
     notification.innerHTML = `
         <div class="todo-reminder-icon" style="color:${color};">
-            🔥
-        </div>
+            <i class="fas fa-fire"></i>        </div>
         <div class="todo-reminder-title">习惯提醒</div>
         <div class="todo-reminder-hint">
             <span class="todo-reminder-partner">${partnerName}</span>
@@ -2140,7 +2136,7 @@ function triggerDiaryReminder(todo) {
     const repeatText = { none: '', daily: '（每天重复）', weekly: '（每周重复）', monthly: '（每月重复）' };
     const repeatLabel = repeatText[todo.reminder.repeat] || '';
     const categoryObj = diaryTodoCategories.find(c => c.id === (todo.category || 'other'));
-    const categoryIcon = categoryObj ? categoryObj.icon : '📌';
+    const categoryIcon = '<i class="fas fa-clipboard-check"></i>';
     const categoryColor = categoryObj ? categoryObj.color : '#95a5a6';
 
     // 播放提示音
@@ -2154,7 +2150,6 @@ function triggerDiaryReminder(todo) {
         try {
             new Notification('朝夕心记 - 待办提醒', {
                 body: `${todo.text} ${repeatLabel}`,
-                icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">📋</text></svg>',
                 tag: 'diary-todo-' + todo.id
             });
         } catch (e) {

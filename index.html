@@ -11,14 +11,20 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#000000">
     <script>
-        /* 全屏：主屏幕模式用 100vh，浏览器用 100dvh；键盘弹起时锁可视高度 */
+        /* 全屏（标准做法）：根容器铺满视口，安全区只给内部元素加 padding。
+           浏览器用 100dvh，PWA standalone 用 100vh；键盘弹起时临时锁 visualViewport 高度。 */
         (function () {
             var root = document.documentElement;
             var standalone = !!(navigator.standalone ||
                 (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
                     window.matchMedia('(display-mode: fullscreen)').matches)));
-            /* 全屏一律用大视口 100vh：dvh 在 iOS Safari 里等于工具栏以上的小视口，底部会空出色带 */
-            var base = '100vh';
+            var supportsDvh = !!(window.CSS && CSS.supports && CSS.supports('height', '100dvh'));
+            var base = standalone ? '100vh' : (supportsDvh ? '100dvh' : '100vh');
+            function applyHeight(v) {
+                root.style.setProperty('--app-height', v);
+                root.style.setProperty('--app-h', v);
+                root.style.setProperty('--chrome-gap', '0px');
+            }
 
             function isEditable(el) {
                 return !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable === true);
@@ -40,57 +46,29 @@
                     m.setAttribute('content', bg);
                 } catch (e) {}
             }
-            /* 全屏高度统一由 JS 算成 px：竖屏手机取 innerHeight 与物理屏 screen.height 的大值。
-               不能写 100vh —— 部分 iOS 浏览器/WebView 里 100vh 会等于「工具栏以上」的小视口（如 848），
-               底部空出的 48px 会露出 html 画布底色，看起来就是没全屏。 */
-            function computeAppH() {
-                var vv = window.visualViewport;
-                var wh = Math.round(window.innerHeight || (vv && vv.height) || 0);
-                var sw = Math.round((window.screen && window.screen.width) || 0);
-                var sh = Math.round((window.screen && window.screen.height) || 0);
-                var h = wh;
-                var portrait = (!sw || !sh) ? true : (sh >= sw);
-                if (portrait && sh > 400 && sw > 0 && Math.min(sw, sh) < 500 && wh >= sw - 12) {
-                    h = Math.max(wh, sh);
-                }
-                if (h < 320) h = wh || sh || 0;
-                return Math.round(h);
-            }
-            function applyAppH(h) {
-                h = Math.round(h || 0);
-                if (h <= 0) return;
-                root.style.setProperty('--app-h', h + 'px');
-                root.style.setProperty('--app-height', h + 'px');
-                var gap = Math.max(0, h - Math.round(window.innerHeight || h));
-                root.style.setProperty('--chrome-gap', gap + 'px');
-            }
             function fit() {
                 syncThemeColor();
-                var full = computeAppH();
+                applyHeight(base);
                 var vv = window.visualViewport;
-                if (!vv) { root.removeAttribute('data-kb'); applyAppH(full); return; }
+                if (!vv) { root.removeAttribute('data-kb'); return; }
                 var wh = window.innerHeight || vv.height;
                 // 桌面上的输入框（便签/纪念日）：键盘弹起时不要让整页跟着缩，否则底栏会跳到输入框上面
                 var ae = document.activeElement;
                 var homeEl = document.getElementById('home-container');
                 if (ae && homeEl && homeEl.contains(ae) && document.body.classList.contains('home-active')) {
                     root.removeAttribute('data-kb');
-                    applyAppH(full);
                     return;
                 }
                 // 必须仍有可编辑焦点，避免键盘收起后 visualViewport 残留小高度造成底部黑带/坐标错位
                 if (isEditable(ae) && vv.height > 0 && wh - vv.height > 120) {
-                    root.style.setProperty('--app-h', vv.height + 'px');
-                    root.style.setProperty('--app-height', vv.height + 'px');
-                    root.style.setProperty('--chrome-gap', '0px');
+                    applyHeight(vv.height + 'px');
                     root.setAttribute('data-kb', 'open');
                 } else {
                     root.removeAttribute('data-kb');
-                    applyAppH(full);
                 }
             }
             window.__ovoFit = fit;
-            window.__ovoComputeAppH = computeAppH;
+            window.__ovoGetBaseHeight = function () { return base; };
 
             function safeFallback() {
                 if (!standalone) return;
@@ -133,7 +111,7 @@
 
     <title>传讯</title>
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261220i">
+    <link rel="stylesheet" href="css/shop.css?v=20261220j">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M18 24h28v18a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V24zm0 0l14 10 14-10' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="assets/avatar-me.jpg">
     <link rel="manifest" href="manifest.webmanifest">
@@ -149,23 +127,23 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261220i">
-    <link rel="stylesheet" href="css/diary.css?v=20261220i">
-    <link rel="stylesheet" href="css/home.css?v=20261220i">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261220i">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261220i">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261220i">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261220i">
-    <link rel="stylesheet" href="css/moments.css?v=20261220i">
-    <link rel="stylesheet" href="css/map.css?v=20261220i">
-    <link rel="stylesheet" href="css/spark.css?v=20261220i">
-    <link rel="stylesheet" href="css/call-records.css?v=20261220i">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261220i">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261220i">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261220i">
-    <link rel="stylesheet" href="css/polish.css?v=20261220i">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261220i">
-    <link rel="stylesheet" href="css/perf.css?v=20261220i">
+    <link rel="stylesheet" href="css/styles.css?v=20261220j">
+    <link rel="stylesheet" href="css/diary.css?v=20261220j">
+    <link rel="stylesheet" href="css/home.css?v=20261220j">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261220j">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261220j">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261220j">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261220j">
+    <link rel="stylesheet" href="css/moments.css?v=20261220j">
+    <link rel="stylesheet" href="css/map.css?v=20261220j">
+    <link rel="stylesheet" href="css/spark.css?v=20261220j">
+    <link rel="stylesheet" href="css/call-records.css?v=20261220j">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261220j">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261220j">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261220j">
+    <link rel="stylesheet" href="css/polish.css?v=20261220j">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261220j">
+    <link rel="stylesheet" href="css/perf.css?v=20261220j">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -2979,16 +2957,22 @@
                 <input type="range" min="12" max="24" value="16" class="font-size-slider" id="font-size-slider">
                 <span class="font-size-value" id="font-size-value">16px</span>
             </div>
-            <div style="margin-top: 10px;">
-                <label style="font-size: 12px; color: var(--text-secondary); display:block; margin-bottom:5px;">字体链接 (CSS/TTF):</label>
-                <div style="display: flex; gap: 8px;">
-                    <input type="text" id="custom-font-url" class="modal-input" style="margin-bottom:0; font-size:12px;" placeholder="https://example.com/font.woff2">
-                    <button id="apply-font-btn" class="modal-btn modal-btn-primary" style="padding: 5px 10px; font-size: 12px; white-space: nowrap;">应用</button>
-                    <button id="follow-system-font-btn" class="modal-btn modal-btn-secondary" style="padding: 5px 10px; font-size: 12px; white-space: nowrap; margin-left: 5px;">跟随系统</button>
+            <div class="font-link-block" style="margin-top: 10px;">
+                <label class="font-block-label">字体链接 (CSS/TTF):</label>
+                <input type="text" id="custom-font-url" class="modal-input" style="margin-bottom:8px; font-size:12px; width:100%; box-sizing:border-box;" placeholder="https://example.com/font.woff2">
+                <div class="font-btn-row">
+                    <button id="apply-font-btn" class="modal-btn modal-btn-primary">应用链接</button>
+                    <button id="follow-system-font-btn" class="modal-btn modal-btn-secondary">跟随系统</button>
                 </div>
-                <div style="font-size: 10px; color: var(--text-secondary); margin-top: 4px; opacity: 0.7;">
-                    提示: 应用后将覆盖默认字体。留空并应用可恢复默认。
+                <div class="font-block-hint">提示: 应用后将覆盖默认字体。留空并应用可恢复默认。</div>
+            </div>
+            <div class="font-import-block">
+                <div class="font-import-head">
+                    <span class="font-block-label" style="margin:0;">导入字体文件 (TTF / OTF / WOFF)</span>
+                    <label class="font-import-btn" for="font-file-input"><i class="fas fa-upload"></i> 导入</label>
+                    <input type="file" id="font-file-input" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" style="display:none;">
                 </div>
+                <div id="font-local-list" class="font-local-list"></div>
             </div>
         </div>
     </div>
@@ -4096,6 +4080,7 @@
                 </button>
             </div>
         </div>
+        <div class="mood-sheet">
         <div id="mood-calendar-view" class="mood-view-section">
             <div class="calendar-header">
                 <button class="calendar-nav-btn" id="prev-month"><i class="fas fa-chevron-left"></i></button>
@@ -4123,6 +4108,7 @@
             <input type="file" id="mood-import-file-input" accept="application/json" style="display:none;">
             <button class="modal-btn modal-btn-secondary" id="close-mood">关闭</button>
         </div>
+        </div><!-- /.mood-sheet -->
        </div>
     </div>
 
@@ -4358,6 +4344,7 @@
                 </button>
             </div>
 
+            <div class="diary-sheet">
             <!-- 待办事项面板 -->
             <div class="diary-panel diary-todo-panel" data-panel="todo">
                 <!-- 待办分类二级标签（动态渲染） -->
@@ -4456,15 +4443,15 @@
                                 <div class="diary-habit-form-field">
                                     <label>图标</label>
                                     <select id="diary-habit-icon-select">
-                                        <option value="fas fa-star">⭐ 星星</option>
+                                        <option value="fas fa-star">星星</option>
                                         <option value="fas fa-book">阅读</option>
                                         <option value="fas fa-dumbbell">运动</option>
                                         <option value="fas fa-glass-water">喝水</option>
                                         <option value="fas fa-bed">早睡</option>
                                         <option value="fas fa-apple-whole">饮食</option>
                                         <option value="fas fa-music">音乐</option>
-                                        <option value="fas fa-pen">✏️ 写作</option>
-                                        <option value="fas fa-heart">❤️ 爱心</option>
+                                        <option value="fas fa-pen">写作</option>
+                                        <option value="fas fa-heart">爱心</option>
                                     </select>
                                 </div>
                                 <div class="diary-habit-form-field">
@@ -4534,9 +4521,10 @@
                 </div>
                 <div id="diary-anniversary-list"></div>
             </div>
+            </div><!-- /.diary-sheet -->
 
             <!-- 底部按钮 -->
-            <div class="modal-buttons" style="position:sticky;bottom:0;background:var(--secondary-bg);border-top:1px solid var(--border-color);padding:12px 0 0;z-index:10;margin-top:8px;margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px;padding-bottom:max(14px, env(safe-area-inset-bottom, 0px));">
+            <div class="modal-buttons diary-bottom-actions">
                 <button class="modal-btn modal-btn-secondary" id="back-diary">
                     <i class="fas fa-arrow-left"></i> 返回
                 </button>
@@ -5051,7 +5039,7 @@
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261220i';
+                    el.src = f + '?v=20261220j';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };

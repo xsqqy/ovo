@@ -152,6 +152,9 @@ window.showAppearancePanel = function(panel) {
         if (target) target.style.display = 'block';
     }
     if (panel === 'bubble' || panel === 'bubble-css') { setTimeout(() => { if (typeof window.updateBubblePreviewFn === 'function') window.updateBubblePreviewFn(); }, 50); }
+    if ((panel === 'font' || panel === 'font-bg') && typeof window.ovoRenderFontList === 'function') {
+        setTimeout(function () { window.ovoRenderFontList(); }, 30);
+    }
 };
 window.hideAppearancePanel = function() {
     document.getElementById('appearance-nav-grid').style.display = 'grid';

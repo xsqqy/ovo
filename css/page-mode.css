@@ -3,13 +3,31 @@
    最后加载，优先级最高，专门收掉历史遗留的打架规则
    ============================================================ */
 
-/* ---------- 1. 全屏壳：壳子高度锁成 --app-h（整屏），底部不再依赖 fixed bottom:0 ---------- */
-/* iOS Safari 里 fixed + bottom:0 贴的是「工具栏以上」的小视口（844），
-   物理屏 896 下方会空出 ~52px 底色带。这里所有全屏层一律 top:0 + height:var(--app-h)。 */
+/* ---------- 1. 全屏壳：根容器铺满视口（100dvh / standalone 100vh），安全区只在内部元素避让 ---------- */
+:root {
+    --app-height: 100dvh;
+    --app-h: 100dvh;
+    --page-bg: #ffffff;
+    --page-surface: #f4f4f6;
+    --page-card: #ffffff;
+    --page-border: #e6e6ea;
+    --page-text: #111111;
+    --page-text-2: #8a8a90;
+    --page-chip: #e8e8ec;
+}
+@supports not (height: 100dvh) {
+    :root { --app-height: 100vh; --app-h: 100vh; }
+}
+
 html {
-    height: var(--app-h, 100vh) !important;
-    min-height: var(--app-h, 100vh) !important;
-    max-height: var(--app-h, 100vh) !important;
+    width: 100% !important;
+    height: var(--app-height, 100dvh) !important;
+    min-height: var(--app-height, 100dvh) !important;
+    max-height: var(--app-height, 100dvh) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    overscroll-behavior: none;
     background: var(--primary-bg, #fafbfc) !important;
 }
 
@@ -19,11 +37,14 @@ body {
     left: 0 !important;
     right: 0 !important;
     bottom: auto !important;
-    width: auto !important;
-    height: var(--app-h, 100vh) !important;
-    min-height: var(--app-h, 100vh) !important;
-    max-height: var(--app-h, 100vh) !important;
+    width: 100% !important;
+    height: var(--app-height, 100dvh) !important;
+    min-height: var(--app-height, 100dvh) !important;
+    max-height: var(--app-height, 100dvh) !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background-color: var(--primary-bg, #fafbfc) !important;
+    overflow: hidden !important;
     overscroll-behavior: none;
 }
 
@@ -32,7 +53,7 @@ body.home-active {
     overflow: hidden !important;
 }
 
-/* 所有浮层都用「顶对齐 + 整屏高」钉死，不再用 bottom:0 */
+/* 所有全屏层：position:fixed 四边贴死（top/left/right/bottom = 0） */
 .modal,
 #splash-declaration,
 .home-page-bg,
@@ -42,19 +63,20 @@ body.home-active {
 .pet-container,
 #map-app-overlay,
 .mood-selector-overlay {
+    position: fixed !important;
     top: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: auto !important;
+    bottom: 0 !important;
     width: auto !important;
-    height: var(--app-h, 100vh) !important;
+    height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
 }
 
 #splash-declaration {
-    height: var(--app-h, 100vh) !important;
-    min-height: var(--app-h, 100vh) !important;
+    height: auto !important;
+    min-height: 0 !important;
 }
 
 /* ---------- 2. 独立页面式面板 ---------- */
@@ -62,8 +84,8 @@ body.home-active {
    不然所有页面会同时铺开叠成一团 */
 .modal.ovo-page {
     padding: 0 !important;
-    background: #ffffff !important;
-    background-color: #ffffff !important;
+    background: var(--page-bg) !important;
+    background-color: var(--page-bg) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     animation: none !important;
@@ -89,8 +111,9 @@ body.home-active {
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    background: #ffffff !important;
+    background: var(--page-bg) !important;
     box-sizing: border-box !important;
+    color: var(--page-text);
     transform: none !important;
     opacity: 1 !important;
     animation: none !important;
@@ -111,8 +134,8 @@ body.home-active {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #ffffff;
-    border-bottom: 1px solid #efefef;
+    background: var(--page-bg);
+    border-bottom: 1px solid var(--page-border);
     box-sizing: border-box;
 }
 
@@ -127,7 +150,7 @@ body.home-active {
     justify-content: center;
     border: none;
     background: transparent;
-    color: #111111;
+    color: var(--page-text);
     font-size: 17px;
     line-height: 1;
     border-radius: 50%;
@@ -137,13 +160,13 @@ body.home-active {
 }
 
 .ovo-topbar .ovo-back:active {
-    background: #f2f2f2;
+    background: var(--page-chip);
 }
 
 .ovo-topbar .ovo-title {
     font-size: 15px;
     font-weight: 600;
-    color: #111111;
+    color: var(--page-text);
     letter-spacing: 0.02em;
     max-width: 62%;
     overflow: hidden;
@@ -164,7 +187,7 @@ body.home-active {
     justify-content: center;
     border: none;
     background: transparent;
-    color: #111111;
+    color: var(--page-text);
     font-size: 15px;
     line-height: 1;
     border-radius: 50%;
@@ -174,7 +197,7 @@ body.home-active {
 }
 
 .ovo-topbar .ovo-act:active {
-    background: #f2f2f2;
+    background: var(--page-chip);
 }
 
 /* 页面里原来的标题行、图标、返回/关闭按钮统统收掉 */
@@ -194,7 +217,7 @@ body.home-active {
 /* 聊天设置的 tab 条固定在内容顶部 */
 .modal.ovo-page .cs-header {
     padding: 0 0 10px !important;
-    background: #ffffff !important;
+    background: var(--page-bg) !important;
     position: sticky;
     top: 0;
     z-index: 5;
@@ -225,7 +248,7 @@ body.home-active {
 #theme-forest { background: linear-gradient(135deg, #7BA05B, #556B2F) !important; }
 #theme-ocean { background: linear-gradient(135deg, #4A90E2, #2E5B9A) !important; }
 .theme-color-btn.active {
-    border-color: #111111 !important;
+    border-color: var(--page-text) !important;
     transform: scale(1.08);
 }
 .theme-picker {
@@ -379,7 +402,7 @@ body.home-active .home-container {
     background-image: none !important;
     border: none !important;
     box-shadow: none !important;
-    color: #111111 !important;
+    color: var(--page-text) !important;
     border-radius: 50% !important;
     font-size: 16px !important;
     font-weight: 400 !important;
@@ -396,7 +419,7 @@ body.home-active .home-container {
 }
 .ovo-topbar .ovo-act:active,
 .ovo-topbar #add-custom-reply:active {
-    background: #f2f2f2 !important;
+    background: var(--page-chip) !important;
 }
 
 /* ---------- 10. 心晴手帐：日期详情浮层必须盖在弹窗上面 ---------- */
@@ -492,13 +515,13 @@ body.home-active .home-container {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    color: #111111 !important;
+    color: var(--page-text) !important;
     font-size: 18px !important;
     line-height: 1 !important;
     border-radius: 50% !important;
 }
 .shop-container .shop-back:active {
-    background: #f2f2f2 !important;
+    background: var(--page-chip) !important;
 }
 
 /* 萌宠屋 */
@@ -529,7 +552,7 @@ body.home-active .home-container {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    color: #111111 !important;
+    color: var(--page-text) !important;
     border-radius: 0 !important;
 }
 .pet-container .pet-back-btn span {
@@ -541,7 +564,7 @@ body.home-active .home-container {
 .pet-container .pet-back-btn:hover,
 .pet-container .pet-back-btn:active {
     background: transparent !important;
-    color: #111111 !important;
+    color: var(--page-text) !important;
 }
 
 /* Zmiilk 地图 */
@@ -568,12 +591,15 @@ body.home-active .home-container {
     margin-left: auto !important;
 }
 
-/* ---------- 15. 画布底色跟随当前全屏页（兜底：即使系统把底部 safe-area 画在 DOM 之外也不露色带） ---------- */
+/* ---------- 15. 画布底色跟随当前全屏页与明暗主题（兜底：即使系统把底部安全区画在 DOM 之外也不露色带） ---------- */
 html:has(#splash-declaration:not([style*="display: none"])) {
     background-color: #06060e !important;
 }
-html:has(.modal.ovo-page[style*="display: flex"]) {
+html[data-theme="light"]:has(.modal.ovo-page[style*="display: flex"]) {
     background-color: #ffffff !important;
+}
+html[data-theme="dark"]:has(.modal.ovo-page[style*="display: flex"]) {
+    background-color: #111113 !important;
 }
 
 /* ---------- 16. 数据管理：删掉页面自带的「← 数据管理 ×」重复标题条 ---------- */
@@ -601,7 +627,7 @@ html:has(.modal.ovo-page[style*="display: flex"]) {
     flex-direction: column;
     margin: 12px 0 0;
     padding: 14px 14px 8px;
-    background: #f4f4f6;
+    background: var(--page-surface);
     border-radius: 16px;
     box-sizing: border-box;
     overflow: hidden;
@@ -613,17 +639,17 @@ html:has(.modal.ovo-page[style*="display: flex"]) {
 }
 #accounting-modal .acc-sheet .accounting-summary-bar {
     flex: 0 0 auto;
-    background: #ffffff !important;
+    background: var(--page-card) !important;
     border: none !important;
     margin-bottom: 10px !important;
 }
 #accounting-modal .acc-sheet .accounting-tabs {
     flex: 0 0 auto;
-    background: #e8e8ec !important;
+    background: var(--page-chip) !important;
     margin-bottom: 8px !important;
 }
 #accounting-modal .acc-sheet .accounting-tab-btn.active {
-    background: #ffffff !important;
+    background: var(--page-card) !important;
     box-shadow: 0 1px 4px rgba(0,0,0,0.06) !important;
 }
 #accounting-modal .acc-sheet .accounting-panel {
@@ -667,8 +693,574 @@ html:has(.modal.ovo-page[style*="display: flex"]) {
     align-items: center !important;
     justify-content: center !important;
     background: rgba(0, 0, 0, 0.06) !important;
-    color: #111111 !important;
+    color: var(--page-text) !important;
     font-size: 14px !important;
     line-height: 1 !important;
     border-radius: 50% !important;
 }
+
+/* ---------- 19. 夜间模式：整体炭黑暗黑（页面变量 + 全站深色覆盖） ---------- */
+html[data-theme="dark"] {
+    --page-bg: #0f0f10;
+    --page-surface: #1a1a1c;
+    --page-card: #202023;
+    --page-border: #2b2b30;
+    --page-text: #f2f2f4;
+    --page-text-2: #98989f;
+    --page-chip: #27272b;
+    --primary-bg: #111112;
+    --secondary-bg: #1a1a1c;
+    --text-primary: #f2f2f4;
+    --text-secondary: #98989f;
+    --border-color: #2b2b30;
+    --header-bg: #141415;
+    --input-area-bg: #1a1a1c;
+    --primary-bg-rgb: 17, 17, 18;
+    --secondary-bg-rgb: 26, 26, 28;
+}
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+    background-color: var(--primary-bg) !important;
+}
+html[data-theme="dark"] .modal.ovo-page,
+html[data-theme="dark"] .modal.ovo-page > .modal-content {
+    background: var(--page-bg) !important;
+    background-color: var(--page-bg) !important;
+    color: var(--page-text) !important;
+}
+html[data-theme="dark"] .modal.ovo-page .modal-content h1,
+html[data-theme="dark"] .modal.ovo-page .modal-content h2,
+html[data-theme="dark"] .modal.ovo-page .modal-content h3,
+html[data-theme="dark"] .modal.ovo-page .modal-content h4,
+html[data-theme="dark"] .modal.ovo-page .modal-content label,
+html[data-theme="dark"] .modal.ovo-page .modal-content p,
+html[data-theme="dark"] .modal.ovo-page .modal-content span {
+    color: inherit;
+}
+html[data-theme="dark"] .modal.ovo-page .modal-content .settings-section-title,
+html[data-theme="dark"] .modal.ovo-page .modal-content .ios-switch-label,
+html[data-theme="dark"] .modal.ovo-page .modal-content .font-size-label,
+html[data-theme="dark"] .modal.ovo-page .modal-content .font-size-value {
+    color: var(--page-text) !important;
+}
+
+/* 设置/外观/高级/数据/通用卡片与输入控件 */
+html[data-theme="dark"] .modal.ovo-page .settings-card,
+html[data-theme="dark"] .modal.ovo-page .settings-item,
+html[data-theme="dark"] .modal.ovo-page .settings-section,
+html[data-theme="dark"] .modal.ovo-page .appearance-group,
+html[data-theme="dark"] .modal.ovo-page .customize-section,
+html[data-theme="dark"] .modal.ovo-page .dm-storage-card,
+html[data-theme="dark"] .modal.ovo-page .dm-tile,
+html[data-theme="dark"] .modal.ovo-page .dm-backup-card,
+html[data-theme="dark"] .modal.ovo-page .history-item,
+html[data-theme="dark"] .modal.ovo-page .custom-reply-item {
+    background: var(--page-card) !important;
+    border-color: var(--page-border) !important;
+    color: var(--page-text) !important;
+    box-shadow: none !important;
+}
+html[data-theme="dark"] .settings-card {
+    background: var(--page-card) !important;
+    border-color: var(--page-border) !important;
+}
+html[data-theme="dark"] .settings-card i {
+    background: var(--page-chip) !important;
+    color: var(--page-text) !important;
+}
+html[data-theme="dark"] .modal.ovo-page .dm-storage-card .dm-stat-block {
+    background: var(--page-bg) !important;
+}
+html[data-theme="dark"] .modal.ovo-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+html[data-theme="dark"] .modal.ovo-page select,
+html[data-theme="dark"] .modal.ovo-page textarea,
+html[data-theme="dark"] #appearance-modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+html[data-theme="dark"] #appearance-modal select {
+    background: var(--page-card) !important;
+    background-color: var(--page-card) !important;
+    color: var(--page-text) !important;
+    border-color: var(--page-border) !important;
+    -webkit-text-fill-color: var(--page-text);
+}
+html[data-theme="dark"] .modal.ovo-page input::placeholder,
+html[data-theme="dark"] .modal.ovo-page textarea::placeholder {
+    color: var(--page-text-2) !important;
+    -webkit-text-fill-color: var(--page-text-2);
+}
+html[data-theme="dark"] .modal.ovo-page .modal-btn-primary {
+    background: var(--page-text) !important;
+    color: var(--page-bg) !important;
+    border-color: var(--page-text) !important;
+}
+html[data-theme="dark"] .modal.ovo-page .modal-btn-secondary {
+    color: var(--page-text-2) !important;
+    background: transparent !important;
+    border-color: transparent !important;
+}
+html[data-theme="dark"] .modal.ovo-page .ios-seg,
+html[data-theme="dark"] #appearance-modal .ios-seg {
+    background: rgba(120, 120, 128, 0.32) !important;
+}
+html[data-theme="dark"] .modal.ovo-page .ios-seg button,
+html[data-theme="dark"] #appearance-modal .ios-seg button {
+    color: #a1a1a8 !important;
+    background: transparent !important;
+}
+html[data-theme="dark"] .modal.ovo-page .ios-seg button.active,
+html[data-theme="dark"] #appearance-modal .ios-seg button.active {
+    background: rgba(99, 99, 105, 0.95) !important;
+    color: #ffffff !important;
+}
+
+/* 心晴手帐 / 朝夕心记 / 同心记账深色 */
+html[data-theme="dark"] #mood-modal .mood-sheet,
+html[data-theme="dark"] #diary-modal .diary-sheet,
+html[data-theme="dark"] #accounting-modal .acc-sheet {
+    background: var(--page-surface) !important;
+}
+html[data-theme="dark"] #mood-modal .calendar-day {
+    background: var(--page-card) !important;
+    color: var(--page-text) !important;
+}
+html[data-theme="dark"] #mood-modal .calendar-day.today {
+    background: var(--page-bg) !important;
+    color: var(--page-text) !important;
+    border-color: var(--page-text) !important;
+}
+html[data-theme="dark"] #mood-modal .mood-stat-group,
+html[data-theme="dark"] #mood-modal .mood-stats-card,
+html[data-theme="dark"] #mood-modal .mood-trash-item {
+    background: var(--page-card) !important;
+    border-color: var(--page-border) !important;
+    color: var(--page-text) !important;
+}
+html[data-theme="dark"] #diary-modal .diary-sub-tabs,
+html[data-theme="dark"] #diary-modal .diary-sub-tabs {
+    background: var(--page-surface) !important;
+    border-bottom-color: var(--page-border) !important;
+}
+html[data-theme="dark"] #diary-modal .diary-sub-tab-btn {
+    background: var(--page-chip) !important;
+    color: var(--page-text-2) !important;
+}
+html[data-theme="dark"] #diary-modal .diary-sub-tab-btn.active {
+    background: var(--page-text) !important;
+    color: var(--page-bg) !important;
+}
+html[data-theme="dark"] #diary-modal .diary-todo-compose-paper,
+html[data-theme="dark"] #diary-modal .diary-habit-compose-paper {
+    background: var(--page-card) !important;
+    border-color: var(--page-border) !important;
+}
+
+/* 商城 / 萌宠 / 其他独立页深色 */
+html[data-theme="dark"] .shop-container,
+html[data-theme="dark"] .shop-container .shop-content,
+html[data-theme="dark"] .shop-container .shop-header {
+    background-color: var(--page-bg) !important;
+    color: var(--page-text) !important;
+}
+html[data-theme="dark"] .pet-container {
+    background-color: var(--page-bg) !important;
+    color: var(--page-text) !important;
+}
+html[data-theme="dark"] .ovo-topbar {
+    background: var(--page-bg) !important;
+    border-bottom-color: var(--page-border) !important;
+}
+
+/* ---------- 20. 外观·背景&字体：链接按钮行 + 本地字体导入列表 ---------- */
+.font-link-block {
+    margin-top: 10px;
+}
+.font-block-label {
+    display: block;
+    font-size: 12px;
+    color: var(--page-text-2, var(--text-secondary));
+    margin-bottom: 6px;
+}
+.font-btn-row {
+    display: flex;
+    gap: 8px;
+}
+.font-btn-row .modal-btn {
+    flex: 1 1 0;
+    margin: 0 !important;
+    padding: 9px 10px !important;
+    font-size: 12px !important;
+    border-radius: 10px !important;
+    text-align: center;
+    white-space: nowrap;
+}
+.font-btn-row #follow-system-font-btn {
+    background: var(--page-chip, #e8e8ec) !important;
+    border: 1px solid var(--page-border, #e6e6ea) !important;
+    color: var(--page-text, #111111) !important;
+}
+.font-block-hint {
+    font-size: 10px;
+    color: var(--page-text-2, var(--text-secondary));
+    margin-top: 5px;
+    opacity: 0.75;
+    line-height: 1.5;
+}
+.font-import-block {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--page-border, var(--border-color));
+}
+.font-import-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.font-import-head .font-block-label {
+    margin-bottom: 0;
+    flex: 1 1 auto;
+}
+.font-import-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--page-chip, #e8e8ec);
+    color: var(--page-text, #111111);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    border: 1px solid var(--page-border, #e6e6ea);
+}
+.font-import-btn:active {
+    opacity: 0.7;
+}
+.font-local-list {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.font-local-empty {
+    font-size: 11px;
+    color: var(--page-text-2, var(--text-secondary));
+    opacity: 0.75;
+    padding: 8px 2px;
+}
+.font-local-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: var(--page-card, #ffffff);
+    border: 1px solid var(--page-border, #e6e6ea);
+    color: var(--page-text, #111111);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.font-local-item.active {
+    border-color: var(--page-text, #111111);
+}
+.font-local-ico {
+    font-size: 12px;
+    opacity: 0.6;
+    flex: 0 0 auto;
+}
+.font-local-name {
+    flex: 1 1 auto;
+    font-size: 13px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.font-local-used {
+    flex: 0 0 auto;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: var(--page-chip, #e8e8ec);
+    color: var(--page-text-2, var(--text-secondary));
+}
+.font-local-del {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--page-text-2, var(--text-secondary));
+    font-size: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    padding: 0;
+}
+.font-local-del:active {
+    background: var(--page-chip, #e8e8ec);
+}
+
+/* ---------- 21. 心晴手帐：日历→导出导入整块浅灰圆角模态框 ---------- */
+#mood-modal.modal.ovo-page > .modal-content {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 0 16px calc(max(env(safe-area-inset-bottom, 0px), var(--chrome-gap, 0px)) + 12px) !important;
+    overflow: hidden !important;
+}
+#mood-modal .mood-header-actions {
+    flex: 0 0 auto;
+    margin: 0 !important;
+    padding: 10px 2px 12px !important;
+    border-bottom: none !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#mood-modal .mood-header-actions > div:last-child {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+#mood-modal .view-switch-btn {
+    background: var(--page-chip) !important;
+    border: 1px solid transparent !important;
+    color: var(--page-text-2) !important;
+    padding: 8px 14px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+}
+#mood-modal .view-switch-btn.active {
+    background: var(--page-text) !important;
+    color: var(--page-bg) !important;
+    border-color: transparent !important;
+}
+#mood-modal .mood-sheet {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--page-surface);
+    border-radius: 20px;
+    padding: 14px 12px 12px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+#mood-modal .mood-sheet .mood-view-section {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 !important;
+    display: block !important;
+    background: transparent !important;
+}
+#mood-modal .mood-sheet .mood-view-section > * {
+    flex: 0 0 auto;
+}
+#mood-modal .mood-sheet .calendar-header {
+    padding: 2px 4px 8px !important;
+    margin-bottom: 6px !important;
+}
+#mood-modal .mood-sheet .current-month-label {
+    color: var(--page-text);
+    font-size: 17px;
+    font-weight: 700;
+}
+#mood-modal .mood-sheet .calendar-nav-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--page-card);
+    color: var(--page-text);
+    font-size: 13px;
+}
+#mood-modal .mood-sheet .calendar-weekdays div {
+    color: var(--page-text-2);
+    font-size: 11px;
+    padding: 6px 0 8px;
+}
+#mood-modal .mood-sheet .calendar-grid {
+    gap: 4px;
+}
+#mood-modal .mood-sheet .calendar-day {
+    min-height: 48px;
+    border-radius: 12px;
+    background: var(--page-card);
+    color: var(--page-text);
+    border: 1px solid transparent;
+    font-size: 12px;
+    box-sizing: border-box;
+    padding: 6px 2px 4px;
+    justify-content: flex-start;
+}
+#mood-modal .mood-sheet .calendar-day.empty {
+    background: transparent;
+}
+#mood-modal .mood-sheet .calendar-day.today {
+    background: var(--page-bg) !important;
+    border-color: var(--page-text) !important;
+    color: var(--page-text) !important;
+}
+#mood-modal .mood-sheet .calendar-footer-legend {
+    color: var(--page-text-2);
+    margin-top: 10px;
+    font-size: 11px;
+}
+#mood-modal .mood-sheet .modal-buttons {
+    flex: 0 0 auto;
+    display: flex !important;
+    gap: 10px !important;
+    margin: 12px 0 0 !important;
+    padding: 0 !important;
+    justify-content: stretch !important;
+}
+#mood-modal .mood-sheet #mood-export-btn,
+#mood-modal .mood-sheet #mood-import-btn {
+    flex: 1 1 0 !important;
+    margin: 0 !important;
+    padding: 12px 0 !important;
+    background: var(--page-chip) !important;
+    border: 1px solid var(--page-border) !important;
+    border-radius: 14px !important;
+    color: var(--page-text) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    text-align: center;
+    opacity: 1 !important;
+    box-shadow: none !important;
+}
+#mood-modal .mood-sheet #close-mood {
+    display: none !important;
+}
+
+/* ---------- 22. 朝夕心记：待办/各面板包进浅灰圆角模态框，去重复标题 ---------- */
+#diary-modal .diary-modal-header {
+    display: none !important;
+}
+#diary-modal.modal.ovo-page > .modal-content {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 0 16px calc(max(env(safe-area-inset-bottom, 0px), var(--chrome-gap, 0px)) + 12px) !important;
+    overflow: hidden !important;
+}
+#diary-modal .diary-tabs {
+    flex: 0 0 auto;
+    margin: 10px 0 12px !important;
+    background: var(--page-chip) !important;
+    border-radius: 14px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+#diary-modal .diary-tab-btn {
+    border-radius: 10px !important;
+    padding: 8px 4px !important;
+    color: var(--page-text-2) !important;
+    background: transparent !important;
+    font-size: 12px !important;
+}
+#diary-modal .diary-tab-btn.active {
+    background: var(--page-bg) !important;
+    color: var(--page-text) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+}
+#diary-modal .diary-sheet {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex !important;
+    flex-direction: column !important;
+    background: var(--page-surface);
+    border-radius: 20px;
+    padding: 12px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+#diary-modal .diary-sheet > .diary-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 0 !important;
+    background: transparent !important;
+}
+#diary-modal .diary-sheet > .diary-todo-panel,
+#diary-modal .diary-sheet > .diary-habit-panel {
+    display: flex;
+    flex-direction: column;
+}
+#diary-modal .diary-sub-tabs {
+    background: var(--page-surface) !important;
+    border-bottom-color: var(--page-border) !important;
+    padding: 2px 0 10px !important;
+    margin-bottom: 8px !important;
+    top: 0 !important;
+}
+#diary-modal .diary-sub-tab-btn {
+    background: var(--page-chip) !important;
+    color: var(--page-text-2) !important;
+    border-radius: 999px !important;
+    padding: 7px 14px !important;
+    font-size: 12px !important;
+}
+#diary-modal .diary-sub-tab-btn.active {
+    background: var(--page-text) !important;
+    color: var(--page-bg) !important;
+}
+#diary-modal .diary-sub-tab-btn[onclick*="showTodoCategoryManager"] {
+    background: var(--page-text) !important;
+    color: var(--page-bg) !important;
+    width: 34px;
+    padding: 7px 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+#diary-modal .diary-bottom-actions {
+    flex: 0 0 auto;
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: center;
+    gap: 12px !important;
+    margin: 12px 0 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+#diary-modal .diary-bottom-actions .modal-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 8px 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: var(--page-text-2) !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+}
+
+/* ---------- 23. 夜间模式细节修正 ---------- */
+html[data-theme="dark"] #gallery-banner-entry {
+    background: var(--page-card) !important;
+    border-color: var(--page-border) !important;
+}
+html[data-theme="dark"] #gallery-banner-entry > div:first-child > div:first-child {
+    color: #111111 !important;
+}
+html[data-theme="dark"] #diary-modal .diary-sub-tab-btn[onclick*="showTodoCategoryManager"] {
+    background: var(--page-text) !important;
+    color: var(--page-bg) !important;
+}
+
+html[data-theme="dark"] #mood-modal .mood-sheet .calendar-day.empty { background: transparent !important; border-color: transparent !important; }
+
+
+#mood-modal .mood-sheet .mood-view-section.hidden-view { display: none !important; }
+

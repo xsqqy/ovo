@@ -1355,14 +1355,14 @@ inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .period-reminder-notification::before {
-    content: "💗";
+    content: none;
     top: 14px;
     left: 18px;
     animation-delay: 0s;
 }
 
 .period-reminder-notification::after {
-    content: "🌷";
+    content: none;
     bottom: 14px;
     right: 18px;
     animation-delay: 1s;

@@ -296,8 +296,9 @@ function deduplicateContentArray(arr, baseSystemArray = []) {
 
 async function applyCustomFont(url) {
     if (!url || !url.trim()) {
-        document.documentElement.style.removeProperty('--font-family');
-        document.documentElement.style.removeProperty('--message-font-family');
+        document.documentElement.style.setProperty('--font-family', 'system-ui, -apple-system, sans-serif');
+        document.documentElement.style.setProperty('--message-font-family', 'system-ui, -apple-system, sans-serif');
+        document.documentElement.style.removeProperty('--app-font-stack');
         return;
     }
     const fontName = 'UserCustomFont';
@@ -305,9 +306,10 @@ async function applyCustomFont(url) {
         const font = new FontFace(fontName, `url(${url})`);
         await font.load();
         document.fonts.add(font);
-        const fontStack = `"${fontName}", 'Noto Serif SC', serif`;
+        const fontStack = `"${fontName}", system-ui, -apple-system, sans-serif`;
         document.documentElement.style.setProperty('--font-family', fontStack);
         document.documentElement.style.setProperty('--message-font-family', fontStack);
+        document.documentElement.style.setProperty('--app-font-stack', fontStack);
         if (typeof settings !== 'undefined') settings.messageFontFamily = fontStack;
     } catch (e) {
         console.error('字体加载失败:', e);
@@ -578,3 +580,242 @@ async function importAllData(file) {
         showNotification('导入失败：' + msg, 'error', 5000);
     }
 }
+
+/* ===== 本地字体管理（IndexedDB 保存 TTF/OTF/WOFF，可整站应用/删除） ===== */
+(function () {
+    'use strict';
+    var DB_NAME = 'ovo_font_store', STORE = 'fonts', dbp = null, registered = Object.create(null);
+
+    function openDB() {
+        if (dbp) return dbp;
+        dbp = new Promise(function (res, rej) {
+            try {
+                var r = indexedDB.open(DB_NAME, 1);
+                r.onupgradeneeded = function () {
+                    if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' });
+                };
+                r.onsuccess = function () { res(r.result); };
+                r.onerror = function () { rej(r.error); };
+            } catch (e) { rej(e); }
+        });
+        return dbp;
+    }
+    function tx(mode, fn) {
+        return openDB().then(function (db) {
+            return new Promise(function (res, rej) {
+                try {
+                    var t = db.transaction(STORE, mode), s = t.objectStore(STORE), req = fn(s);
+                    t.oncomplete = function () { res(req && req.result); };
+                    t.onerror = function () { rej(t.error); };
+                    t.onabort = function () { rej(t.error); };
+                } catch (e) { rej(e); }
+            });
+        });
+    }
+    function getAll() { return tx('readonly', function (s) { return s.getAll(); }).catch(function () { return []; }); }
+    function getOne(id) { return tx('readonly', function (s) { return s.get(id); }).catch(function () { return null; }); }
+    function putRec(rec) { return tx('readwrite', function (s) { return s.put(rec); }); }
+    function delRec(id) { return tx('readwrite', function (s) { return s.delete(id); }); }
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+    }
+
+    /* 解析 TTF/OTF 的 name 表拿字体家族名 */
+    function parseFontName(buf) {
+        try {
+            var dv = new DataView(buf);
+            if (dv.byteLength < 12) return '';
+            var num = dv.getUint16(4), nameOff = 0;
+            for (var i = 0; i < num; i++) {
+                var off = 12 + i * 16;
+                var tag = String.fromCharCode(dv.getUint8(off), dv.getUint8(off + 1), dv.getUint8(off + 2), dv.getUint8(off + 3));
+                if (tag === 'name') { nameOff = dv.getUint32(off + 8); break; }
+            }
+            if (!nameOff) return '';
+            var count = dv.getUint16(nameOff + 2);
+            var strOff = nameOff + dv.getUint16(nameOff + 4);
+            var best = null;
+            for (var j = 0; j < count; j++) {
+                var ro = nameOff + 6 + j * 12;
+                var plat = dv.getUint16(ro), enc = dv.getUint16(ro + 2), lang = dv.getUint16(ro + 4);
+                var nid = dv.getUint16(ro + 6), len = dv.getUint16(ro + 8), off2 = dv.getUint16(ro + 10);
+                if (nid !== 1 && nid !== 4 && nid !== 16) continue;
+                var start = strOff + off2;
+                if (start + len > dv.byteLength) continue;
+                var str = '';
+                if (plat === 0 || plat === 3) {
+                    var codes = [];
+                    for (var p = 0; p + 1 < len; p += 2) codes.push(dv.getUint16(start + p));
+                    str = String.fromCharCode.apply(null, codes);
+                } else if (plat === 1 && enc === 0) {
+                    for (var q = 0; q < len; q++) str += String.fromCharCode(dv.getUint8(start + q));
+                }
+                str = str.replace(/\0/g, '').trim();
+                if (!str) continue;
+                var score = (nid === 16 ? 30 : nid === 1 ? 20 : 10) + (plat === 3 ? (lang === 0x409 ? 6 : 4) : plat === 1 ? 2 : 1);
+                if (!best || score > best.score) best = { score: score, str: str };
+            }
+            return best ? best.str : '';
+        } catch (e) { return ''; }
+    }
+
+    function registerRec(rec) {
+        if (registered[rec.id]) return Promise.resolve(registered[rec.id]);
+        var alias = 'OVOFont_' + rec.id;
+        var face;
+        try { face = new FontFace(alias, rec.data); } catch (e) { face = new FontFace(alias, new Uint8Array(rec.data)); }
+        return face.load().then(function (loaded) {
+            document.fonts.add(loaded);
+            registered[rec.id] = alias;
+            return alias;
+        });
+    }
+
+    function stackOf(alias) {
+        return '"' + alias + '", system-ui, -apple-system, "PingFang SC", sans-serif';
+    }
+
+    function applyLocal(rec) {
+        return registerRec(rec).then(function (alias) {
+            var stack = stackOf(alias);
+            document.documentElement.style.setProperty('--font-family', stack);
+            document.documentElement.style.setProperty('--message-font-family', stack);
+            document.documentElement.style.setProperty('--app-font-stack', stack);
+            try { if (typeof settings !== 'undefined') { settings.messageFontFamily = stack; settings.customFontUrl = ''; } } catch (e) {}
+            try { AppStore.setItem('ovo_active_font_id', rec.id); AppStore.setItem('ovo_active_font_name', rec.name); } catch (e) {}
+            try { if (typeof throttledSaveData === 'function') throttledSaveData(); } catch (e) {}
+            renderFontList();
+            if (typeof showNotification === 'function') showNotification('已应用字体：' + rec.name, 'success');
+        }).catch(function (e) {
+            console.error('本地字体加载失败:', e);
+            if (typeof showNotification === 'function') showNotification('字体加载失败', 'error');
+        });
+    }
+
+    function restoreSystemFont() {
+        var stack = 'system-ui, -apple-system, sans-serif';
+        document.documentElement.style.setProperty('--font-family', stack);
+        document.documentElement.style.setProperty('--message-font-family', stack);
+        document.documentElement.style.removeProperty('--app-font-stack');
+        try { if (typeof settings !== 'undefined') { settings.customFontUrl = ''; settings.messageFontFamily = stack; } } catch (e) {}
+        try { AppStore.removeItem('ovo_active_font_id'); AppStore.removeItem('ovo_active_font_name'); } catch (e) {}
+        var inp = document.getElementById('custom-font-url'); if (inp) inp.value = '';
+        try { if (typeof throttledSaveData === 'function') throttledSaveData(); } catch (e) {}
+        try { if (typeof renderMessages === 'function') renderMessages(true); } catch (e) {}
+        renderFontList();
+        if (typeof showNotification === 'function') showNotification('已应用跟随系统字体', 'success');
+    }
+
+    function renderFontList() {
+        var box = document.getElementById('font-local-list');
+        if (!box) return;
+        getAll().then(function (list) {
+            list = (list || []).slice().sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+            var active = '';
+            try { active = AppStore.getItem('ovo_active_font_id') || ''; } catch (e) {}
+            if (!list.length) {
+                box.innerHTML = '<div class="font-local-empty">还没有导入字体，点击「导入」添加 .ttf 文件</div>';
+            } else {
+                box.innerHTML = list.map(function (r) {
+                    var on = r.id === active;
+                    return '<div class="font-local-item' + (on ? ' active' : '') + '" data-id="' + esc(r.id) + '">'
+                        + '<i class="fas fa-font font-local-ico"></i>'
+                        + '<span class="font-local-name">' + esc(r.name || '未命名字体') + '</span>'
+                        + (on ? '<span class="font-local-used">使用中</span>' : '')
+                        + '<button type="button" class="font-local-del" data-del="' + esc(r.id) + '" title="删除"><i class="fas fa-trash-alt"></i></button>'
+                        + '</div>';
+                }).join('');
+            }
+            if (!box.dataset.bound) {
+                box.dataset.bound = '1';
+                box.addEventListener('click', function (e) {
+                    var del = e.target.closest && e.target.closest('.font-local-del');
+                    if (del) {
+                        e.stopPropagation();
+                        var id = del.getAttribute('data-del'), cur = '';
+                        try { cur = AppStore.getItem('ovo_active_font_id') || ''; } catch (err) {}
+                        delRec(id).then(function () {
+                            delete registered[id];
+                            if (id === cur) restoreSystemFont(); else renderFontList();
+                            if (typeof showNotification === 'function') showNotification('字体已删除', 'success');
+                        });
+                        return;
+                    }
+                    var item = e.target.closest && e.target.closest('.font-local-item');
+                    if (item) {
+                        var rid = item.getAttribute('data-id');
+                        getOne(rid).then(function (rec) { if (rec) applyLocal(rec); });
+                    }
+                });
+            }
+        });
+    }
+
+    function bindImport() {
+        var inp = document.getElementById('font-file-input');
+        if (!inp || inp.dataset.bound === '1') return;
+        inp.dataset.bound = '1';
+        inp.addEventListener('change', function () {
+            var f = inp.files && inp.files[0];
+            if (!f) return;
+            var ok = /\.(ttf|otf|woff2?)$/i.test(f.name) || /font|ttf|otf|woff/i.test(f.type || '');
+            if (!ok) {
+                if (typeof showNotification === 'function') showNotification('请选择 TTF / OTF / WOFF 字体文件', 'error');
+                inp.value = '';
+                return;
+            }
+            var reader = new FileReader();
+            reader.onload = function () {
+                var ab = reader.result;
+                if (!ab || ab.byteLength > 30 * 1024 * 1024) {
+                    if (typeof showNotification === 'function') showNotification('字体文件过大（上限 30MB）', 'error');
+                    inp.value = '';
+                    return;
+                }
+                var name = parseFontName(ab) || f.name.replace(/\.[^.]+$/, '');
+                var id = 'f' + Date.now() + Math.floor(Math.random() * 1000);
+                putRec({ id: id, name: name, fileName: f.name, data: ab, mime: f.type || '', createdAt: Date.now() }).then(function () {
+                    inp.value = '';
+                    renderFontList();
+                    if (typeof showNotification === 'function') showNotification('已导入字体：' + name + '，点击即可应用', 'success');
+                }).catch(function (e) {
+                    console.error('字体保存失败:', e);
+                    if (typeof showNotification === 'function') showNotification('字体保存失败', 'error');
+                });
+            };
+            reader.onerror = function () { if (typeof showNotification === 'function') showNotification('读取字体文件失败', 'error'); };
+            reader.readAsArrayBuffer(f);
+        });
+    }
+
+    function bootLocalFont() {
+        bindImport();
+        renderFontList();
+        var id = '';
+        try { id = AppStore.getItem('ovo_active_font_id') || ''; } catch (e) {}
+        if (!id) return;
+        getOne(id).then(function (rec) {
+            if (!rec) return;
+            registerRec(rec).then(function (alias) {
+                var stack = stackOf(alias);
+                document.documentElement.style.setProperty('--font-family', stack);
+                document.documentElement.style.setProperty('--message-font-family', stack);
+                document.documentElement.style.setProperty('--app-font-stack', stack);
+                renderFontList();
+            }).catch(function () {});
+        });
+    }
+
+    window.ovoRenderFontList = renderFontList;
+    window.ovoFollowSystemFont = restoreSystemFont;
+    window.ovoApplyLocalFont = function (id) { getOne(id).then(function (rec) { if (rec) applyLocal(rec); }); };
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootLocalFont);
+    else bootLocalFont();
+    setTimeout(bootLocalFont, 600);
+    setTimeout(bootLocalFont, 1600);
+    setTimeout(bootLocalFont, 3000);
+})();

@@ -182,22 +182,35 @@
         return (b / 1048576).toFixed(2) + ' MB';
     }
 
+    function fmtQuota(b) {
+        if (!b) return '';
+        if (b >= 1099511627776) return (b / 1099511627776).toFixed(1) + ' TB';
+        if (b >= 1073741824) return (b / 1073741824).toFixed(1) + ' GB';
+        return fmt(b);
+    }
     function applyStats(total, msgs, cfg, media) {
-        var pct = Math.min(100, total / (5 * 1024 * 1024) * 100);
         var g = function (id) { return document.getElementById(id); };
-        var bar = g('dm-storage-bar');
-        if (bar) {
-            bar.style.width = pct.toFixed(1) + '%';
-            bar.style.background = pct > 80
-                ? 'linear-gradient(90deg,#FF3B30,#CC0000)'
-                : pct > 50
-                ? 'linear-gradient(90deg,#FF9F0A,#E07000)'
-                : 'linear-gradient(90deg,var(--accent-color),rgba(var(--accent-color-rgb),0.6))';
-        }
-        if (g('dm-storage-total')) g('dm-storage-total').textContent = fmt(total) + ' / ~5 MB';
         if (g('dm-stat-msgs'))     g('dm-stat-msgs').textContent     = fmt(msgs);
         if (g('dm-stat-settings')) g('dm-stat-settings').textContent = fmt(cfg);
         if (g('dm-stat-media'))    g('dm-stat-media').textContent    = fmt(media);
+        var paint = function (quota) {
+            var pct = quota > 0 ? Math.min(100, total / quota * 100) : 0;
+            var bar = g('dm-storage-bar');
+            if (bar) {
+                bar.style.width = Math.max(pct, total > 0 ? 1 : 0).toFixed(1) + '%';
+                bar.style.background = pct > 80
+                    ? 'linear-gradient(90deg,#FF3B30,#CC0000)'
+                    : pct > 50
+                    ? 'linear-gradient(90deg,#FF9F0A,#E07000)'
+                    : 'linear-gradient(90deg,var(--accent-color),rgba(var(--accent-color-rgb),0.6))';
+            }
+            if (g('dm-storage-total')) {
+                g('dm-storage-total').textContent = fmt(total) + (quota > 0 ? ' / 配额 ' + fmtQuota(quota) + ' (' + pct.toFixed(2) + '%)' : '');
+            }
+        };
+        if (navigator.storage && typeof navigator.storage.estimate === 'function') {
+            navigator.storage.estimate().then(function (est) { paint((est && est.quota) || 0); }).catch(function () { paint(0); });
+        } else { paint(0); }
     }
 
     function updateStats() {
@@ -212,8 +225,8 @@
                 else if (v.startsWith('data:image') || v.startsWith('data:video')) media += bytes;
                 else cfg += bytes;
             }
-            applyStats(total, msgs, cfg, media);
         };
+        processLS();
         try {
             if (window.localforage) {
                 localforage.keys().then(function (keys) {
@@ -224,18 +237,17 @@
                             return { k: k, b: (k.length + str.length) * 2 };
                         });
                     });
-                    Promise.all(promises).then(function (results) {
+                    return Promise.all(promises).then(function (results) {
                         results.forEach(function (r) {
                             total += r.b;
                             if (/messages|msgs|session/i.test(r.k)) msgs += r.b;
                             else if (/avatar|image|photo|bg|background|wallpaper/i.test(r.k)) media += r.b;
                             else cfg += r.b;
                         });
-                        applyStats(total, msgs, cfg, media);
-                    }).catch(processLS);
-                }).catch(processLS);
-            } else { processLS(); }
-        } catch (e) { processLS(); }
+                    });
+                }).catch(function () {}).then(function () { applyStats(total, msgs, cfg, media); });
+            } else { applyStats(total, msgs, cfg, media); }
+        } catch (e) { applyStats(total, msgs, cfg, media); }
     }
 
     function syncToggles() {
@@ -465,52 +477,49 @@ function updateStorageUsageBar() {
     var text  = document.getElementById('dm-storage-total') || document.getElementById('storage-usage-text');
     if (!bar && !text) return;
 
+    var fmt = function(b) { return b<1024 ? b+' B' : b<1048576 ? (b/1024).toFixed(1)+' KB' : (b/1048576).toFixed(2)+' MB'; };
+    var fmtQ = function(b) {
+        if (!b) return '';
+        if (b >= 1099511627776) return (b / 1099511627776).toFixed(1) + ' TB';
+        if (b >= 1073741824) return (b / 1073741824).toFixed(1) + ' GB';
+        return fmt(b);
+    };
+    var total = 0;
     try {
-        if (window.localforage && window.APP_PREFIX) {
+        for (var i = 0; i < AppStore.length; i++) {
+            var k = AppStore.key(i) || '';
+            var v = AppStore.getItem(k) || '';
+            total += (k.length + v.length) * 2;
+        }
+    } catch (e) {}
+    var finish = function () {
+        var paint = function (quota) {
+            var pct = quota > 0 ? Math.min(100, total / quota * 100) : 0;
+            if (bar) {
+                bar.style.width = Math.max(pct, total > 0 ? 1 : 0).toFixed(1) + '%';
+                if (pct > 80) bar.style.background = 'linear-gradient(90deg,#FF3B30,#CC0000)';
+                else if (pct > 50) bar.style.background = 'linear-gradient(90deg,#FF9F0A,#E07000)';
+                else bar.style.background = 'linear-gradient(90deg,var(--accent-color),rgba(var(--accent-color-rgb),0.6))';
+            }
+            if (text) text.textContent = fmt(total) + (quota > 0 ? ' / 配额 ' + fmtQ(quota) + ' (' + pct.toFixed(2) + '%)' : '');
+        };
+        if (navigator.storage && typeof navigator.storage.estimate === 'function') {
+            navigator.storage.estimate().then(function (est) { paint((est && est.quota) || 0); }).catch(function () { paint(0); });
+        } else { paint(0); }
+    };
+    try {
+        if (window.localforage) {
             localforage.keys().then(function(keys) {
-                var promises = keys.map(function(k) {
+                return Promise.all(keys.map(function(k) {
                     return localforage.getItem(k).then(function(v) {
                         if (v === null || v === undefined) return 0;
                         var str = typeof v === 'string' ? v : JSON.stringify(v);
                         return (k.length + str.length) * 2;
                     });
-                });
-                Promise.all(promises).then(function(sizes) {
-                    var total   = sizes.reduce(function(a,b){return a+b;},0);
-                    var usedKB  = (total / 1024).toFixed(1);
-                    var maxBytes = 5 * 1024 * 1024;
-                    var pct     = Math.min(total / maxBytes * 100, 100).toFixed(1);
-                    var fmt     = function(b) { return b<1024 ? b+' B' : b<1048576 ? (b/1024).toFixed(1)+' KB' : (b/1048576).toFixed(2)+' MB'; };
-
-                    if (bar) {
-                        bar.style.width = pct + '%';
-                        if (parseFloat(pct) > 80)
-                            bar.style.background = 'linear-gradient(90deg,#FF3B30,#CC0000)';
-                        else if (parseFloat(pct) > 50)
-                            bar.style.background = 'linear-gradient(90deg,#FF9F0A,#E07000)';
-                        else
-                            bar.style.background = 'linear-gradient(90deg,var(--accent-color),rgba(var(--accent-color-rgb),0.6))';
-                    }
-                    if (text) text.textContent = fmt(total) + ' / ~5 MB (' + pct + '%)';
-                });
-            }).catch(function() {
-                var ls = 0;
-                for (var i = 0; i < AppStore.length; i++) {
-                    var k = AppStore.key(i) || '';
-                    var v = AppStore.getItem(k) || '';
-                    ls += (k.length + v.length) * 2;
-                }
-                var pct = Math.min(ls / (5*1024*1024) * 100, 100).toFixed(1);
-                if (bar) bar.style.width = pct + '%';
-                if (text) text.textContent = (ls/1024).toFixed(1) + ' KB (AppStore)';
-            });
-        } else {
-            if (text) text.textContent = '暂无数据';
-            if (bar)  bar.style.width  = '0%';
-        }
-    } catch(e) {
-        if (text) text.textContent = '无法读取';
-    }
+                })).then(function (sizes) { total += sizes.reduce(function(a,b){return a+b;},0); });
+            }).catch(function() {}).then(finish);
+        } else { finish(); }
+    } catch(e) { finish(); }
 }
 
 (function() {
