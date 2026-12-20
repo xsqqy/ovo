@@ -222,15 +222,17 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
     #group-chat-modal, #group-member-edit-modal, #envelope-modal) .modal-content {
     width: 100% !important;
     max-width: 100% !important;
-    height: 100% !important;
+    height: auto !important;
     max-height: 100% !important;
+    min-height: 0 !important;
+    flex: 1 1 auto !important;
     border-radius: 0 !important;
     border: none !important;
     box-shadow: none !important;
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 20px calc(env(safe-area-inset-bottom, 0px) + 24px) !important;
+    padding: 4px 20px calc(env(safe-area-inset-bottom, 0px) + 26px) !important;
     transform: none !important;
     opacity: 1 !important;
-    animation: pageSlideIn 0.26s ease !important;
+    animation: none !important;
     box-sizing: border-box !important;
 }
 @keyframes pageSlideIn {

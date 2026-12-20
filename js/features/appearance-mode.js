@@ -107,6 +107,7 @@
         surface = s;
         paintSurface();
         persist();
+        syncSeg();            /* 选项高亮立刻跟着切换，不再永远停在「原始」 */
     };
 
     window.IOSAppearance = {

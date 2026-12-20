@@ -1,0 +1,259 @@
+/* ============================================================
+   page-mode.css —— 真·全屏壳 + 独立页面式面板 + 统一顶栏
+   最后加载，优先级最高，专门收掉历史遗留的打架规则
+   ============================================================ */
+
+/* ---------- 1. 全屏壳：照 O_Q 的 fixed 舞台，连底边都不留 ---------- */
+html {
+    height: 100% !important;
+    background: var(--primary-bg, #fafbfc) !important;
+}
+
+body {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    background-color: var(--primary-bg, #fafbfc) !important;
+    overscroll-behavior: none;
+}
+
+body.home-active {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 所有浮层都用四边钉死，不再依赖 100vh / 100% */
+.modal,
+#splash-declaration,
+.home-page-bg,
+.tour-overlay {
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+}
+
+/* ---------- 2. 独立页面式面板 ---------- */
+/* 注意：只在 showModal 打开（内联 display:flex）时才是页面，否则保持隐藏，
+   不然所有页面会同时铺开叠成一团 */
+.modal.ovo-page {
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+    overflow: hidden !important;
+}
+
+.modal.ovo-page[style*="display: flex"],
+.modal.ovo-page[style*="display:flex"] {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+}
+
+.modal.ovo-page > .modal-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    flex: 1 1 auto !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+    transform: none !important;
+    opacity: 1 !important;
+    animation: none !important;
+    padding: 4px 20px calc(env(safe-area-inset-bottom, 0px) + 26px) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+/* 顶栏：只有一个返回箭头 + 居中标题（页面自己的标题条，不浮在内容上面） */
+.ovo-topbar {
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+    z-index: 20;
+    height: calc(env(safe-area-inset-top, 0px) + 54px);
+    padding-top: env(safe-area-inset-top, 0px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border-bottom: 1px solid #efefef;
+    box-sizing: border-box;
+}
+
+.ovo-topbar .ovo-back {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: #111111;
+    font-size: 17px;
+    line-height: 1;
+    border-radius: 50%;
+    cursor: pointer;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ovo-topbar .ovo-back:active {
+    background: #f2f2f2;
+}
+
+.ovo-topbar .ovo-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #111111;
+    letter-spacing: 0.02em;
+    max-width: 62%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+}
+
+/* 页面里原来的标题行、图标、返回/关闭按钮统统收掉 */
+.modal.ovo-page .modal-title,
+.modal.ovo-page .modal-header,
+.modal.ovo-page .cs-header-title,
+.modal.ovo-page .cs-header-icon,
+.modal.ovo-page [data-page-back],
+.modal.ovo-page > .modal-content > [data-page-back] {
+    display: none !important;
+}
+
+.modal.ovo-page .modal-buttons {
+    margin-top: 20px !important;
+}
+
+/* 聊天设置的 tab 条固定在内容顶部 */
+.modal.ovo-page .cs-header {
+    padding: 0 0 10px !important;
+    background: #ffffff !important;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
+.modal.ovo-page .cs-panels {
+    padding-bottom: 40px;
+}
+
+/* ---------- 3. 快捷换肤：色块必须看得见 ---------- */
+.theme-color-btn {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 50% !important;
+    border: 2px solid #e8e8e8 !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+}
+#theme-gold { background: #c5a47e !important; background-color: #c5a47e !important; }
+#theme-blue { background: #7fa6cd !important; background-color: #7fa6cd !important; }
+#theme-purple { background: #bb9ec7 !important; background-color: #bb9ec7 !important; }
+#theme-green { background: #7bc8a4 !important; background-color: #7bc8a4 !important; }
+#theme-pink { background: #f4a6b3 !important; background-color: #f4a6b3 !important; }
+#theme-black-white { background: linear-gradient(135deg, #111111 50%, #ffffff 50%) !important; }
+#theme-pastel { background: linear-gradient(135deg, #A8D8EA, #AA96DA) !important; }
+#theme-sunset { background: linear-gradient(135deg, #FF9A8B, #FF6B6B) !important; }
+#theme-forest { background: linear-gradient(135deg, #7BA05B, #556B2F) !important; }
+#theme-ocean { background: linear-gradient(135deg, #4A90E2, #2E5B9A) !important; }
+.theme-color-btn.active {
+    border-color: #111111 !important;
+    transform: scale(1.08);
+}
+.theme-picker {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+}
+
+/* 主题方案 / 背景预设的小色块也还原 */
+.bg-preset,
+.theme-preset-color {
+    filter: none !important;
+    opacity: 1 !important;
+}
+
+/* ---------- 4. 各个 app 顶部统一让出刘海 + 一点呼吸空间 ---------- */
+#shop-container,
+.shop-container,
+#moments-container,
+.moments-container,
+#profile-page,
+.profile-page,
+#ta-phone-container,
+.ta-phone-container,
+#pet-container,
+#moments-page,
+#map-container,
+.map-container,
+#call-records-container,
+.call-records-container,
+#spark-container,
+.spark-container,
+#moyu-container,
+.moyu-container,
+#gift-cabinet-container,
+#accounting-container,
+.accounting-container {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+    box-sizing: border-box !important;
+}
+
+/* 地图保持满屏沉浸，不额外下移 */
+#map-container,
+.map-container {
+    padding-top: 0 !important;
+}
+
+/* ---------- 5. 底部安全区只留横条，不再多留一条白边 ---------- */
+.input-area-wrapper {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px) !important;
+}
+
+/* ---------- 6. 外观页子面板：标题交给顶栏，删掉自带「← 返回」 ---------- */
+#appearance-panel-container > div:first-child {
+    display: none !important;
+}
+
+/* ---------- 7. 信封投递：独立页面里不再是一张浮起来的卡片 ---------- */
+.modal.ovo-page .env-wrapper {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+    overflow: visible !important;
+    margin: 0 !important;
+}
+
+.modal.ovo-page .env-header-flap {
+    border-radius: 14px 14px 0 0 !important;
+}

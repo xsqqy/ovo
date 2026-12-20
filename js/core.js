@@ -2918,7 +2918,9 @@ function showModal(modalElement, focusElement = null) {
 
         // 面板型模态框 → 独立页面：注入统一「返回」键（聊天消息小弹窗不加）
         (function injectPageBackButtons() {
-            var pageIds = [
+            /* 统一顶栏由 js/features/page-mode.js 接管：这里不再插入「← 返回」文字按钮 */
+            var pageIds = [];
+            var _legacyPageIds = [
                 'settings-modal', 'appearance-modal', 'chat-modal', 'advanced-modal',
                 'data-modal', 'stats-modal', 'session-modal', 'custom-replies-modal',
                 'theme-editor-modal', 'diary-modal', 'mood-modal', 'accounting-modal',
