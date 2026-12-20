@@ -1384,3 +1384,8 @@ html body .message-wrapper .timestamp { color: #9C97A6 !important; }
 #data-modal .dm-row-icon i,
 #data-modal .dm-stat-block-icon i,
 #data-modal .dm-danger-card-icon i { color: #1C1C1E !important; }
+
+/* 气泡字体明确跟随系统字体 */
+.message-sent, .message-received {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Segoe UI", Roboto, sans-serif !important;
+}
