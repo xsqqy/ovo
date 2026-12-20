@@ -1,5 +1,5 @@
-/* ovo-html-theme-bg */
-html { background: var(--primary-bg, #f9f9f9) !important; }
+/* ovo-html-theme-bg：画布色由 JS 跟随当前顶层页（--canvas-bg），退而用主题底色 */
+html { background-color: var(--canvas-bg, var(--primary-bg, #f9f9f9)) !important; }
 
 
 /* 声明/引导页：任何高度变量、iOS 横条或旧缓存状态下都不许出现白底 */
@@ -12,6 +12,7 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
     width: 100% !important;
     height: auto !important;
     min-height: 100vh !important;
+    min-height: 100lvh !important;
     max-height: none !important;
     margin: 0 !important;
     background: #06060e !important;
