@@ -2294,50 +2294,7 @@ const addMessage = (message) => {
                     window.SparkApp.recordChat();
                 }
 
-if (!isBatchMode && type === 'normal') {
-    const delayRange = settings.replyDelayMax - settings.replyDelayMin;
-    const randomDelay = settings.replyDelayMin + Math.random() * delayRange;
-
-    const chance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
-    const shouldIgnore = settings.allowReadNoReply && (Math.random() < chance);
-
-    const readDelay = 1500 + Math.random() * 2500;
-                setTimeout(() => {
-        let changed = false;
-        messages.forEach(msg => {
-            if (msg.sender === 'user' && msg.status !== 'read') {
-                msg.status = 'read';
-                changed = true;
-            }
-        });
-        if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); }
-    }, readDelay);
-
-    if (window._pendingReplyTimer) clearTimeout(window._pendingReplyTimer);
-    window._pendingReplyTimer = null;
-
-            if (!shouldIgnore) {
-        if (settings.typingIndicatorEnabled) {
-            const tiWrapper = document.getElementById('typing-indicator-wrapper');
-            const tiLabel = document.getElementById('typing-indicator-label');
-            const tiAvatar = document.getElementById('typing-indicator-avatar');
-            if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入';
-            if (tiWrapper) { 
-                positionTypingIndicator(); 
-                tiWrapper.style.display = 'block'; 
-            }
-            if (tiAvatar) {
-                const partnerImg = DOMElements.partner.avatar.querySelector('img');
-                tiAvatar.innerHTML = partnerImg ? `<img src="${partnerImg.src}">` : '<i class="fas fa-user"></i>';
-            }
-            if (DOMElements.chatContainer) DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
-        }
-        window._pendingReplyTimer = setTimeout(() => {
-            window._pendingReplyTimer = null;
-            simulateReply();
-        }, randomDelay);
-    }
-}
+    // 发送后不再自动触发「对方正在输入」：改为双击聊天区手动触发/停止（见 _triggerPartnerReply / _stopPartnerReply）
 };
 
             if (imageFile) {
@@ -2812,6 +2769,81 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 }, delay);
             }
         }
+
+        // ── 双击聊天区：触发 / 停止「对方正在输入」 ──
+        window._triggerPartnerReply = function() {
+            if (window._pendingReplyTimer) return;
+            const delayRange = settings.replyDelayMax - settings.replyDelayMin;
+            const randomDelay = settings.replyDelayMin + Math.random() * delayRange;
+            const chance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
+            const shouldIgnore = settings.allowReadNoReply && (Math.random() < chance);
+
+            const readDelay = 1500 + Math.random() * 2500;
+            setTimeout(() => {
+                let changed = false;
+                messages.forEach(msg => {
+                    if (msg.sender === 'user' && msg.status !== 'read') {
+                        msg.status = 'read';
+                        changed = true;
+                    }
+                });
+                if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); }
+            }, readDelay);
+
+            if (!shouldIgnore) {
+                if (settings.typingIndicatorEnabled) {
+                    const tiWrapper = document.getElementById('typing-indicator-wrapper');
+                    const tiLabel = document.getElementById('typing-indicator-label');
+                    const tiAvatar = document.getElementById('typing-indicator-avatar');
+                    if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入';
+                    if (tiWrapper) { positionTypingIndicator(); tiWrapper.style.display = 'block'; }
+                    if (tiAvatar) {
+                        const partnerImg = DOMElements.partner.avatar.querySelector('img');
+                        tiAvatar.innerHTML = partnerImg ? `<img src="${partnerImg.src}">` : '<i class="fas fa-user"></i>';
+                    }
+                    if (DOMElements.chatContainer) DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
+                }
+                window._pendingReplyTimer = setTimeout(() => {
+                    window._pendingReplyTimer = null;
+                    simulateReply();
+                }, randomDelay);
+            }
+        };
+
+        window._stopPartnerReply = function() {
+            if (window._pendingReplyTimer) {
+                clearTimeout(window._pendingReplyTimer);
+                window._pendingReplyTimer = null;
+            }
+            if (window._typingIndicatorAutoHideTimer) {
+                clearTimeout(window._typingIndicatorAutoHideTimer);
+                window._typingIndicatorAutoHideTimer = null;
+            }
+            const tiW = document.getElementById('typing-indicator-wrapper');
+            if (tiW) tiW.style.display = 'none';
+        };
+
+        (function bindChatDoubleTap() {
+            const area = DOMElements.chatContainer;
+            if (!area) return;
+            let lastTap = 0, lastX = -1, lastY = -1;
+            const skipSel = 'button, a, input, textarea, [contenteditable="true"], .message-meta-actions, .msg-actions, .bubble-actions, .input-area-wrapper, .chat-header, .header, .typing-indicator-wrapper';
+            area.addEventListener('click', function(e) {
+                const t = e.target;
+                if (t && t.closest && t.closest(skipSel)) return;
+                const x = (typeof e.clientX === 'number') ? e.clientX : -1;
+                const y = (typeof e.clientY === 'number') ? e.clientY : -1;
+                const now = Date.now();
+                const near = (Math.abs(x - lastX) < 40 && Math.abs(y - lastY) < 40);
+                if (now - lastTap < 350 && near) {
+                    lastTap = 0;
+                    if (window._pendingReplyTimer) window._stopPartnerReply();
+                    else window._triggerPartnerReply();
+                } else {
+                    lastTap = now; lastX = x; lastY = y;
+                }
+            });
+        })();
 
 function showModal(modalElement, focusElement = null) {
             if (modalElement._hideTimeout) {

@@ -1,5 +1,5 @@
 /* 传讯 Service Worker —— 网络优先（始终拿最新），离线回退缓存；负责系统通知点击 */
-var CACHE = 'chuanxun-shell-v6';
+var CACHE = 'chuanxun-shell-v7';
 var CORE = ['./'];
 
 self.addEventListener('install', function (e) {

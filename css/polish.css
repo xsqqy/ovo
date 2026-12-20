@@ -68,3 +68,59 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
 #splash-declaration[style*="display:none"] {
     pointer-events: none !important;
 }
+
+/* ============================================================
+   聊天界面 ins 风重做（黑白灰冷调 · 细字重 · 无 emoji 图标）
+   ============================================================ */
+
+/* 删除发送键 & 多发（批量）键 */
+#send-btn,
+#batch-btn {
+    display: none !important;
+}
+
+/* 输入区：极简，只保留输入框与少量必要小图标 */
+.input-area {
+    padding: 10px 14px !important;
+    gap: 8px !important;
+}
+.message-input {
+    border-radius: 22px !important;
+    background: #f5f5f5 !important;
+    border: none !important;
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    padding: 9px 16px !important;
+    color: #111111 !important;
+}
+.message-input:focus {
+    background: #f5f5f5 !important;
+    border: none !important;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* 气泡：我方深色无边框，对方浅灰发丝描边 */
+.message {
+    box-shadow: none !important;
+}
+.message-sent {
+    background: #111111 !important;
+    color: #ffffff !important;
+    border-radius: 18px 18px 6px 18px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+}
+.message-received {
+    background: #f5f5f5 !important;
+    color: #111111 !important;
+    border-radius: 18px 18px 18px 6px !important;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* 消息间距更松弛、时间戳更细更浅 */
+.message-wrapper {
+    margin-bottom: 10px !important;
+}
+.message-meta {
+    font-size: 10px !important;
+    opacity: 0.55 !important;
+}

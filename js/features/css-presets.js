@@ -361,6 +361,27 @@
         }
 
         bindDrawer('chat-ui-preset-drawer');
+
+        // 内置预设：经典字卡（旧版聊天界面），随时可切回旧观感
+        if (chatItems().length === 0) {
+            chatItems().push({
+                id: uid(),
+                name: '经典字卡（旧版）',
+                time: stamp(),
+                css: [
+                    "/* 经典字卡（旧版聊天界面） */",
+                    ".main-chat-area, .message-input, .message-text, .message, .header, .chat-container { font-family: 'Noto Serif SC', serif !important; }",
+                    ".message-received { background: #f0f0f0 !important; border-radius: 18px 18px 18px 6px !important; }",
+                    ".message-sent { background: #333333 !important; border-radius: 18px 18px 6px 18px !important; }",
+                    ".message { box-shadow: 0 6px 18px rgba(0,0,0,0.05) !important; }",
+                    ".message-input { background: #ffffff !important; border: 1px solid #ebebeb !important; }",
+                    ".input-area { padding: 10px 12px !important; }",
+                    ".message-meta { opacity: 0.8 !important; font-size: 11px !important; }"
+                ].join('\n')
+            });
+            persist();
+        }
+
         refreshChat();
     }
 
