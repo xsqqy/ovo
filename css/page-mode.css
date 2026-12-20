@@ -1293,3 +1293,36 @@ html[data-theme="dark"] #mood-modal .mood-sheet .calendar-day.empty { background
     -webkit-user-select: none;
     font-family: -apple-system, BlinkMacSystemFont, "SF Mono", Menlo, monospace;
 }
+/* ---------- 23. 全屏诊断行 + 强制更新（只在设置页底部，极淡） ---------- */
+.ovo-diag {
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+    color: var(--page-text-2, #8a8a90);
+    opacity: 0.5;
+    margin: 0 6px 14px;
+    padding: 0 4px;
+    word-break: break-all;
+    user-select: text;
+    -webkit-user-select: text;
+    font-family: "SF Mono", Menlo, monospace;
+}
+.ovo-force-update {
+    text-align: center;
+    margin: 0 0 16px;
+}
+.ovo-force-update button {
+    appearance: none;
+    border: 1px solid var(--page-border, #e6e6ea);
+    background: transparent;
+    color: var(--page-text-2, #8a8a90);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+.ovo-force-update button:active {
+    background: rgba(127, 127, 137, 0.08);
+}
