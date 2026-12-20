@@ -18,6 +18,11 @@
 @supports not (height: 100dvh) {
     :root { --app-height: 100vh; --app-h: 100vh; }
 }
+/* PWA 独立模式：100vh 才是物理屏幕高度；iOS 部分版本 standalone 下 dvh/innerHeight 会少掉 48px 状态栏高度 */
+html[data-standalone="1"] {
+    --app-height: 100vh;
+    --app-h: 100vh;
+}
 
 html {
     width: 100% !important;
