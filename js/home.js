@@ -1606,7 +1606,8 @@
             document.body.appendChild(modalElement);
         }
         // 强制显示在最上层
-        modalElement.style.cssText = 'display: flex !important; position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; z-index: 99999 !important; align-items: center !important; justify-content: center !important; background-color: rgba(0, 0, 0, 0.6) !important;';
+        var isPageModal = modalElement.classList.contains('ovo-page');
+        modalElement.style.cssText = 'display: flex !important; position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; z-index: 99999 !important; ' + (isPageModal ? 'align-items: stretch !important; justify-content: flex-start !important; background-color: var(--primary-bg, #fafbfc) !important;' : 'align-items: center !important; justify-content: center !important; background-color: rgba(0, 0, 0, 0.6) !important;');
         // 隐藏 header 和 input-area，彻底避免遮挡
         const header = document.querySelector('.header');
         if (header) header.style.visibility = 'hidden';

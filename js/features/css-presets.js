@@ -9,14 +9,24 @@
 
     var BUBBLE_KEY = 'bubbleCssPresets';
     var CHAT_KEY = 'chatUiCssPresets';
+    var GLOBAL_KEY = 'globalCssPresets';
     var CHAT_STYLE_ID = 'user-custom-chat-ui-style';
 
     function $(id) { return document.getElementById(id); }
 
+    /* 预设数组的稳定引用：数据层会在启动后整体替换 settings 对象，
+       这里用模块内镜像兜住，保证「保存 / 应用」永远拿到同一份数组 */
+    var MIRROR = {};
+
     function store(key) {
-        if (typeof settings === 'undefined' || !settings) return [];
-        if (!Array.isArray(settings[key])) settings[key] = [];
-        return settings[key];
+        var s = (typeof settings !== 'undefined') ? settings : null;
+        var arr = (s && Array.isArray(s[key])) ? s[key] : null;
+        if (!arr) {
+            arr = Array.isArray(MIRROR[key]) ? MIRROR[key] : [];
+            if (s) { try { s[key] = arr; } catch (e) { } }
+        }
+        MIRROR[key] = arr;
+        return arr;
     }
 
     function persist() {
@@ -77,7 +87,9 @@
         if (!listEl) return;
 
         if (!items.length) {
-            listEl.innerHTML = '<div class="cz-empty">' + (kind === 'bubble' ? '还没有保存的气泡预设' : '还没有保存的聊天界面预设') + '</div>';
+            var emptyText = kind === 'bubble' ? '还没有保存的气泡预设'
+                : (kind === 'global' ? '还没有保存的全局主题预设' : '还没有保存的聊天界面预设');
+            listEl.innerHTML = '<div class="cz-empty">' + emptyText + '</div>';
             return;
         }
 
@@ -135,8 +147,10 @@
         toast('已保存气泡预设「' + name + '」', 'success');
     }
 
-    function applyBubblePreset(id) {
-        var item = bubbleItems().filter(function (x) { return x.id === id; })[0];
+    function applyBubblePreset(id, name) {
+        var list = bubbleItems();
+        var item = list.filter(function (x) { return x.id === id; })[0];
+        if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
         if (!item) return;
 
         var ta = $('custom-bubble-css');
@@ -152,9 +166,10 @@
         toast('已应用「' + item.name + '」', 'success');
     }
 
-    function deleteBubblePreset(id) {
+    function deleteBubblePreset(id, name) {
         var list = bubbleItems();
         var item = list.filter(function (x) { return x.id === id; })[0];
+        if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
         if (!item) return;
         if (!window.confirm('删除气泡预设「' + item.name + '」？')) return;
         var idx = list.indexOf(item);
@@ -169,7 +184,33 @@
     function chatItems() { return store(CHAT_KEY); }
 
     function refreshChat() {
+        ensureChatSeeded();
         renderList($('chat-ui-preset-list'), $('chat-ui-preset-count'), chatItems(), 'chat');
+    }
+
+    var CHAT_BUILTIN = {
+        id: 'pbuiltin-old-card',
+        name: '经典字卡（旧版）',
+        time: '内置',
+        css: [
+            "/* 经典字卡（旧版聊天界面） */",
+            ".main-chat-area, .message-input, .message-text, .message, .header, .chat-container { font-family: 'Noto Serif SC', serif !important; }",
+            ".message-received { background: #f0f0f0 !important; border-radius: 18px 18px 18px 6px !important; }",
+            ".message-sent { background: #333333 !important; border-radius: 18px 18px 6px 18px !important; }",
+            ".message { box-shadow: 0 6px 18px rgba(0,0,0,0.05) !important; }",
+            ".message-input { background: #ffffff !important; border: 1px solid #ebebeb !important; }",
+            ".input-area { padding: 10px 12px !important; }",
+            ".message-meta { opacity: 0.8 !important; font-size: 11px !important; }"
+        ].join('\n')
+    };
+
+    /* 只在「一份预设都没有且从未种过」时补一条内置的，用户删空后不会再冒出来 */
+    function ensureChatSeeded() {
+        var s = (typeof settings !== 'undefined') ? settings : null;
+        if (s && s.__chatUiSeeded) return;
+        if (!chatItems().length) chatItems().push(CHAT_BUILTIN);
+        if (s) { try { s.__chatUiSeeded = true; } catch (e) { } }
+        persist();
     }
 
     function saveChatPreset() {
@@ -195,8 +236,10 @@
         toast('已保存聊天界面预设「' + name + '」', 'success');
     }
 
-    function applyChatPreset(id) {
-        var item = chatItems().filter(function (x) { return x.id === id; })[0];
+    function applyChatPreset(id, name) {
+        var list = chatItems();
+        var item = list.filter(function (x) { return x.id === id; })[0];
+        if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
         if (!item) return;
 
         var ta = chatTextarea();
@@ -208,9 +251,10 @@
         toast('已应用「' + item.name + '」', 'success');
     }
 
-    function deleteChatPreset(id) {
+    function deleteChatPreset(id, name) {
         var list = chatItems();
         var item = list.filter(function (x) { return x.id === id; })[0];
+        if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
         if (!item) return;
         if (!window.confirm('删除聊天界面预设「' + item.name + '」？')) return;
         list.splice(list.indexOf(item), 1);
@@ -252,28 +296,108 @@
     function bindDrawer(drawerId) {
         var drawer = $(drawerId);
         if (!drawer) return;
-        var head = drawer.querySelector('.cz-drawer-head');
-        if (head) {
-            head.addEventListener('click', function () { toggleDrawer(drawer); });
+        if (drawer.dataset.czBound !== '1') {
+            drawer.dataset.czBound = '1';
+            var head = drawer.querySelector('.cz-drawer-head');
+            if (head) {
+                head.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    toggleDrawer(drawer);
+                });
+            }
         }
-        var body = drawer.querySelector('.cz-drawer-body');
-        if (body) {
-            body.addEventListener('click', function (event) {
-                var btn = event.target.closest ? event.target.closest('[data-act]') : null;
-                if (!btn) return;
-                var itemEl = btn.closest('.cz-item');
-                if (!itemEl) return;
-                var id = itemEl.getAttribute('data-id');
-                var act = btn.getAttribute('data-act');
-                if (drawerId === 'bubble-preset-drawer') {
-                    if (act === 'apply') applyBubblePreset(id);
-                    if (act === 'del') deleteBubblePreset(id);
-                } else {
-                    if (act === 'apply') applyChatPreset(id);
-                    if (act === 'del') deleteChatPreset(id);
-                }
-            });
+        bindPresetClicks();
+    }
+
+    /* 统一的点击委托（捕获阶段）：容器重建 / 层级再深 / 别人 stopPropagation 都不会丢事件 */
+    function bindPresetClicks() {
+        if (window.__czPresetClicks) return;
+        window.__czPresetClicks = true;
+        document.addEventListener('click', function (event) {
+            var btn = event.target && event.target.closest ? event.target.closest('[data-act]') : null;
+            if (!btn) return;
+            var drawer = btn.closest('.cz-drawer');
+            if (!drawer) return;
+            var itemEl = btn.closest('.cz-item');
+            if (!itemEl) return;
+            var id = itemEl.getAttribute('data-id');
+            var act = btn.getAttribute('data-act');
+            var nameEl = itemEl.querySelector('.cz-item-name');
+            var name = nameEl ? nameEl.textContent : '';
+            if (drawer.id === 'bubble-preset-drawer') {
+                if (act === 'apply') applyBubblePreset(id, name);
+                if (act === 'del') deleteBubblePreset(id, name);
+            } else if (drawer.id === 'chat-ui-preset-drawer') {
+                if (act === 'apply') applyChatPreset(id, name);
+                if (act === 'del') deleteChatPreset(id, name);
+            } else if (drawer.id === 'global-css-preset-drawer') {
+                if (act === 'apply') applyGlobalPreset(id, name);
+                if (act === 'del') deleteGlobalPreset(id, name);
+            }
+        }, true);
+    }
+
+    /* ---------------- 全局主题 CSS 预设 ---------------- */
+
+    function globalItems() { return store(GLOBAL_KEY); }
+
+    function refreshGlobal() {
+        renderList($('global-css-preset-list'), $('global-css-preset-count'), globalItems(), 'global');
+    }
+
+    function globalTextarea() { return $('custom-global-css'); }
+
+    function saveGlobalPreset() {
+        var ta = globalTextarea();
+        var css = ta ? ta.value : '';
+        if (!css || !css.trim()) { toast('先写一段全局 CSS 再保存', 'error'); return; }
+        var nameEl = $('global-css-preset-name');
+        var name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+        if (!name) name = '全局主题 ' + (globalItems().length + 1);
+        globalItems().push({ id: uid(), name: name, time: stamp(), css: css });
+        persist();
+        if (nameEl) nameEl.value = '';
+        var bar = $('global-css-name-bar');
+        if (bar) bar.classList.remove('is-open');
+        refreshGlobal();
+        var drawer = $('global-css-preset-drawer');
+        if (drawer && !drawer.classList.contains('is-open')) toggleDrawer(drawer);
+        toast('已保存全局预设「' + name + '」', 'success');
+    }
+
+    function applyGlobalPreset(id, name) {
+        var list = globalItems();
+        var item = list.filter(function (x) { return x.id === id; })[0];
+        if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
+        if (!item) return;
+        var ta = globalTextarea();
+        if (ta) ta.value = item.css;
+        if (typeof settings !== 'undefined' && settings) settings.customGlobalCss = item.css;
+        if (typeof window.applyGlobalThemeCss === 'function') {
+            try { window.applyGlobalThemeCss(item.css); } catch (e) { }
         }
+        persist();
+        var st = $('global-css-status');
+        if (st) {
+            st.style.display = 'block';
+            st.textContent = '✓ 已应用「' + item.name + '」';
+            st.style.color = '#51cf66';
+            clearTimeout(st._timer);
+            st._timer = setTimeout(function () { st.style.display = 'none'; }, 2000);
+        }
+        toast('已应用「' + item.name + '」', 'success');
+    }
+
+    function deleteGlobalPreset(id, name) {
+        var list = globalItems();
+        var item = list.filter(function (x) { return x.id === id; })[0];
+        if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
+        if (!item) return;
+        if (!window.confirm('删除全局预设「' + item.name + '」？')) return;
+        list.splice(list.indexOf(item), 1);
+        persist();
+        refreshGlobal();
+        toast('已删除', 'success');
     }
 
     function init() {
@@ -293,6 +417,23 @@
         }
         bindDrawer('bubble-preset-drawer');
         refreshBubble();
+
+        /* 数据可能晚于脚本就绪：每次打开外观页都把三份列表跟真实数据对齐 */
+        var ap = $('appearance-modal');
+        if (ap && ap.dataset.czRefresh !== '1') {
+            ap.dataset.czRefresh = '1';
+            new MutationObserver(function () {
+                if (getComputedStyle(ap).display !== 'none') {
+                    refreshBubble(); refreshChat(); refreshGlobal();
+                    var cta = chatTextarea();
+                    var cSaved = (typeof settings !== 'undefined' && settings) ? (settings.customChatUiCss || '') : '';
+                    if (cta && cSaved && !cta.value && document.activeElement !== cta) {
+                        cta.value = cSaved;
+                        window.applyCustomChatUiCss(cSaved);
+                    }
+                }
+            }).observe(ap, { attributes: true, attributeFilter: ['style', 'class'] });
+        }
 
         /* --- 聊天界面 CSS --- */
         var ta = chatTextarea();
@@ -362,26 +503,46 @@
 
         bindDrawer('chat-ui-preset-drawer');
 
-        // 内置预设：经典字卡（旧版聊天界面），随时可切回旧观感
-        if (chatItems().length === 0) {
-            chatItems().push({
-                id: uid(),
-                name: '经典字卡（旧版）',
-                time: stamp(),
-                css: [
-                    "/* 经典字卡（旧版聊天界面） */",
-                    ".main-chat-area, .message-input, .message-text, .message, .header, .chat-container { font-family: 'Noto Serif SC', serif !important; }",
-                    ".message-received { background: #f0f0f0 !important; border-radius: 18px 18px 18px 6px !important; }",
-                    ".message-sent { background: #333333 !important; border-radius: 18px 18px 6px 18px !important; }",
-                    ".message { box-shadow: 0 6px 18px rgba(0,0,0,0.05) !important; }",
-                    ".message-input { background: #ffffff !important; border: 1px solid #ebebeb !important; }",
-                    ".input-area { padding: 10px 12px !important; }",
-                    ".message-meta { opacity: 0.8 !important; font-size: 11px !important; }"
-                ].join('\n')
+        /* --- 全局主题 CSS 预设 --- */
+        bindDrawer('global-css-preset-drawer');
+        refreshGlobal();
+        var gSave = $('global-css-preset-save');
+        if (gSave) {
+            gSave.addEventListener('click', function (event) {
+                event.preventDefault();
+                var bar = $('global-css-name-bar');
+                if (bar && !bar.classList.contains('is-open')) {
+                    bar.classList.add('is-open');
+                    var input = $('global-css-preset-name');
+                    if (input) setTimeout(function () { input.focus(); }, 60);
+                } else {
+                    saveGlobalPreset();
+                }
             });
-            persist();
+        }
+        var gConfirm = $('global-css-name-confirm');
+        if (gConfirm) {
+            gConfirm.addEventListener('click', function (event) {
+                event.preventDefault();
+                saveGlobalPreset();
+            });
+        }
+        var gCancel = $('global-css-name-cancel');
+        if (gCancel) {
+            gCancel.addEventListener('click', function (event) {
+                event.preventDefault();
+                var bar = $('global-css-name-bar');
+                if (bar) bar.classList.remove('is-open');
+            });
+        }
+        var gName = $('global-css-preset-name');
+        if (gName) {
+            gName.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') { event.preventDefault(); saveGlobalPreset(); }
+            });
         }
 
+        ensureChatSeeded();
         refreshChat();
     }
 

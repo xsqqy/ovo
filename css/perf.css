@@ -1,0 +1,72 @@
+/* ============================================================
+   perf.css —— 性能兜底（最后加载）
+   iOS Safari 上 backdrop-filter 每一层都要实时重算背景模糊，
+   页面里几十个毛玻璃元素同时在动，是「越用越卡」的主因。
+   这里按「视觉收益」分级：收益≈0 的直接关掉，大面板降半径。
+   ============================================================ */
+
+/* 1) 桌面图标：12 个 52px 的小方块各自模糊，几乎看不出效果，成本却很高 */
+.app-icon,
+.dock-icon,
+.home-dock .app-icon {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* 2) 全屏遮罩 / 半透明垫层：铺满整屏的模糊最费 GPU，视觉上也看不出来 */
+.customize-overlay,
+.welcome-content-wrapper,
+.splash-card,
+.modal,
+.modal .modal-content,
+.modal-buttons,
+.mood-selector-overlay,
+.accounting-form-overlay,
+.coin-toss-overlay,
+.moments-back-btn,
+.pet-page-nav,
+#immersive-exit-btn,
+.ti-settings-modal {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* 3) 真正需要「透出背景」的地方：保留玻璃感，但把半径收敛到 10px 以内 */
+.home-nav-bar,
+.header,
+.home-widget-card,
+.home-notification-inner,
+.typing-indicator,
+.hero-card-bottom,
+.hero-edit-hint,
+.hero-session-switch-btn {
+    -webkit-backdrop-filter: blur(10px) saturate(1.4) !important;
+    backdrop-filter: blur(10px) saturate(1.4) !important;
+}
+
+/* 4) 隐藏态直接不参与合成：不可见就没有模糊的成本 */
+.modal[style*="display: none"] .modal-content,
+.modal[style*="display:none"] .modal-content {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* 5) 让整页滚动/翻页走合成层，减少重排 */
+.apps-page,
+.apps-pager,
+.home-container {
+    contain: layout paint;
+}
+
+/* 6) 已经隐藏的启动页 / 欢迎层不再空转动画（几十个星星在后台闪烁纯浪费） */
+#splash-declaration[style*="display: none"] *,
+#splash-declaration[style*="display:none"] *,
+#welcome-animation[style*="display: none"] *,
+#welcome-animation[style*="display:none"] * {
+    animation-play-state: paused !important;
+}
+
+/* 7) 桌面翻页：横向手势交给 pager，纵向别抢 */
+.apps-pager {
+    touch-action: pan-y;
+}

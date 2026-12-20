@@ -17,7 +17,8 @@
             var standalone = !!(navigator.standalone ||
                 (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
                     window.matchMedia('(display-mode: fullscreen)').matches)));
-            var base = standalone ? '100vh' : '100dvh';
+            /* 全屏一律用大视口 100vh：dvh 在 iOS Safari 里等于工具栏以上的小视口，底部会空出色带 */
+            var base = '100vh';
 
             function isEditable(el) {
                 return !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable === true);
@@ -106,7 +107,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261220f">
+    <link rel="stylesheet" href="css/shop.css?v=20261220g">
     <link rel="icon" type="image/png" sizes="192x192" href="https://file.youtochat.com/images/20260216/1771224856844_qdqqd.jpeg">
     <link rel="apple-touch-icon" href="https://file.youtochat.com/images/20260216/1771224856844_qdqqd.jpeg">
     <link rel="manifest" href="manifest.webmanifest">
@@ -122,22 +123,22 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261220f">
-    <link rel="stylesheet" href="css/diary.css?v=20261220f">
-    <link rel="stylesheet" href="css/home.css?v=20261220f">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261220f">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261220f">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261220f">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261220f">
-    <link rel="stylesheet" href="css/moments.css?v=20261220f">
-    <link rel="stylesheet" href="css/map.css?v=20261220f">
-    <link rel="stylesheet" href="css/spark.css?v=20261220f">
-    <link rel="stylesheet" href="css/call-records.css?v=20261220f">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261220f">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261220f">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261220f">
-    <link rel="stylesheet" href="css/polish.css?v=20261220f">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261220f">
+    <link rel="stylesheet" href="css/styles.css?v=20261220g">
+    <link rel="stylesheet" href="css/diary.css?v=20261220g">
+    <link rel="stylesheet" href="css/home.css?v=20261220g">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261220g">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261220g">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261220g">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261220g">
+    <link rel="stylesheet" href="css/moments.css?v=20261220g">
+    <link rel="stylesheet" href="css/map.css?v=20261220g">
+    <link rel="stylesheet" href="css/spark.css?v=20261220g">
+    <link rel="stylesheet" href="css/call-records.css?v=20261220g">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261220g">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261220g">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261220g">
+    <link rel="stylesheet" href="css/polish.css?v=20261220g">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261220g">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -944,7 +945,7 @@
                     <span style="color:var(--text-light);font-size:0.8rem;">或</span>
                     <label class="wish-img-upload">
                         <input type="file" id="wish-img-input" accept="image/*" onchange="window.ShopApp.handleWishImgUpload(event)" style="display:none;">
-                        <span>📷 上传图片</span>
+                        <span>上传图片</span>
                     </label>
                 </div>
                 <div class="wish-img-preview" id="wish-img-preview" style="display:none;"></div>
@@ -968,7 +969,7 @@
     <div class="shop-modal balance-modal" id="shop-balance-modal">
         <button class="shop-modal-close" onclick="window.ShopApp.closeBalanceModal()">✕</button>
         <div class="shop-modal-content" style="text-align:center;padding:30px 20px;">
-            <div style="font-size:1.1rem;font-weight:700;margin-bottom:10px;">💰 余额设置</div>
+            <div style="font-size:1.1rem;font-weight:700;margin-bottom:10px;">余额设置</div>
             <div style="font-size:0.8rem;color:var(--text-light);margin-bottom:20px;">自定义你的购物预算</div>
             <div class="balance-display" id="shop-balance-display">¥520.00</div>
             <input type="number" class="balance-input" id="shop-balance-input" placeholder="输入新余额">
@@ -982,7 +983,7 @@
     <div class="shop-modal" id="shop-reply-modal">
         <button class="shop-modal-close" onclick="window.ShopApp.closeReplyModal()">✕</button>
         <div class="shop-modal-content">
-            <div style="font-size:1.1rem;font-weight:700;margin-bottom:16px;text-align:center;">💬 梦角的回复</div>
+            <div style="font-size:1.1rem;font-weight:700;margin-bottom:16px;text-align:center;">梦角的回复</div>
             <div id="shop-reply-list"></div>
         </div>
     </div>
@@ -1029,7 +1030,7 @@
         <div class="center-modal-overlay" onclick="window.GiftCabinetApp.close()"></div>
         <div class="center-modal-box">
             <button class="center-modal-close" onclick="window.GiftCabinetApp.close()">✕</button>
-            <div style="font-size:1.1rem;font-weight:700;margin-bottom:12px;text-align:center;">🎁 我的礼物柜</div>
+            <div style="font-size:1.1rem;font-weight:700;margin-bottom:12px;text-align:center;">我的礼物柜</div>
             <div id="gift-cabinet-list" style="max-height:60vh;overflow-y:auto;"></div>
         </div>
     </div>
@@ -1373,7 +1374,7 @@
 
                 <div class="profile-edit-avatar" onclick="changeAvatarFromProfile()">
                     <img id="profile-edit-avatar-img" src="assets/avatar-me.jpg" alt="头像">
-                    <div class="profile-edit-avatar-badge">📷 更换</div>
+                    <div class="profile-edit-avatar-badge">更换</div>
                 </div>
 
                 <div class="profile-edit-form">
@@ -1413,7 +1414,7 @@
                 <i class="fas fa-arrow-left"></i>
                 <span>返回</span>
             </button>
-            <h1 class="pet-page-title">🐾 萌宠屋</h1>
+            <h1 class="pet-page-title">萌宠屋</h1>
             <div class="pet-page-placeholder"></div>
         </div>
 
@@ -1558,7 +1559,7 @@
                 </div>
                 <div class="tasks-panel dreamy-card mint">
                     <div class="panel-title collapsible" id="tasks-toggle">
-                        <span>📋 今天要做的事</span>
+                        <span>今天要做的事</span>
                         <span class="collapse-icon">▼</span>
                     </div>
                     <div class="task-list collapsible-content" id="task-list"></div>
@@ -1662,8 +1663,8 @@
                 <div class="modal-header purple"><span class="modal-icon">🗄️</span><span class="modal-title-text">置物柜</span></div>
                 <div class="modal-body" style="padding:10px;">
                     <div class="locker-tabs">
-                        <button class="locker-tab active" data-tab="treasure" onclick="switchLockerTab('treasure')">💎 宝藏</button>
-                        <button class="locker-tab" data-tab="supplies" onclick="switchLockerTab('supplies')">🧸 宠物用具</button>
+                        <button class="locker-tab active" data-tab="treasure" onclick="switchLockerTab('treasure')">宝藏</button>
+                        <button class="locker-tab" data-tab="supplies" onclick="switchLockerTab('supplies')">宠物用具</button>
                     </div>
                     <div class="locker-content" id="locker-content"></div>
                 </div>
@@ -1676,17 +1677,17 @@
                 <div class="modal-header pink"><span class="modal-icon">🏠</span><span class="modal-title-text">宠物小屋</span></div>
                 <div class="modal-body" style="padding:10px;">
                     <div class="house-tabs" id="house-tabs">
-                        <button class="house-tab active" data-tab="overview" onclick="switchHouseTab('overview')">🏠 概况</button>
-                        <button class="house-tab" data-tab="furniture" onclick="switchHouseTab('furniture')">🪑 家具</button>
-                        <button class="house-tab" id="breeding-tab-btn" style="display:none;" data-tab="breeding" onclick="switchHouseTab('breeding')">💕 繁育</button>
+                        <button class="house-tab active" data-tab="overview" onclick="switchHouseTab('overview')">概况</button>
+                        <button class="house-tab" data-tab="furniture" onclick="switchHouseTab('furniture')">家具</button>
+                        <button class="house-tab" id="breeding-tab-btn" style="display:none;" data-tab="breeding" onclick="switchHouseTab('breeding')">繁育</button>
                     </div>
                     <div class="house-content" id="house-overview"><div class="house-desc" id="house-desc"></div></div>
                     <div class="house-content" id="house-furniture-page" style="display:none;"><div class="house-furniture" id="house-furniture"></div></div>
                     <div class="house-content" id="house-breeding-page" style="display:none;">
                         <div class="breeding-tabs">
-                            <button class="breeding-tab active" data-tab="mate" onclick="switchBreedingTab('mate')">💕 配对</button>
-                            <button class="breeding-tab" data-tab="pregnant" onclick="switchBreedingTab('pregnant')">🤰 怀孕中</button>
-                            <button class="breeding-tab" data-tab="chart" onclick="switchBreedingTab('chart')">📜 图谱</button>
+                            <button class="breeding-tab active" data-tab="mate" onclick="switchBreedingTab('mate')">配对</button>
+                            <button class="breeding-tab" data-tab="pregnant" onclick="switchBreedingTab('pregnant')">怀孕中</button>
+                            <button class="breeding-tab" data-tab="chart" onclick="switchBreedingTab('chart')">图谱</button>
                         </div>
                         <div class="breeding-content" id="breeding-mate"><div class="breeding-desc" style="margin-bottom:15px;">选择两只成年宠物进行配对繁育</div><div class="mate-pet-list" id="mate-pet-list"></div></div>
                         <div class="breeding-content" id="breeding-pregnant" style="display:none;"><div class="pregnant-list" id="pregnant-list"></div></div>
@@ -1792,10 +1793,10 @@
                 <div class="modal-header mint"><span class="modal-icon">🛒</span><span class="modal-title-text">商场</span></div>
                 <div class="modal-body" style="padding:10px;">
                     <div class="shop-tabs">
-                        <button class="shop-tab active" data-tab="food" onclick="switchShopTab('food')">🍖 食品区</button>
-                        <button class="shop-tab" data-tab="furniture" onclick="switchShopTab('furniture')">🪑 家具区</button>
-                        <button class="shop-tab" data-tab="clothes" onclick="switchShopTab('clothes')">👔 服饰区</button>
-                        <button class="shop-tab" data-tab="supplies" onclick="switchShopTab('supplies')">🧸 宠物用具</button>
+                        <button class="shop-tab active" data-tab="food" onclick="switchShopTab('food')">食品区</button>
+                        <button class="shop-tab" data-tab="furniture" onclick="switchShopTab('furniture')">家具区</button>
+                        <button class="shop-tab" data-tab="clothes" onclick="switchShopTab('clothes')">服饰区</button>
+                        <button class="shop-tab" data-tab="supplies" onclick="switchShopTab('supplies')">宠物用具</button>
                     </div>
                     <div class="shop-content" id="pet-shop-content"></div>
                 </div>
@@ -4328,19 +4329,19 @@
                                 <div class="diary-todo-form-field">
                                     <label>分类</label>
                                     <select id="diary-todo-category">
-                                        <option value="work">💼 工作</option>
-                                        <option value="life">🏠 生活</option>
-                                        <option value="study">📚 学习</option>
-                                        <option value="health">💪 健康</option>
-                                        <option value="other">📌 其他</option>
+                                        <option value="work">工作</option>
+                                        <option value="life">生活</option>
+                                        <option value="study">学习</option>
+                                        <option value="health">健康</option>
+                                        <option value="other">其他</option>
                                     </select>
                                 </div>
                                 <div class="diary-todo-form-field">
                                     <label>紧急程度</label>
                                     <select id="diary-todo-priority">
-                                        <option value="high">🔴 紧急</option>
-                                        <option value="medium" selected>🟡 一般</option>
-                                        <option value="low">🟢 轻松</option>
+                                        <option value="high">紧急</option>
+                                        <option value="medium" selected>一般</option>
+                                        <option value="low">轻松</option>
                                     </select>
                                 </div>
                             </div>
@@ -4406,12 +4407,12 @@
                                     <label>图标</label>
                                     <select id="diary-habit-icon-select">
                                         <option value="fas fa-star">⭐ 星星</option>
-                                        <option value="fas fa-book">📖 阅读</option>
-                                        <option value="fas fa-dumbbell">💪 运动</option>
-                                        <option value="fas fa-glass-water">💧 喝水</option>
-                                        <option value="fas fa-bed">😴 早睡</option>
-                                        <option value="fas fa-apple-whole">🍎 饮食</option>
-                                        <option value="fas fa-music">🎵 音乐</option>
+                                        <option value="fas fa-book">阅读</option>
+                                        <option value="fas fa-dumbbell">运动</option>
+                                        <option value="fas fa-glass-water">喝水</option>
+                                        <option value="fas fa-bed">早睡</option>
+                                        <option value="fas fa-apple-whole">饮食</option>
+                                        <option value="fas fa-music">音乐</option>
                                         <option value="fas fa-pen">✏️ 写作</option>
                                         <option value="fas fa-heart">❤️ 爱心</option>
                                     </select>
@@ -4419,12 +4420,12 @@
                                 <div class="diary-habit-form-field">
                                     <label>颜色</label>
                                     <select id="diary-habit-color-select">
-                                        <option value="#6bcb77">🟢 绿色</option>
-                                        <option value="#4d96ff">🔵 蓝色</option>
-                                        <option value="#ff6b6b">🔴 红色</option>
-                                        <option value="#ffa502">🟠 橙色</option>
-                                        <option value="#a29bfe">🟣 紫色</option>
-                                        <option value="#fd79a8">🩷 粉色</option>
+                                        <option value="#6bcb77">绿色</option>
+                                        <option value="#4d96ff">蓝色</option>
+                                        <option value="#ff6b6b">红色</option>
+                                        <option value="#ffa502">橙色</option>
+                                        <option value="#a29bfe">紫色</option>
+                                        <option value="#fd79a8">粉色</option>
                                     </select>
                                 </div>
                             </div>
@@ -4997,7 +4998,7 @@
                     return;
                 }
                 var el = document.createElement('script');
-                el.src = files[i];
+                el.src = files[i] + '?v=20261220g';
                 el.async = false;
                 el.onload = function () { loadAt(i + 1); };
                 el.onerror = function () { console.error('[boot] 脚本加载失败：' + files[i]); loadAt(i + 1); };

@@ -46,7 +46,48 @@
         return TITLE_FALLBACK[modal.id] || '';
     }
 
+    /* ---------- 页面栈：返回永远退回上一页，而不是一路跳回聊天 ---------- */
+    var stackTop = null;
+    var lastHidden = null, lastHiddenAt = 0;
+
+    function isShown(m) {
+        return !!(m && getComputedStyle(m).display !== 'none');
+    }
+
+    function noteShown(modal) {
+        if (stackTop === modal) return;
+        if (stackTop && stackTop !== modal && isShown(stackTop)) {
+            modal.__ovoParent = stackTop;
+        } else if (!modal.__ovoParent && lastHidden && lastHidden !== modal && (Date.now() - lastHiddenAt) < 800) {
+            /* 「先关上一页再开这一页」的跳转，也能记住来路 */
+            modal.__ovoParent = lastHidden;
+        }
+        stackTop = modal;
+    }
+
+    function noteHidden(modal) {
+        if (stackTop === modal) {
+            var p = modal.__ovoParent;
+            stackTop = (p && isShown(p)) ? p : null;
+        } else if (stackTop && stackTop !== modal && !stackTop.__ovoParent && isShown(stackTop)) {
+            /* 「先开新页、再关旧页」的跳转：把旧页记成新页的来路 */
+            stackTop.__ovoParent = modal;
+        }
+        lastHidden = modal;
+        lastHiddenAt = Date.now();
+    }
+
+    function reopen(modal) {
+        if (!modal) return;
+        if (typeof window.showModal === 'function') {
+            try { window.showModal(modal); return; } catch (e) { }
+        }
+        modal.style.display = 'flex';
+        document.body.classList.add('modal-open');
+    }
+
     function closePage(modal) {
+        var parent = modal && modal.__ovoParent;
         try {
             if (typeof window.hideModal === 'function') window.hideModal(modal);
             else {
@@ -55,6 +96,12 @@
             }
         } catch (e) {
             modal.style.display = 'none';
+        }
+        noteHidden(modal);
+        /* 上一页如果被这次跳转顶掉了，重新还原出来 */
+        if (parent && parent !== modal && !isShown(parent)) {
+            reopen(parent);
+            noteShown(parent);
         }
     }
 
@@ -129,6 +176,27 @@
 
         stripLegacyButtons(modal, content);
         buildTopbar(modal, readTitle(modal));
+        moveBottomActions(modal);
+    }
+
+    /* 独立页一律不要底部按钮条：把「新增」这类主操作挪到顶栏右侧 */
+    function moveBottomActions(modal) {
+        var rows = modal.querySelectorAll('.modal-buttons');
+        Array.prototype.forEach.call(rows, function (row) {
+            var btns = row.querySelectorAll('button');
+            if (!btns.length) { row.style.display = 'none'; return; }
+            if (btns.length === 1 && btns[0].id === 'add-custom-reply') {
+                var bar = modal.querySelector(':scope > .ovo-topbar');
+                var btn = btns[0];
+                if (bar && btn.parentNode !== bar) {
+                    btn.className = 'ovo-act';
+                    btn.innerHTML = '<i class="fas fa-plus"></i>';
+                    btn.setAttribute('aria-label', '新增');
+                    bar.appendChild(btn);
+                }
+                row.style.display = 'none';
+            }
+        });
     }
 
     function decorateAll() {
@@ -145,7 +213,8 @@
             if (!modal || modal.dataset.ovoWatched === '1') return;
             modal.dataset.ovoWatched = '1';
             new MutationObserver(function () {
-                if (getComputedStyle(modal).display !== 'none') decorate(modal);
+                if (getComputedStyle(modal).display !== 'none') { decorate(modal); noteShown(modal); }
+                else noteHidden(modal);
             }).observe(modal, { attributes: true, attributeFilter: ['style', 'class'] });
         });
     }
@@ -219,23 +288,31 @@
         hookAppearancePanel();
     }
 
-    /* ---------- 真·全屏：把 --app-h 锁成实际可视高度 ---------- */
-    /* iOS 上 100dvh 会比 fixed 壳矮一截（正好是工具栏那 50px），底部就会露出白条。
-       这里以 window.innerHeight / visualViewport 的实际高度为准，键盘弹起时交给原有逻辑。 */
+    /* ---------- 真·全屏：把 --app-h 锁成整屏高度 ---------- */
+    /* iOS Safari 里 innerHeight / 100dvh = 「工具栏以上」的小视口，页面底部会空出色带。
+       竖屏手机按物理屏幕高度取大值，壳子铺满整屏；
+       再用 --chrome-gap 记下被工具栏吃掉的高度，给底部交互元素避让。 */
     function syncAppH() {
         try {
             var root = document.documentElement;
             var h = Math.round(window.innerHeight || 0);
             var vv = window.visualViewport;
-            if (vv && vv.height) {
-                /* 键盘弹起时 visualViewport 会明显变小，这时不动，避免和打字逻辑打架 */
-                var ae = document.activeElement;
-                var editing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
-                if (!editing && Math.abs(vv.height - h) <= 4) h = Math.round(vv.height);
+            var ae = document.activeElement;
+            var editing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
+            if (editing) return;
+
+            var sw = Math.round((window.screen && window.screen.width) || 0);
+            var sh = Math.round((window.screen && window.screen.height) || 0);
+            var portrait = (!sw || !sh) ? true : (sh >= sw);
+            if (portrait && sh > 400 && Math.min(sw || 9999, sh) < 500 && h >= sw - 12) {
+                h = Math.max(h, sh);
             }
+            if (vv && vv.height && Math.abs(vv.height - h) <= 4) h = Math.round(vv.height);
             if (h > 320) {
                 root.style.setProperty('--app-h', h + 'px');
                 root.style.setProperty('--app-height', h + 'px');
+                var gap = Math.max(0, h - Math.round(window.innerHeight || h));
+                root.style.setProperty('--chrome-gap', gap + 'px');
             }
         } catch (e) { }
     }
@@ -316,5 +393,5 @@
     setTimeout(boot, 1800);
     setTimeout(boot, 3000);
 
-    window.OVOPageMode = { decorate: decorate, decorateAll: decorateAll, stripLegacyButtons: stripLegacyButtons, ids: PAGE_IDS, syncSafeTop: syncSafeTop };
+    window.OVOPageMode = { decorate: decorate, decorateAll: decorateAll, stripLegacyButtons: stripLegacyButtons, ids: PAGE_IDS, syncSafeTop: syncSafeTop, closePage: closePage, stack: function () { return { top: stackTop && stackTop.id, parent: stackTop && stackTop.__ovoParent && stackTop.__ovoParent.id }; } };
 })();
