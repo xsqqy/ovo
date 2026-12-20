@@ -567,3 +567,108 @@ body.home-active .home-container {
 #map-app-overlay #map-search-btn {
     margin-left: auto !important;
 }
+
+/* ---------- 15. 画布底色跟随当前全屏页（兜底：即使系统把底部 safe-area 画在 DOM 之外也不露色带） ---------- */
+html:has(#splash-declaration:not([style*="display: none"])) {
+    background-color: #06060e !important;
+}
+html:has(.modal.ovo-page[style*="display: flex"]) {
+    background-color: #ffffff !important;
+}
+
+/* ---------- 16. 数据管理：删掉页面自带的「← 数据管理 ×」重复标题条 ---------- */
+.modal.ovo-page .dm-topbar {
+    display: none !important;
+}
+#data-modal.modal.ovo-page > .modal-content {
+    padding-top: 12px !important;
+}
+
+/* ---------- 17. 同心记账：删掉「同心记账」标题与图标，主体包进浅灰微圆角容器 ---------- */
+#accounting-modal .accounting-modal-header {
+    display: none !important;
+}
+#accounting-modal.modal.ovo-page > .modal-content {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 0 16px calc(max(env(safe-area-inset-bottom, 0px), var(--chrome-gap, 0px)) + 12px) !important;
+    overflow: hidden !important;
+}
+#accounting-modal .acc-sheet {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin: 12px 0 0;
+    padding: 14px 14px 8px;
+    background: #f4f4f6;
+    border-radius: 16px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+#accounting-modal .acc-sheet .accounting-header-stats {
+    flex: 0 0 auto;
+    margin-bottom: 10px !important;
+    padding: 4px 0 !important;
+}
+#accounting-modal .acc-sheet .accounting-summary-bar {
+    flex: 0 0 auto;
+    background: #ffffff !important;
+    border: none !important;
+    margin-bottom: 10px !important;
+}
+#accounting-modal .acc-sheet .accounting-tabs {
+    flex: 0 0 auto;
+    background: #e8e8ec !important;
+    margin-bottom: 8px !important;
+}
+#accounting-modal .acc-sheet .accounting-tab-btn.active {
+    background: #ffffff !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06) !important;
+}
+#accounting-modal .acc-sheet .accounting-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+#accounting-modal .acc-sheet .accounting-scroll-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none !important;
+    overflow-y: auto;
+}
+#accounting-modal .modal-buttons {
+    flex: 0 0 auto;
+    margin: 12px 0 0 !important;
+    padding: 0 !important;
+}
+#accounting-modal .accounting-empty {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ---------- 18. 商城余额设置：关闭按钮放进底部弹层内部右上角，不再被刘海挡住 ---------- */
+#shop-balance-modal .shop-modal-content {
+    position: relative !important;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+#shop-balance-modal .shop-modal-close {
+    position: absolute !important;
+    top: 12px !important;
+    right: 12px !important;
+    width: 32px !important;
+    height: 32px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(0, 0, 0, 0.06) !important;
+    color: #111111 !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+    border-radius: 50% !important;
+}

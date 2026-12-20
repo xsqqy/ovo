@@ -1601,13 +1601,18 @@
             clearTimeout(modalElement._hideTimeout);
             modalElement._hideTimeout = null;
         }
-        // 将弹窗移动到 body 末尾，确保不在 home-container 内部
-        if (modalElement.parentElement !== document.body) {
-            document.body.appendChild(modalElement);
-        }
-        // 强制显示在最上层
+        // 始终移到 body 末尾，确保在同 z-index 的弹窗之上
+        document.body.appendChild(modalElement);
+        // 强制显示在最上层；几何与背景交给 CSS（.modal / .ovo-page），不要写内联 height:100% 与 z-index:99999
+        // —— 内联 100% 会盖掉全屏壳的 --app-h（底部露色带），99999 会被独立页的 99999999 压住导致点不动
         var isPageModal = modalElement.classList.contains('ovo-page');
-        modalElement.style.cssText = 'display: flex !important; position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; z-index: 99999 !important; ' + (isPageModal ? 'align-items: stretch !important; justify-content: flex-start !important; background-color: var(--primary-bg, #fafbfc) !important;' : 'align-items: center !important; justify-content: center !important; background-color: rgba(0, 0, 0, 0.6) !important;');
+        modalElement.style.zIndex = '99999999';
+        modalElement.style.display = 'flex';
+        if (!isPageModal) {
+            modalElement.style.alignItems = 'center';
+            modalElement.style.justifyContent = 'center';
+            modalElement.style.backgroundColor = 'rgba(0, 0, 0, 0.6)';
+        }
         // 隐藏 header 和 input-area，彻底避免遮挡
         const header = document.querySelector('.header');
         if (header) header.style.visibility = 'hidden';

@@ -344,25 +344,20 @@
        再用 --chrome-gap 记下被工具栏吃掉的高度，给底部交互元素避让。 */
     function syncAppH() {
         try {
+            /* 统一交给 index.html 头部的 __ovoFit（单一高度来源，避免两处互相覆盖） */
+            if (typeof window.__ovoFit === 'function') { window.__ovoFit(); return; }
             var root = document.documentElement;
             var h = Math.round(window.innerHeight || 0);
-            var vv = window.visualViewport;
             var ae = document.activeElement;
             var editing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
             if (editing) return;
-
             var sw = Math.round((window.screen && window.screen.width) || 0);
             var sh = Math.round((window.screen && window.screen.height) || 0);
-            var portrait = (!sw || !sh) ? true : (sh >= sw);
-            if (portrait && sh > 400 && Math.min(sw || 9999, sh) < 500 && h >= sw - 12) {
-                h = Math.max(h, sh);
-            }
-            if (vv && vv.height && Math.abs(vv.height - h) <= 4) h = Math.round(vv.height);
+            if (sh > 0) h = Math.max(h, sh);
             if (h > 320) {
                 root.style.setProperty('--app-h', h + 'px');
                 root.style.setProperty('--app-height', h + 'px');
-                var gap = Math.max(0, h - Math.round(window.innerHeight || h));
-                root.style.setProperty('--chrome-gap', gap + 'px');
+                root.style.setProperty('--chrome-gap', Math.max(0, h - Math.round(window.innerHeight || h)) + 'px');
             }
         } catch (e) { }
     }
