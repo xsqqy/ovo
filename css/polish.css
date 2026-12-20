@@ -26,17 +26,17 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
    ============================================================ */
 
 /* 1. 主界面底部贴边：不再为 Home 横条预留一整条安全区，
-      背景一直延伸到物理底边；只留极小呼吸距离，避免控件贴死 */
+      背景一直延伸到物理底边；真正全屏，底部零安全距离 */
 .home-bottom-nav {
-    padding: 6px 2px 4px !important;
+    padding: 6px 2px 0 !important;
 }
 
 .input-area-wrapper {
-    padding-bottom: 4px !important;
+    padding-bottom: 0 !important;
 }
 
 .main-chat-area {
-    padding-bottom: calc(62px + 4px) !important;
+    padding-bottom: 62px !important;
 }
 
 /* 2. 弹窗整体收一点，避开刘海；
