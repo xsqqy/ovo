@@ -1326,3 +1326,21 @@ html[data-theme="dark"] #mood-modal .mood-sheet .calendar-day.empty { background
 .ovo-force-update button:active {
     background: rgba(127, 127, 137, 0.08);
 }
+/* ---------- 24. 开屏页底部全屏自检（一行极淡小字，用来确认壳子真实高度） ---------- */
+.splash-diag {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(2px + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.38);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: "SF Mono", Menlo, monospace;
+    padding: 0 10px;
+}
