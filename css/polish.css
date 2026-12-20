@@ -188,3 +188,65 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
     from { opacity: 0; transform: translateX(10%); }
     to { opacity: 1; transform: translateX(0); }
 }
+
+/* ============================================================
+   聊天界面细节：日期分隔居中极简、状态栏更克制
+   ============================================================ */
+.date-divider {
+    justify-content: center !important;
+    margin: 18px 0 !important;
+    color: #b3b3b3 !important;
+    font-size: 11px !important;
+    font-weight: 400 !important;
+    letter-spacing: 1px !important;
+}
+.date-divider::before,
+.date-divider::after {
+    display: none !important;
+}
+.date-divider span {
+    padding: 0 !important;
+}
+
+/* ============================================================
+   主页：薰衣草紫 → 黑白灰（ins 风净化）
+   ============================================================ */
+.home-page-bg {
+    background: #fafbfc !important;
+    background-image:
+        radial-gradient(circle at 20% 80%, rgba(0, 0, 0, 0.03) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(0, 0, 0, 0.04) 0%, transparent 50%) !important;
+}
+.hero-bg-full {
+    background: linear-gradient(135deg, #fbfbfc 0%, #f7f7f8 50%, #f5f5f6 100%) !important;
+}
+.apps-dot.active {
+    background: #111111 !important;
+}
+.app-icon {
+    color: #3f3f3f !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.05) !important;
+    border: none !important;
+}
+.app-icon i {
+    color: #3f3f3f !important;
+}
+.home-nav-item.active {
+    background: rgba(0, 0, 0, 0.06) !important;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04) !important;
+}
+.home-nav-item.active .home-nav-label {
+    color: #111111 !important;
+}
+.profile-edit-btn.save {
+    background: #111111 !important;
+}
+.profile-edit-field input:focus,
+.profile-edit-field textarea:focus {
+    border-color: #111111 !important;
+}
+#apps-pager.drag-left::before,
+#apps-pager.drag-right::after {
+    background: rgba(0, 0, 0, 0.12) !important;
+}
