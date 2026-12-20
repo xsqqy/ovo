@@ -124,3 +124,32 @@ html { background: var(--primary-bg, #f9f9f9) !important; }
     font-size: 10px !important;
     opacity: 0.55 !important;
 }
+
+/* ============================================================
+   排版统一：衬线装饰位 → 系统无衬线（ins 风）
+   ============================================================ */
+.header-motto,
+#splash-declaration,
+.splash-pledge-required,
+.splash-pledge-input,
+.splash-btn,
+.welcome-title-glitch,
+.coin-result-text {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI",
+        system-ui, sans-serif !important;
+}
+
+/* 金色强调 → 中性灰，避免乱配色 */
+.meta-action-btn.favorited {
+    color: #9a9a9a !important;
+    background-color: rgba(0, 0, 0, 0.04) !important;
+}
+.batch-favorite-checkbox.checked {
+    background-color: #9a9a9a !important;
+    border-color: #9a9a9a !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+}
+.message-wrapper.selected .message {
+    box-shadow: 0 0 0 2px #9a9a9a, 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
