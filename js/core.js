@@ -341,6 +341,10 @@ autoSendSkipChance: 0,
         window.applyBackground = applyBackground;
 
 
+/* v103：数据是否已从存储读回。未读回前不许渲染「暂无消息」、不许写回存储，
+   否则首屏会先看到空聊天，甚至把空数组覆盖到真实数据上（聊天记录消失的元凶之一）。 */
+window.__ovoDataReady = false;
+
 const loadData = async () => {
     try {
         settings = getDefaultSettings();
@@ -592,9 +596,15 @@ const loadData = async () => {
         try { await loadEnvelopeData(); } catch(e) { console.warn("信封数据加载失败", e); }
         
         displayedMessageCount = HISTORY_BATCH_SIZE;
-        
+
+        /* v103：把「刚发出但还没来得及落盘」的消息补回来 */
+        try { await _ovoMergeJournal(); } catch (e) { console.warn('journal merge failed', e); }
+        window.__ovoDataReady = true;
+
         setTimeout(() => {
             if (typeof applyAllAvatarFrames === 'function') applyAllAvatarFrames();
+            /* v103：数据到手后主动渲染一次，桌面模式下也不会留下空聊天 */
+            try { if (typeof renderMessages === 'function') renderMessages(); } catch (e) { }
             if (typeof manageAutoSendTimer === 'function') manageAutoSendTimer();
             if (typeof manageMoyuAutoGenerateTimer === 'function') manageMoyuAutoGenerateTimer();
             if (typeof manageEnvelopeAutoSendTimer === 'function') manageEnvelopeAutoSendTimer();
@@ -708,6 +718,58 @@ function _backupCriticalData() {
     }
 }
 
+/* v103：消息日记。500ms 防抖落盘期间页面被杀，就等于这条消息从没存在过。
+   所以每发一条立刻把最近 40 条同步进一个很小的日记槽；启动时若发现
+   「日记时间 > 最后一次完整保存时间」，把缺失的消息补回来。 */
+const _JOURNAL_PREFIX = 'OVO_MSG_JOURNAL_';
+const _SAVED_AT_PREFIX = 'OVO_CHAT_SAVED_AT_';
+
+function _ovoJournalTail() {
+    if (!SESSION_ID) return;
+    /* 空数组不许冲掉已有日记（否则新页面在数据读回前的一次保存会把最后 40 条抹掉） */
+    if (messages.length === 0 && !window.__ovoAllowEmptyWrite) return;
+    try {
+        const json = JSON.stringify({
+            ts: Date.now(),
+            sessionId: SESSION_ID,
+            msgs: messages.slice(-40)
+        });
+        AppStore.setItem(_JOURNAL_PREFIX + SESSION_ID, json);
+        /* 真正的同步副本：on reload / 秒退都能读到 */
+        try { (window.__ovoRawLS || null) && window.__ovoRawLS.setItem(_JOURNAL_PREFIX + SESSION_ID, json); } catch (e) { }
+        /* localStorage 是同步写，AppStore/IDB 是异步刷盘：秒退也能保住最后 40 条 */
+        try { localStorage.setItem(_JOURNAL_PREFIX + SESSION_ID, json); } catch (e) { }
+    } catch (e) { console.warn('[ovo] journal 写入失败', e); }
+}
+
+async function _ovoMergeJournal() {
+    if (!SESSION_ID) return;
+    /* AppStore 的 IndexedDB 复水是异步的：等它 ready，否则日记还在 localStorage 里没被搬进内存 */
+    try { if (window.AppStore && AppStore.ready) await AppStore.ready; } catch (e) { }
+    let raw = null;
+    try { raw = (window.__ovoRawLS || window.localStorage).getItem(_JOURNAL_PREFIX + SESSION_ID); } catch (e) { }
+    if (!raw) return;
+    const savedAt = Number(AppStore.getItem(_SAVED_AT_PREFIX + SESSION_ID) || 0);
+    let j = null;
+    try { j = JSON.parse(raw); } catch (e) { return; }
+    if (!j || j.sessionId !== SESSION_ID || !Array.isArray(j.msgs)) return;
+    /* 不再按“日记新旧”判断：日记会在每次写盘前同步刷新，只按 id 补缺失 */
+    if (!j.msgs.length) return;
+    const ids = {};
+    messages.forEach(function (m) { ids[String(m.id)] = 1; });
+    let added = 0;
+    j.msgs.forEach(function (m) {
+        if (!m || !m.id || ids[String(m.id)]) return;
+        if (m.timestamp && typeof m.timestamp === 'string') m.timestamp = new Date(m.timestamp);
+        messages.push(m);
+        added += 1;
+    });
+    if (added) {
+        messages.sort(function (a, b) { return new Date(a.timestamp) - new Date(b.timestamp); });
+        console.log('[ovo] journal 补回 ' + added + ' 条消息');
+    }
+}
+
 function _tryRecoverFromBackup() {
     if (!SESSION_ID) return null;
     try {
@@ -731,9 +793,17 @@ const saveData = async () => {
         return;
     }
 
+    /* v103：数据还没读回来就写盘 = 用空状态覆盖真实数据，必须挡住 */
+    if (!window.__ovoDataReady) {
+        console.warn('[saveData] 数据尚未加载完成，已跳过本次写入');
+        return;
+    }
+    /* v103：写盘前先把当前状态同步进日记。日记是 localStorage 同步写，
+       比 IndexedDB 先落地，进程被秒杀也不会丢；也保证删除的消息不会留在日记里被复活。 */
+    try { _ovoJournalTail(); } catch (e) { }
+
     const promises = [
-        { key: 'chatSettings',           val: () => localforage.setItem(getStorageKey('chatSettings'), settings) },
-        { key: 'customReplies',          val: () => localforage.setItem(getStorageKey('customReplies'), customReplies) },
+        { key: 'chatSettings',           val: () => localforage.setItem(getStorageKey('chatSettings'), settings) },        { key: 'customReplies',          val: () => localforage.setItem(getStorageKey('customReplies'), customReplies) },
         { key: 'customReplyGroups',      val: () => localforage.setItem(getStorageKey('customReplyGroups'), window.customReplyGroups || []) },
         { key: 'customPokeGroups',        val: () => localforage.setItem(getStorageKey('customPokeGroups'), window.customPokeGroups || []) },
         { key: 'customStatusGroups',      val: () => localforage.setItem(getStorageKey('customStatusGroups'), window.customStatusGroups || []) },
@@ -758,7 +828,9 @@ const saveData = async () => {
         { key: 'myStickerLibrary',       val: () => localforage.setItem(getStorageKey('myStickerLibrary'), myStickerLibrary) },
         { key: 'customThemes',           val: () => localforage.setItem(`${APP_PREFIX}customThemes`, customThemes) },
         { key: 'themeSchemes',           val: () => localforage.setItem(`${APP_PREFIX}themeSchemes`, themeSchemes) },
-        { key: 'chatMessages',           val: () => localforage.setItem(getStorageKey('chatMessages'), messages) },
+        { key: 'chatMessages',           val: () => (messages.length === 0 && !window.__ovoAllowEmptyWrite)
+            ? Promise.resolve()   /* v103：空数组绝不覆盖已有记录，除非用户主动清空 */
+            : localforage.setItem(getStorageKey('chatMessages'), messages) },
         { key: 'transferData',            val: () => localforage.setItem(getStorageKey('transferData'), transferData) },
     ];
 
@@ -783,9 +855,18 @@ const saveData = async () => {
         console.warn(`[saveData] ${failed.length} 项写入失败，已触发 AppStore 降级备份`, failed);
     }
 
+    if (!failed.length && SESSION_ID) {
+        try {
+            AppStore.setItem(_SAVED_AT_PREFIX + SESSION_ID, String(Date.now()));
+            /* 日记不在这里清：IndexedDB 写入是异步的，页面被秒杀时可能根本没落盘，
+               清了日记就等于把唯一的同步副本扔掉。日记由下一次 addMessage/saveData 覆盖。 */
+        } catch (e) { /* 忽略 */ }
+    }
+
     _backupCriticalData();
 };
 window.saveData = saveData;
+window.__ovoMsgs = function () { return messages; };
 
         function initializeRandomUI() {
 
@@ -2104,6 +2185,14 @@ function _updateReadReceiptsDOM() {
 
 function renderMessages(preserveScroll = false) {
     const container = DOMElements.chatContainer;
+
+    /* v103：加载中先显示占位，别先给一个「暂无消息」空态（用户会以为记录丢了） */
+    if (!window.__ovoDataReady && messages.length === 0) {
+        if (DOMElements.emptyState) DOMElements.emptyState.style.display = 'none';
+        container.innerHTML = '<div class="ovo-msg-loading">正在载入聊天记录…</div>';
+        return;
+    }
+
     const totalMessages = messages.length;
     const startIndex = Math.max(0, totalMessages - displayedMessageCount);
     const msgsToRender = messages.slice(startIndex);
@@ -2237,6 +2326,9 @@ const addMessage = (message) => {
 
     const prevMsg = messages.length > 0 ? messages[messages.length - 1] : null;
     messages.push(message);
+
+    /* v103：先同步进日记（同步落 AppStore 内存 + IDB），再走 500ms 防抖的完整保存 */
+    try { _ovoJournalTail(); } catch (e) {}
     
     if (wasEmpty) {
         DOMElements.emptyState.style.display = 'none';

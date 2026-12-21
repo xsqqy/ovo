@@ -10,8 +10,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (loaderBar) loaderBar.style.width = width;
     };
 
-    const hideWelcomeScreen = () => {
+    const hideWelcomeScreen = (fast) => {
         if (!welcomeScreen) return;
+        const fade = fast ? 240 : 800;
         welcomeScreen.classList.add('hidden');
         setTimeout(() => {
             welcomeScreen.style.display = 'none';
@@ -28,7 +29,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                 } catch (e) { }
             }, 900);
-        }, 800);
+        }, fade);
     };
 
     const safeAwait = async (promise, fallback = null) => {
@@ -92,7 +93,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         updateLoader('连接成功，欢迎回来。', '100%');
-        setTimeout(hideWelcomeScreen, 3500);
+        /* v103：只有第一次访问才播完整开场；之后秒进桌面，不再每次先看一屏加载 */
+        let welcomeSeen = false;
+        try { welcomeSeen = await localforage?.getItem(APP_PREFIX + 'welcome_seen'); } catch (e) { }
+        if (welcomeSeen) {
+            hideWelcomeScreen(true);
+        } else {
+            try { localforage?.setItem(APP_PREFIX + 'welcome_seen', true).catch(() => {}); } catch (e) {}
+            setTimeout(() => hideWelcomeScreen(false), 2600);
+        }
 
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') {

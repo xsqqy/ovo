@@ -272,6 +272,8 @@
         if (chatArea) chatArea.style.display = '';
         if (header) header.style.display = '';
         if (inputArea) inputArea.style.display = '';
+        /* v103：桌面期间聊天区不渲染，回到聊天时补一次，避免进来一片空白 */
+        try { if (typeof renderMessages === 'function' && window.__ovoDataReady) renderMessages(); } catch (e) { }
     };
 
     // ========== 萌宠屋页面切换 ==========
@@ -1146,7 +1148,7 @@
     const appIconOrder = ['shop', 'chat', 'mailbox', 'moyu', 'call-records', 'diary', 'fortune', 'mood', 'calendar', 'decide', 'gift-cabinet', 'stats', 'accounting', 'pet', 'ta-phone', 'map'];
 
     let customAppNames = {};
-    let appIconSize = 56;
+    let appIconSize = 60;
     let appNameSize = 11;
     let appNameColor = '#7a7a7a';
 
@@ -2225,7 +2227,7 @@
             try { customAppNames = JSON.parse(savedNames) || {}; } catch (e) { customAppNames = {}; }
         }
         const savedIconSize = homeGetItem('home_icon_size');
-        if (savedIconSize) appIconSize = Math.min(84, Math.max(36, Number(savedIconSize) || 56));
+        if (savedIconSize) appIconSize = Math.min(84, Math.max(36, Number(savedIconSize) || 60));
         const savedNameSize = homeGetItem('home_name_size');
         if (savedNameSize) appNameSize = Math.min(16, Math.max(9, Number(savedNameSize) || 11));
         const savedNameColor = homeGetItem('home_name_color');
@@ -3748,27 +3750,60 @@
         box.className = 'oq-widget';
         box.dataset.id = w.id;
         box.dataset.type = w.type;
+        /* 行高由 --oq-row-h 决定（贴住网格真实行高，避免组件和图标行错位） */
         box.style.left = (w.col / GRID_COLS * 100) + '%';
-        box.style.top = (w.row / GRID_ROWS * 100) + '%';
+        box.style.top = 'calc(var(--oq-row-h, 104px) * ' + w.row + ')';
         box.style.width = (sc / GRID_COLS * 100) + '%';
-        box.style.height = (sr / GRID_ROWS * 100) + '%';
+        box.style.height = 'calc(var(--oq-row-h, 104px) * ' + sr + ')';
         const inner = document.createElement('div');
         inner.className = 'oq-widget-inner';
         inner.appendChild(content);
         box.appendChild(inner);
-        if (deskEditing) {
-            const badge = document.createElement('button');
-            badge.type = 'button';
-            badge.className = 'oq-w-badge' + ((w.col === 0 || w.row === 0) ? ' is-inset' : '');
-            badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-            badge.addEventListener('click', function (e) {
+        oqApplyWidgetStyle(w, inner);
+        if (deskEditing) oqAttachWidgetBadges(box, w);
+        return box;
+    }
+
+    /* 编辑态角标：右上角删除；便签 / 纪念日 左上角编辑（文字颜色、背景、恢复默认） */
+    function oqAttachWidgetBadges(box, w) {
+        const inset = (w.col === 0 || w.row === 0) ? ' is-inset' : '';
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'oq-w-badge' + inset;
+        del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+        del.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            oqRemoveWidget(w.id);
+        });
+        box.appendChild(del);
+        if (w.type === 'note' || w.type === 'countdown') {
+            const edit = document.createElement('button');
+            edit.type = 'button';
+            edit.className = 'oq-w-edit' + inset;
+            edit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>';
+            edit.addEventListener('click', function (e) {
                 e.preventDefault();
                 e.stopPropagation();
-                oqRemoveWidget(w.id);
+                oqOpenWidgetEditor(w);
             });
-            box.appendChild(badge);
+            box.appendChild(edit);
         }
-        return box;
+    }
+
+    function oqRowH() {
+        const pager = oqPager();
+        if (!pager) return 104;
+        const v = parseFloat(pager.style.getPropertyValue('--oq-row-h'));
+        return (v > 0) ? v : 104;
+    }
+
+    function oqSyncRowH(pager) {
+        const h = (pager && pager.clientHeight) || 0;
+        if (!h) return;
+        /* 6 行铺满一屏会显得上下间距过大；按 7 等分算行高，行距接近手机桌面 */
+        const rowH = Math.max(86, Math.min(116, Math.round(h / 7)));
+        pager.style.setProperty('--oq-row-h', rowH + 'px');
     }
 
     /* ---------- 渲染 ---------- */
@@ -3848,6 +3883,7 @@
             pager.appendChild(track);
         }
         track.innerHTML = '';
+        oqSyncRowH(pager);
         deskLayout.pages.forEach(function (cells, pi) {
             const page = document.createElement('div');
             page.className = 'oq-page';
@@ -3895,6 +3931,11 @@
             oqSelfHealing = false;
         }
         oqStartWidgetTicker();
+
+        /* v103：首次渲染时 pager 可能还没量出高度，等一帧再算一次行高 */
+        if (!oqSelfHealing) {
+            requestAnimationFrame(function () { oqSyncRowH(pager); });
+        }
     }
 
     let oqSelfHealing = false;
@@ -3937,6 +3978,13 @@
     /* 性能观测用：手动触发一次整页重绘 / 立即落盘，便于量化耗时 */
     window.__oqRenderDesk = function () { renderDesk(); };
     window.__oqSaveNow = function () { saveDeskStateNow(); };
+    window.__oqSetEditing = function (on) { oqSetEditing(on); };
+    window.__oqGotoPage = function (i) { oqGotoPage(i); };
+    window.__oqWidgets = function () { return deskWidgets; };
+    window.__oqEditWidget = function (id) {
+        const w = deskWidgets.filter(function (x) { return x.id === id; })[0];
+        if (w) oqOpenWidgetEditor(w);
+    };
 
     window.addDeskPage = function () {
         if (!deskLayout) oqInitLayout();
@@ -4169,25 +4217,120 @@
         oqSyncWidgetBadges();
     }
 
+    /* ---------- 组件样式（文字颜色 / 背景 / 恢复默认） ---------- */
+    function oqApplyWidgetStyle(w, inner) {
+        if (!w || !inner) return;
+        const card = inner.querySelector('.home-widget-card') || inner.firstElementChild;
+        if (!card) return;
+        if (w.textColor) {
+            card.style.setProperty('color', w.textColor, 'important');
+            Array.prototype.slice.call(card.querySelectorAll('input, textarea')).forEach(function (el) {
+                el.style.setProperty('color', w.textColor, 'important');
+            });
+        }
+        if (w.bg) {
+            card.style.setProperty('background', w.bg, 'important');
+            if (w.bg === 'transparent') card.style.setProperty('box-shadow', 'none', 'important');
+        }
+    }
+
+    function oqRefreshWidget(w) {
+        const box = document.querySelector('.oq-widget[data-id="' + w.id + '"] .oq-widget-inner');
+        if (box) oqApplyWidgetStyle(w, box);
+        saveDeskState();
+    }
+
+    const OQ_W_BGS = [
+        { id: '', name: '默认', css: '' },
+        { id: 'transparent', name: '透明', css: 'transparent' },
+        { id: 'w', name: '白', css: 'rgba(255,255,255,.96)' },
+        { id: 'g', name: '浅灰', css: 'rgba(244,244,247,.96)' },
+        { id: 'p', name: '淡紫', css: 'rgba(238,234,246,.96)' },
+        { id: 'd', name: '深色', css: 'rgba(32,32,38,.92)' }
+    ];
+
+    function oqOpenWidgetEditor(w) {
+        if (!w) return;
+        let mask = document.getElementById('oq-wedit-mask');
+        if (!mask) {
+            mask = document.createElement('div');
+            mask.id = 'oq-wedit-mask';
+            mask.className = 'oq-wedit-mask';
+            mask.innerHTML =
+                '<div class="oq-wedit-card">' +
+                '<div class="oq-wedit-head"><span>组件样式</span><button type="button" class="oq-wedit-close">完成</button></div>' +
+                '<div class="oq-wedit-label">文字颜色</div>' +
+                '<div class="oq-wedit-row"><input type="color" class="oq-wedit-color"><span class="oq-wedit-colorval"></span></div>' +
+                '<div class="oq-wedit-label">背景</div>' +
+                '<div class="oq-wedit-bgs"></div>' +
+                '<div class="oq-wedit-foot"><button type="button" class="oq-wedit-reset">恢复默认</button></div>' +
+                '</div>';
+            document.body.appendChild(mask);
+            mask.addEventListener('click', function (e) { if (e.target === mask) oqCloseWidgetEditor(); });
+            mask.querySelector('.oq-wedit-close').addEventListener('click', oqCloseWidgetEditor);
+        }
+        mask.dataset.widget = w.id;
+        const color = mask.querySelector('.oq-wedit-color');
+        const colorVal = mask.querySelector('.oq-wedit-colorval');
+        color.value = w.textColor || '#333333';
+        colorVal.textContent = w.textColor || '默认';
+        color.oninput = function () {
+            const cur = deskWidgets.filter(function (x) { return x.id === mask.dataset.widget; })[0];
+            if (!cur) return;
+            cur.textColor = color.value;
+            colorVal.textContent = color.value;
+            oqRefreshWidget(cur);
+        };
+
+        const bgs = mask.querySelector('.oq-wedit-bgs');
+        bgs.innerHTML = '';
+        OQ_W_BGS.forEach(function (b) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'oq-wedit-bg' + ((w.bg || '') === b.id ? ' is-on' : '');
+            btn.textContent = b.name;
+            if (b.css) btn.style.background = b.css;
+            btn.addEventListener('click', function () {
+                const cur = deskWidgets.filter(function (x) { return x.id === mask.dataset.widget; })[0];
+                if (!cur) return;
+                if (b.id) cur.bg = b.css; else delete cur.bg;
+                Array.prototype.slice.call(bgs.querySelectorAll('.oq-wedit-bg')).forEach(function (n) { n.classList.remove('is-on'); });
+                btn.classList.add('is-on');
+                oqRefreshWidget(cur);
+            });
+            bgs.appendChild(btn);
+        });
+
+        mask.querySelector('.oq-wedit-reset').addEventListener('click', function () {
+            const cur = deskWidgets.filter(function (x) { return x.id === mask.dataset.widget; })[0];
+            if (!cur) return;
+            delete cur.textColor;
+            delete cur.bg;
+            saveDeskState();
+            renderDesk();
+            oqOpenWidgetEditor(cur);
+        });
+        mask.style.display = 'flex';
+        requestAnimationFrame(function () { mask.classList.add('show'); });
+    }
+
+    function oqCloseWidgetEditor() {
+        const mask = document.getElementById('oq-wedit-mask');
+        if (!mask) return;
+        mask.classList.remove('show');
+        setTimeout(function () { mask.style.display = 'none'; }, 180);
+    }
+
     /* 只增删删除角标，不为“进入/退出编辑态”整页重绘（重绘 16 图标 + 组件很贵） */
     function oqSyncWidgetBadges() {
         const pager = oqPager();
         if (!pager) return;
-        Array.prototype.slice.call(pager.querySelectorAll('.oq-w-badge')).forEach(function (b) { b.remove(); });
+        Array.prototype.slice.call(pager.querySelectorAll('.oq-w-badge, .oq-w-edit')).forEach(function (b) { b.remove(); });
         if (!deskEditing) return;
         Array.prototype.slice.call(pager.querySelectorAll('.oq-widget')).forEach(function (box) {
             const w = deskWidgets.filter(function (x) { return x.id === box.dataset.id; })[0];
             if (!w) return;
-            const badge = document.createElement('button');
-            badge.type = 'button';
-            badge.className = 'oq-w-badge' + ((w.col === 0 || w.row === 0) ? ' is-inset' : '');
-            badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-            badge.addEventListener('click', function (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                oqRemoveWidget(w.id);
-            });
-            box.appendChild(badge);
+            oqAttachWidgetBadges(box, w);
         });
     }
 
@@ -4263,7 +4406,7 @@
         const pager = oqPager();
         const rect = pager ? pager.getBoundingClientRect() : { left: 0, top: 0, width: 390, height: 600 };
         const cw = rect.width / GRID_COLS;
-        const ch = rect.height / GRID_ROWS;
+        const ch = oqRowH();
         let left;
         let top;
         if (oqGhost.classList.contains('is-widget')) {
@@ -4367,7 +4510,7 @@
         const x = (e && typeof e.clientX === 'number' && e.clientX) ? e.clientX : drag.x;
         const y = (e && typeof e.clientY === 'number' && e.clientY) ? e.clientY : drag.y;
         const cw = rect.width / GRID_COLS;
-        const ch = rect.height / GRID_ROWS;
+        const ch = oqRowH();
         let col = Math.floor((x - rect.left) / cw);
         let row = Math.floor((y - rect.top) / ch);
         if (drag.kind === 'widget') {
@@ -4700,6 +4843,15 @@
             if (deskSuppressClick) {
                 e.preventDefault();
                 e.stopPropagation();
+                return;
+            }
+            /* 编辑态下点任何地方（包括图标、文件夹）都只退出编辑态，绝不打开应用 */
+            if (deskEditing) {
+                const onBadge = e.target.closest && e.target.closest('.oq-w-badge, .oq-w-edit');
+                if (onBadge) return;
+                e.preventDefault();
+                e.stopPropagation();
+                oqSetEditing(false);
             }
         }, true);
     }
@@ -4729,9 +4881,9 @@
         oqBindEvents();
         saveDeskState();
         renderDesk();
-        window.addEventListener('resize', function () { oqApplyTransform(false); });
+        window.addEventListener('resize', function () { oqSyncRowH(pager); oqApplyTransform(false); });
         if (window.ResizeObserver) {
-            try { new ResizeObserver(function () { oqApplyTransform(false); }).observe(pager); } catch (e) { }
+            try { new ResizeObserver(function () { oqSyncRowH(pager); oqApplyTransform(false); }).observe(pager); } catch (e) { }
         }
         if (!window.__oqVisBound) {
             window.__oqVisBound = true;

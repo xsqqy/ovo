@@ -2089,6 +2089,13 @@ if (_scheduleSendCheckbox && _scheduleTimeContainer) {
             if (!item) return;
             const sessionId = item.dataset.id;
 
+            /* v103：点「当前对话」直接回到聊天页 */
+            if (item.classList.contains('session-current')) {
+                hideModal(DOMElements.sessionModal.modal);
+                if (typeof window.hideHomePage === 'function') window.hideHomePage();
+                return;
+            }
+
             if (e.target.closest('.rename')) {
                 const session = sessionList.find(s => s.id === sessionId);
                 const newName = prompt('输入新的会话名称:', session.name);

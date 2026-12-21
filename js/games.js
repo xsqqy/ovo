@@ -152,7 +152,17 @@ function renderStatsContent() {
                 return;
             }
             const ordered = sessionList.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-            listContainer.innerHTML = ordered.map(session => `
+            const current = ordered.filter(s => s.id === SESSION_ID)[0];
+            const currentEntry = current ? `
+            <div class="session-item session-current" data-id="${current.id}">
+            <div class="session-info">
+            <div class="session-name">${current.name}</div>
+            <div class="session-meta">当前正在使用</div>
+            </div>
+            <div class="session-actions"><span class="session-current-badge">当前对话</span></div>
+            </div>` : '';
+            const others = ordered.filter(s => s.id !== SESSION_ID);
+            listContainer.innerHTML = currentEntry + others.map(session => `
             <div class="session-item ${session.id === SESSION_ID ? 'active': ''}" data-id="${session.id}">
             <div class="session-info">
             <div class="session-name">${session.name}</div>

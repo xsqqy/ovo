@@ -1,9 +1,9 @@
 /* ============================================================
-   v102：桌面整理（全局图标尺寸、长按不呼出系统拷贝、时间组件透明）
+   v103：桌面整理（行距、编辑态、组件样式面板、2×2 收紧）
    ============================================================ */
 
-/* 1) 桌面图标/文件夹/时间组件禁掉长按文本选择 / 系统「拷贝」菜单 / 蓝色选区高亮
-      （注意：便签输入框等需要正常选词，所以不整体作用到 pager 与组件容器） */
+/* 1) 图标 / 文件夹 / 时间组件：禁掉长按文本选择与系统「拷贝」菜单
+      （便签等输入控件需要正常选词，所以不整体作用到 pager） */
 #apps-pager .oq-app,
 #apps-pager .oq-app-name,
 #apps-pager .app-name,
@@ -22,56 +22,182 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-/* 组件的普通文本（非输入框）也不允许长按选中 */
-#apps-pager .oq-widget-inner > .hero-card,
-#apps-pager .oq-widget-inner > .home-widget-card .home-widget-days,
-#apps-pager .oq-widget-inner > .home-widget-card .home-widget-sub {
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
+/* 2) 网格行高：不再把 6 行拉满整屏，按 --oq-row-h 排，行距贴近手机桌面 */
+.oq-grid {
+    grid-template-rows: repeat(6, var(--oq-row-h, 104px)) !important;
+    align-content: start;
 }
 
-/* 2) 拖拽落到另一个图标上时的悬停高亮（只有停够时间才会建文件夹） */
+/* 3) 拖拽悬停高亮（停够时间才合文件夹） */
 .oq-drop-target {
     transform: scale(1.09);
     filter: brightness(.94);
     transition: transform .18s ease, filter .18s ease;
 }
 
-/* 3) 时间组件：透明背景（参考图原本就是透明底，白底只是桌面） */
-.oq-clock-card {
+/* 4) 删除角标挪到右上角，左上角留给「编辑」 */
+.oq-w-badge {
+    left: auto !important;
+    right: -7px !important;
+    top: -7px !important;
+}
+
+.oq-w-badge.is-inset {
+    right: 3px !important;
+    top: 3px !important;
+}
+
+.oq-w-edit {
+    position: absolute;
+    left: -7px;
+    top: -7px;
+    width: 23px;
+    height: 23px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(24, 24, 27, .92);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 12;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .22);
+}
+
+.oq-w-edit svg {
+    width: 13px;
+    height: 13px;
+}
+
+.oq-w-edit.is-inset {
+    left: 3px;
+    top: 3px;
+}
+
+/* 5) 2×2 组件整体缩一点点（4px 一圈），不改变占格 */
+.oq-widget[data-type="countdown"] .oq-widget-inner,
+.oq-widget[data-type="photo"] .oq-widget-inner,
+.oq-widget[data-type="photo2"] .oq-widget-inner,
+.oq-widget[data-type="photo3"] .oq-widget-inner {
+    transform: scale(.962);
+    transform-origin: center center;
+}
+
+/* 6) 组件样式面板（文字颜色 / 背景 / 恢复默认） */
+.oq-wedit-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 12, .38);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+
+.oq-wedit-mask.show { opacity: 1; }
+
+.oq-wedit-card {
+    width: min(320px, 84vw);
+    padding: 18px 18px 16px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, .98);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .18);
+    color: #1a1a1e;
+    font-family: inherit;
+}
+
+.oq-wedit-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.oq-wedit-close {
+    border: none;
     background: transparent;
-    box-shadow: none;
-    border-radius: 0;
-    padding: 8px 26px 10px;
-    color: #2c2c33;
+    color: #5b5be0;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 4px 6px;
 }
 
-.oq-clock-card .oq-clock-date,
-.oq-clock-card .oq-clock-time,
-.oq-clock-card .oq-cs-label,
-.oq-clock-card .oq-cs-val {
-    text-shadow: 0 1px 0 rgba(255, 255, 255, .55), 0 0 14px rgba(255, 255, 255, .55);
+.oq-wedit-label {
+    font-size: 11.5px;
+    color: #8a8a92;
+    letter-spacing: .04em;
+    margin: 10px 0 6px;
 }
 
-.oq-clock-card .oq-clock-deco,
-.oq-clock-card .oq-paw,
-.oq-clock-card .oq-paw-arc {
-    filter: drop-shadow(0 1px 2px rgba(255, 255, 255, .5));
+.oq-wedit-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
-.oq-clock-card .oq-cs-bar {
-    background: rgba(0, 0, 0, .10);
+.oq-wedit-color {
+    width: 44px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid rgba(0, 0, 0, .08);
+    border-radius: 9px;
+    background: transparent;
 }
 
-.oq-clock-card .oq-cs-bar > i {
-    background: #3a3a42;
+.oq-wedit-colorval {
+    font-size: 12px;
+    color: #6c6c74;
 }
 
-/* 4) 组件库：每种组件标注实际占位，避免"全部变 2×2"的误解 */
+.oq-wedit-bgs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.oq-wedit-bg {
+    min-width: 58px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(0, 0, 0, .08);
+    background: #fff;
+    color: #44444c;
+    font-size: 12px;
+}
+
+.oq-wedit-bg.is-on {
+    border-color: rgba(0, 0, 0, .55);
+    font-weight: 700;
+}
+
+.oq-wedit-foot {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.oq-wedit-reset {
+    border: none;
+    background: rgba(0, 0, 0, .05);
+    color: #4a4a52;
+    font-size: 12.5px;
+    padding: 8px 14px;
+    border-radius: 10px;
+}
+
+/* 7) 组件库尺寸标签 */
 .widget-row-size {
     display: inline-block;
-    margin-left: 6px;
+    margin-right: 6px;
     padding: 1px 6px;
     border-radius: 6px;
     font-size: 10px;
@@ -79,4 +205,32 @@
     color: #8a8a92;
     background: rgba(0, 0, 0, .045);
     vertical-align: middle;
+}
+
+/* 8) 会话管理：当前对话入口 */
+.session-current {
+    border: 1px solid rgba(0, 0, 0, .08);
+    background: rgba(0, 0, 0, .035);
+}
+
+.session-current-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3b3b46;
+    background: rgba(0, 0, 0, .07);
+}
+
+/* 9) 聊天记录载入占位（别先给空态） */
+.ovo-msg-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 120px;
+    font-size: 12.5px;
+    letter-spacing: .06em;
+    color: rgba(0, 0, 0, .34);
 }

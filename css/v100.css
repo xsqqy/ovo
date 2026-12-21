@@ -9,7 +9,7 @@
     z-index: 5 !important;
     flex: 1 1 auto !important;
     min-height: 460px;
-    --app-icon-size: 56px;
+    --app-icon-size: 60px;
     --app-name-size: 11px;
 }
 

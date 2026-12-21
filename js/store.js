@@ -160,6 +160,8 @@
             for (var i = 0; i < total; i++) {
                 var k = nativeLS.key(i);
                 if (k == null) continue;
+                /* v103：消息日记必须留在 localStorage 里当同步兜底，不搬走也不删 */
+                if (k.indexOf('OVO_MSG_JOURNAL_') === 0) continue;
                 if (Object.prototype.hasOwnProperty.call(mem, k)) continue;
                 var v = nativeLS.getItem(k);
                 if (v == null) continue;
@@ -170,7 +172,11 @@
         } catch (e) {}
         var done = (db && Object.keys(add).length) ? putMany(db, add) : Promise.resolve(true);
         return done.then(function () {
-            try { nativeLS.clear(); } catch (e) {}
+            /* v103：只清掉已经搬进 IndexedDB 的键。原来直接 nativeLS.clear() 会把
+               所有 localStorage 一起铲掉（包括消息日记这种同步兜底副本）。 */
+            try {
+                Object.keys(add).forEach(function (k) { nativeLS.removeItem(k); });
+            } catch (e) {}
         });
     }
 
@@ -203,6 +209,9 @@
         try { window.localStorage = facade; } catch (e2) {}
     }
     window.AppStore = facade;
+    /* v103：把真实 localStorage 暴露给内核用。window.localStorage 被 AppStore 代理了，
+       消息日记需要真正的同步存储做兜底。 */
+    window.__ovoRawLS = nativeLS;
 
     /* ---- 延迟 DOMContentLoaded：脚本按顺序动态加载，DOM 已解析完但事件早已触发 ---- */
     var dclQueue = [];
