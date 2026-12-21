@@ -86,7 +86,10 @@ function applyAvatarShapeToDOM(type, shape) {
                         settings[settingsKey].offsetX = parseInt(xSlider.value);
                         settings[settingsKey].offsetY = parseInt(ySlider.value);
                         applyAvatarFrame(avatarContainer, settings[settingsKey]);
-                        updateControls2(); renderMessages(true);
+                        updateControls2();
+                        /* v91：拖滑块时不再每一帧重建整段聊天，合并成一次 */
+                        if (window.ovoScheduleRender) window.ovoScheduleRender(200);
+                        else renderMessages(true);
                     });
                     s.addEventListener('change', throttledSaveData);
                 });

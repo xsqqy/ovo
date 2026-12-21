@@ -2699,7 +2699,8 @@
             overlay.remove();
             if (typeof window.createNewSession === 'function') {
                 window.createNewSession(true).then(() => {
-                    window.location.reload();
+                    if (window.ovoReload) window.ovoReload('', 'new-session');
+                    else window.location.reload();
                 });
             }
         };
@@ -2714,7 +2715,8 @@
                 }
                 overlay.remove();
                 window.location.hash = sessionId;
-                window.location.reload();
+                if (window.ovoReload) window.ovoReload('', 'switch-session');
+                else window.location.reload();
             };
             btn.onmouseenter = () => {
                 if (!btn.classList.contains('active')) {

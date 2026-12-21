@@ -2028,3 +2028,44 @@ html[data-theme="dark"] #appearance-panel-bubble .bz-range::-webkit-slider-runna
     color: #6E6A77 !important;
     margin: 2px 0 10px !important;
 }
+
+/* ============================================================
+   v91 流畅模式：关掉毛玻璃与长动画，优先保证不崩、不卡
+   （默认 full；设备较弱 / 连续异常重载时自动切 lite，也可手动切换）
+   ============================================================ */
+html[data-perf="lite"] *,
+html[data-perf="lite"] *::before,
+html[data-perf="lite"] *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation-duration: .001s !important;
+    animation-delay: 0s !important;
+    transition-duration: .08s !important;
+}
+html[data-perf="lite"] .modal-overlay,
+html[data-perf="lite"] .modal,
+html[data-perf="lite"] .header,
+html[data-perf="lite"] .input-area-wrapper,
+html[data-perf="lite"] .c2-top,
+html[data-perf="lite"] .cs-header {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-image: none !important;
+}
+html[data-perf="lite"] .message-wrapper,
+html[data-perf="lite"] .home-app-icon {
+    contain: layout style;
+}
+
+/* 后台时暂停所有动画，回到前台自动继续 */
+html[data-ovo-hidden="1"] *,
+html[data-ovo-hidden="1"] *::before,
+html[data-ovo-hidden="1"] *::after {
+    animation-play-state: paused !important;
+}
+
+/* 已有内容时的重绘：直接显示，不再整屏淡入（避免像整页刷新） */
+#chat-container[data-rendered="1"] .message-wrapper {
+    animation: none !important;
+    opacity: 1 !important;
+}

@@ -115,6 +115,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 }));
                                 if (backup.settings) Object.assign(settings, backup.settings);
                                 if (typeof updateUI === 'function') updateUI();
+                                /* 恢复的是消息本体，必须显式重绘（updateUI 现在只做局部同步） */
+                                if (typeof renderMessages === 'function') renderMessages();
                                 if (typeof throttledSaveData === 'function') throttledSaveData();
                                 showNotification('已自动恢复本地临时备份内容', 'warning', 3500);
                             } catch (restoreErr) {
@@ -176,6 +178,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }));
                 if (backup.settings) Object.assign(settings, backup.settings);
                 if (typeof updateUI === 'function') updateUI();
+                if (typeof renderMessages === 'function') renderMessages();
                 showNotification('初始化异常，已使用本地紧急备份恢复', 'warning', 5000);
             }
         } catch (recoverErr) {

@@ -62,7 +62,10 @@
             localforage.clear().then(() => {
                 AppStore.clear();
                 showNotification('所有数据已重置，页面即将刷新', 'info', 2000);
-                setTimeout(() => { window.location.href = window.location.pathname + '?reset=' + Date.now(); }, 2000);
+                setTimeout(() => {
+                    if (window.ovoReload) window.ovoReload('?reset=' + Date.now(), 'reset-all');
+                    else window.location.href = window.location.pathname + '?reset=' + Date.now();
+                }, 2000);
             }).catch(e => {
                 window._skipBackup = false;
                 showNotification('清除数据时发生错误', 'error');
@@ -589,6 +592,7 @@ const loadData = async () => {
         settings = getDefaultSettings();
         messages = [];
         updateUI();
+        if (typeof renderMessages === 'function') renderMessages();
     }
 };
 
@@ -1518,7 +1522,18 @@ window.openMoyuFromNotification = function () {
             const _immToggle = document.getElementById('immersive-toggle');
             if (_immToggle) _immToggle.classList.toggle('active', document.body.classList.contains('immersive-mode'));
 
-            renderMessages();
+            /* v91：这里以前无条件 renderMessages()，等于「改任何一个开关都重建整段聊天」。
+               消息一多就会整屏重排 + 图片重新解码，手机上直接黑屏/闪回开屏页。
+               现在只做两件事：① 头像显隐就地同步；② 真正影响消息结构的设置变了才重建一次。 */
+            var sig = (typeof ovoUiSignature === 'function') ? ovoUiSignature() : '';
+            var sigChanged = (__ovoUiSig !== null && sig !== __ovoUiSig);
+            __ovoUiSig = sig;
+            if (typeof syncMessageAvatars === 'function') {
+                try { syncMessageAvatars(); } catch (e) { }
+            }
+            if (sigChanged && Date.now() - __ovoLastRenderAt > 300) {
+                scheduleMessageRender(160);
+            }
         };
 
         // 暴露 updateUI 到全局，供 home.js 等模块调用
@@ -1993,6 +2008,9 @@ function renderMessages(preserveScroll = false) {
     const startIndex = Math.max(0, totalMessages - displayedMessageCount);
     const msgsToRender = messages.slice(startIndex);
 
+    /* 第二次以后的重绘不再播放入场动画，否则整屏气泡一起淡入，看着就像整站刷新 */
+    const hadContent = !!(container.querySelector('.message-wrapper'));
+
     const historyLoader = document.getElementById('history-loader');
     if (historyLoader) {
         historyLoader.style.display = startIndex > 0 ? 'flex' : 'none';
@@ -2021,6 +2039,8 @@ function renderMessages(preserveScroll = false) {
 
     container.appendChild(fragment);
 
+    if (hadContent && container.setAttribute) container.setAttribute('data-rendered', '1');
+
     if (preserveScroll) {
         const newScrollHeight = container.scrollHeight;
         container.scrollTop = oldScrollTop + (newScrollHeight - oldScrollHeight);
@@ -2029,7 +2049,87 @@ function renderMessages(preserveScroll = false) {
             container.scrollTop = container.scrollHeight;
         });
     }
+    try { __ovoLastRenderAt = Date.now(); } catch (e) { }
 }
+
+/* ============================================================
+   v91 稳定性：把「整段重建」换成「就地同步」
+   ============================================================ */
+var __ovoUiSig = null;
+var __ovoRenderTimer = null;
+var __ovoLastRenderAt = 0;
+
+/* 只有这些设置变化才需要重建消息 DOM；其余一律走 CSS 变量就地生效 */
+function ovoUiSignature() {
+    try {
+        var s = settings || {};
+        return [
+            s.partnerName, s.myName, s.showPartnerNameInChat, s.timeFormat,
+            s.inChatAvatarEnabled, s.myAvatarShape, s.partnerAvatarShape,
+            s.myAvatarFrame, s.partnerAvatarFrame,
+            s.groupChatSettings && s.groupChatSettings.showName
+        ].join('|');
+    } catch (e) { return ''; }
+}
+
+function scheduleMessageRender(delay) {
+    if (__ovoRenderTimer) return;
+    __ovoRenderTimer = setTimeout(function () {
+        __ovoRenderTimer = null;
+        if (document.hidden) return;
+        try { renderMessages(true); } catch (e) { console.warn('[render] 延迟重建失败:', e); }
+    }, delay || 160);
+}
+
+/* 头像显隐 / 位置就地同步：只改 class 和 margin，绝不重建消息 */
+function syncMessageAvatars() {
+    var container = DOMElements && DOMElements.chatContainer;
+    if (!container || !container.querySelectorAll) return;
+    var wraps = container.querySelectorAll('.message-wrapper');
+    if (!wraps.length) return;
+
+    var s = settings || {};
+    var inChat = s.inChatAvatarEnabled !== false;
+    var rules = s.avatarRules || {};
+    var always = !!s.alwaysShowAvatar;
+    var customOffset = (s.inChatAvatarPosition === 'custom' && s.inChatAvatarCustomOffset !== undefined)
+        ? s.inChatAvatarCustomOffset
+        : null;
+
+    var idIndex = {};
+    for (var i = 0; i < messages.length; i++) {
+        idIndex[String(messages[i].id)] = i;
+    }
+
+    function within60(a, b) {
+        if (!a || !b) return false;
+        if (a.sender !== b.sender || a.type === 'system' || b.type === 'system') return false;
+        return Math.abs(new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) < 60000;
+    }
+
+    Array.prototype.forEach.call(wraps, function (w) {
+        var av = w.querySelector('.message-avatar');
+        if (!av) return;
+        if (!inChat) { av.style.display = 'none'; return; }
+        av.style.display = '';
+        av.style.marginTop = (customOffset === null ? '' : customOffset + 'px');
+
+        var idx = idIndex[String(w.dataset.id)];
+        if (idx === undefined) return;
+        var msg = messages[idx];
+        var side = msg.sender === 'user' ? 'me' : 'partner';
+        var mode = (rules[side] && rules[side].mode) || 'first';
+        var hide;
+        if (mode === 'each') hide = false;
+        else if (mode === 'last') hide = within60(msg, messages[idx + 1]);
+        else hide = within60(messages[idx - 1], msg);
+        if (always) hide = false;
+        if (hide) av.classList.add('hidden');
+        else av.classList.remove('hidden');
+    });
+}
+window.syncMessageAvatars = syncMessageAvatars;
+window.ovoScheduleRender = scheduleMessageRender;
 
 const addMessage = (message) => {
     if (!(message.timestamp instanceof Date)) message.timestamp = new Date(message.timestamp);

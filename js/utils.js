@@ -573,7 +573,10 @@ async function importAllData(file) {
         });
 
         showNotification('恢复完成，即将刷新页面…', 'success', 2000);
-        setTimeout(() => location.reload(), 2200);
+        setTimeout(() => {
+            if (window.ovoReload) window.ovoReload('', 'restore-backup');
+            else location.reload();
+        }, 2200);
     } catch (err) {
         console.error('全量导入失败:', err);
         const msg = err && err.message ? err.message : '未知错误';

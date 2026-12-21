@@ -48,11 +48,13 @@
     function rules() {
         var s = S();
         if (!s.avatarRules || typeof s.avatarRules !== 'object') s.avatarRules = {};
+        /* 老设置里只有全局头像位置：第一次迁移时继承过来，避免升级后位置被重置成居中 */
+        var legacyPos = s.inChatAvatarPosition || AVATAR_DEFAULT.partner.pos;
         ['partner', 'me'].forEach(function (side) {
             if (!s.avatarRules[side] || typeof s.avatarRules[side] !== 'object') {
-                s.avatarRules[side] = { pos: AVATAR_DEFAULT[side].pos, mode: AVATAR_DEFAULT[side].mode };
+                s.avatarRules[side] = { pos: legacyPos, mode: AVATAR_DEFAULT[side].mode };
             }
-            if (!s.avatarRules[side].pos) s.avatarRules[side].pos = AVATAR_DEFAULT[side].pos;
+            if (!s.avatarRules[side].pos) s.avatarRules[side].pos = legacyPos;
             if (!s.avatarRules[side].mode) s.avatarRules[side].mode = AVATAR_DEFAULT[side].mode;
         });
         return s.avatarRules;
@@ -102,8 +104,11 @@
         if (status) status.textContent = '已关闭 — 仅首条消息显示';
     }
 
+    /* v91：不再重建整段聊天，只把头像显隐就地刷一遍（位置靠 CSS 变量） */
     function rerenderChat() {
-        if (typeof window.renderMessages === 'function') {
+        if (typeof window.syncMessageAvatars === 'function') {
+            try { window.syncMessageAvatars(); } catch (e) { }
+        } else if (typeof window.renderMessages === 'function') {
             try { window.renderMessages(true); } catch (e) { }
         }
     }

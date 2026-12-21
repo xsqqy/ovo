@@ -362,7 +362,10 @@
             var doReset = function () {
                 AppStore.clear();
                 if (typeof showNotification === 'function') showNotification('所有数据已清空，即将刷新…', 'info', 2000);
-                setTimeout(function () { window.location.href = window.location.pathname + '?reset=' + Date.now(); }, 2000);
+                setTimeout(function () {
+                    if (window.ovoReload) window.ovoReload('?reset=' + Date.now(), 'reset-storage');
+                    else window.location.href = window.location.pathname + '?reset=' + Date.now();
+                }, 2000);
             };
             window.localforage ? localforage.clear().then(doReset).catch(doReset) : doReset();
         });

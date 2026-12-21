@@ -50,13 +50,13 @@
             if (v && tgt.textContent !== v) tgt.textContent = v;
         }
         var hp = $('#c2-hub-peer-name');
-        if (hp && pn) hp.textContent = (pn.textContent || '').trim() || '梦角';
+        if (hp && pn) { var hpv = (pn.textContent || '').trim() || '梦角'; if (hp.textContent !== hpv) hp.textContent = hpv; }
         var hm = $('#c2-hub-me-name');
-        if (hm && mn) hm.textContent = (mn.textContent || '').trim() || '我';
+        if (hm && mn) { var hmv = (mn.textContent || '').trim() || '我'; if (hm.textContent !== hmv) hm.textContent = hmv; }
         var hp2 = $('#c2-hub-peer-val');
-        if (hp2 && pn) hp2.textContent = (pn.textContent || '').trim() || '梦角';
+        if (hp2 && pn) { var hp2v = (pn.textContent || '').trim() || '梦角'; if (hp2.textContent !== hp2v) hp2.textContent = hp2v; }
         var hm2 = $('#c2-hub-me-val');
-        if (hm2 && mn) hm2.textContent = (mn.textContent || '').trim() || '我';
+        if (hm2 && mn) { var hm2v = (mn.textContent || '').trim() || '我'; if (hm2.textContent !== hm2v) hm2.textContent = hm2v; }
 
         var pImg = $('.c2-ava-ring img#c2-ava-peer-img');
         var mImg = $('.c2-ava-ring img#c2-ava-me-img');
@@ -123,7 +123,7 @@
         if (mn && window.MutationObserver) {
             new MutationObserver(syncNames).observe(mn, { childList: true, characterData: true, subtree: true });
         }
-        setInterval(syncNames, 800);
+        /* v91：不再每 800ms 轮询，统一交给下面那个低频 tick（且只在页面可见时跑） */
     }
 
     /* ================= 2. Settings 枢纽 ================= */
@@ -351,9 +351,9 @@
                 }
             }
             var s = m.querySelector('.modal-title span');
-            if (s) s.textContent = pageName;
+            if (s && s.textContent !== pageName) s.textContent = pageName;
             var tw = m.querySelector('.modal-title');
-            if (tw) tw.style.display = 'none';
+            if (tw && tw.style.display !== 'none') tw.style.display = 'none';
             if (!m.querySelector(':scope > .ovo-topbar') && window.OVOPageMode && window.OVOPageMode.decorate) {
                 try { window.OVOPageMode.decorate(m); } catch (e) {}
             }
@@ -424,6 +424,11 @@
                 /* 只认真正的子面板；聊天头像已并入气泡页收纳，不参与标题判定 */
                 if (p && p.classList.contains('appearance-sub-panel') && getComputedStyle(p).display !== 'none') opened = pid;
             });
+            /* 「气泡和 CSS」是两个面板拼成的一页，标题以气泡页为准 */
+            var bubbleEl = document.getElementById('appearance-panel-bubble');
+            if (bubbleEl && bubbleEl.classList.contains('appearance-sub-panel') && getComputedStyle(bubbleEl).display !== 'none') {
+                opened = 'appearance-panel-bubble';
+            }
             if (opened && tEl && (tEl.textContent || '').trim() !== SUB_NAME[opened]) {
                 tEl.textContent = SUB_NAME[opened];
             }
@@ -727,6 +732,10 @@
     else boot();
     setTimeout(boot, 500);
     setTimeout(boot, 1600);
-    setInterval(function () { safe(syncNames); safe(syncDaily); safe(englishTitles); }, 1200);
+    /* v91：低频、可见时才跑；隐藏时完全不碰 DOM，避免后台无意义重排 */
+    setInterval(function () {
+        if (document.hidden) return;
+        safe(syncNames); safe(syncDaily); safe(englishTitles);
+    }, 2400);
     window.__c2Rebuild = boot;
 })();

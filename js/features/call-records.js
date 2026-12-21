@@ -299,7 +299,8 @@
       window.homeHideHomePage();
     } else {
       window.location.hash = sessionId;
-      window.location.reload();
+      if (window.ovoReload) window.ovoReload('', 'open-session-records');
+      else window.location.reload();
     }
   }
 

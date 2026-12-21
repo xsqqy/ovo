@@ -584,7 +584,8 @@ async function createNewSession(switchToIt = true) {
 
     if (switchToIt) {
         window.location.hash = newId;
-        window.location.reload();
+        if (window.ovoReload) window.ovoReload('', 'new-session');
+        else window.location.reload();
     }
     
     return newId;

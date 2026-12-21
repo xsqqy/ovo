@@ -942,7 +942,8 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                 avatarToggle.addEventListener('click', () => {
                     settings.inChatAvatarEnabled = !settings.inChatAvatarEnabled;
                     updateAvatarSettingsUI();
-                    renderMessages(true);
+                    updateUI();
+                    if (window.syncMessageAvatars) window.syncMessageAvatars();
                     throttledSaveData();
                 });
             }
@@ -950,8 +951,8 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
             if (avatarSizeSlider) {
                 avatarSizeSlider.addEventListener('input', (e) => {
                     settings.inChatAvatarSize = parseInt(e.target.value, 10);
+                    document.documentElement.style.setProperty('--in-chat-avatar-size', settings.inChatAvatarSize + 'px');
                     updateAvatarSettingsUI();
-                    renderMessages(true); 
                 });
                 avatarSizeSlider.addEventListener('change', throttledSaveData);
             }
@@ -961,8 +962,17 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                 if (btn) {
                     btn.addEventListener('click', () => {
                         settings.inChatAvatarPosition = btn.dataset.pos;
+                        /* v91：位置以 avatarRules 为准，老面板改这里时同步写进两侧规则，否则会被新变量覆盖 */
+                        try {
+                            settings.avatarRules = settings.avatarRules || {};
+                            ['partner', 'me'].forEach(side => {
+                                settings.avatarRules[side] = settings.avatarRules[side] || { pos: 'center', mode: 'first' };
+                                settings.avatarRules[side].pos = btn.dataset.pos;
+                            });
+                            if (window.OvoBubbleStyle && window.OvoBubbleStyle.apply) window.OvoBubbleStyle.apply();
+                        } catch (e) { }
                         updateAvatarSettingsUI();
-                        renderMessages(true);
+                        if (window.syncMessageAvatars) window.syncMessageAvatars();
                         throttledSaveData();
                     });
                 }
@@ -985,7 +995,7 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                     if (previewPartner) previewPartner.style.marginTop = val + 'px';
                     const previewMy = document.getElementById('preview-my-avatar');
                     if (previewMy) previewMy.style.marginTop = val + 'px';
-                    renderMessages(true);
+                    if (window.syncMessageAvatars) window.syncMessageAvatars();
                 });
                 customOffsetSlider.addEventListener('change', throttledSaveData);
             }
@@ -995,7 +1005,7 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                 alwaysAvatarToggle.addEventListener('click', () => {
                     settings.alwaysShowAvatar = !settings.alwaysShowAvatar;
                     updateAvatarSettingsUI();
-                    renderMessages(true);
+                    if (window.syncMessageAvatars) window.syncMessageAvatars();
                     throttledSaveData();
                 });
             }
@@ -1005,6 +1015,7 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                 partnerNameChatToggle.addEventListener('click', () => {
                     settings.showPartnerNameInChat = !settings.showPartnerNameInChat;
                     updateAvatarSettingsUI();
+                    if (window.syncMessageAvatars) window.syncMessageAvatars();
                     throttledSaveData();
                 });
             }
@@ -1057,7 +1068,7 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                     applyAvatarShapeToDOM && applyAvatarShapeToDOM('partner', shape);
                     updateAvatarShapeBtns();
                     updateAvatarPreview(shape);
-                    renderMessages(true);
+                    if (typeof updateUI === 'function') updateUI();
                     throttledSaveData();
                 });
             });
@@ -1071,7 +1082,6 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                     if (cornerVal) cornerVal.textContent = r + 'px';
                     document.documentElement.style.setProperty('--avatar-corner-radius', r + 'px');
                     updateAvatarPreview(settings.myAvatarShape || 'circle', parseInt(r));
-                    renderMessages(true);
                 });
                 cornerSlider.addEventListener('change', () => {
                     settings.avatarCornerRadius = cornerSlider.value;
@@ -1176,7 +1186,7 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                     throttledSaveData();
                     updateUI();
                     element.classList.toggle('active', !!settings[prop]);
-                    if (prop !== 'soundEnabled') renderMessages(true);
+                    /* v91：这些开关只影响行为，不需要重建聊天；updateUI 会处理真正需要重绘的项 */
                     showNotification(`${name}已${settings[prop] ? '开启': '关闭'}`, 'success');
                     // 拼字卡开关时展开/收起设置面板
                     if (prop === 'pinyinCardEnabled') updatePinyinCardUI();
@@ -1936,7 +1946,8 @@ if (sessionId === currentSessionId) {
     const newCurrentId = sessionList[0].id;
     localforage.setItem(`${APP_PREFIX}customThemes`, customThemes);
     window.location.hash = newCurrentId;
-    window.location.reload();
+    if (window.ovoReload) window.ovoReload('', 'session-deleted');
+    else window.location.reload();
 } else {
     renderSessionList();
     showNotification('会话已删除', 'success');
@@ -1947,7 +1958,8 @@ if (sessionId === currentSessionId) {
                 if (sessionId !== SESSION_ID) {
                     if (confirm('切换会话将刷新页面，确定要继续吗？')) {
                         window.location.hash = sessionId;
-                        window.location.reload();
+                        if (window.ovoReload) window.ovoReload('', 'switch-session');
+                        else window.location.reload();
                     }
                 }
             }

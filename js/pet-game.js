@@ -5862,7 +5862,8 @@ window.resetGame = function() {
     closeModal();
     if (confirm('确定要清除所有数据重新开始吗？')) {
         AppStore.removeItem('pixelPetGame');
-        location.reload();
+        if (window.ovoReload) window.ovoReload('', 'pet-reset');
+        else location.reload();
     }
 };
 
