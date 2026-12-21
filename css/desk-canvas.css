@@ -230,3 +230,23 @@ body.home-active {
 .app-item.desk-dragging:active {
     transform: scale(1.04) !important;
 }
+
+/* v96：拖动图标 / 组件时的磁吸对齐引导线（只在吸上时出现，松手即消失） */
+.desk-guide {
+    position: absolute;
+    pointer-events: none;
+    z-index: 58;
+    display: none;
+}
+.desk-guide-v {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, rgba(164, 143, 205, 0) 0%, rgba(164, 143, 205, 0.9) 8%, rgba(164, 143, 205, 0.9) 92%, rgba(164, 143, 205, 0) 100%);
+}
+.desk-guide-h {
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(164, 143, 205, 0) 0%, rgba(164, 143, 205, 0.9) 8%, rgba(164, 143, 205, 0.9) 92%, rgba(164, 143, 205, 0) 100%);
+}

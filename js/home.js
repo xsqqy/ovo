@@ -1854,10 +1854,11 @@
 
         const navActions = {
             'appearance': () => {
-                /* v93：底栏「外观设置」打开真正的 Appearance 页（以前错开成「自定义主页」面板）；
-                   自定义主页仍然可以从首页卡片进入 */
-                if (typeof window.openAppearancePage === 'function') window.openAppearancePage();
-                else window.openCustomizePanel();
+                /* v96：底栏「外观设置」= 桌面外观：页面/卡片背景、主题配色、图标底色/边框/颜色、功能图标（自定义主页面板顶部区域）。
+                   它不是聊天外观 Appearance 页——聊天外观从 设置 → 外观设置 进入 */
+                window.openCustomizePanel();
+                const panel = document.getElementById('customize-panel');
+                if (panel) panel.scrollTop = 0;
             },
             'cards': () => {
                 const modal = document.getElementById('custom-replies-modal');
@@ -1867,9 +1868,18 @@
                 }
             },
             'chat': () => {
-                /* v95：底栏「聊天设置」恢复为「自定义桌面」——调节功能图标、组件、页面的一整套地方。
-                   聊天设置弹窗（#chat-modal）仍从 设置 → 聊天设置 进入 */
+                /* v96：底栏「聊天设置」仍然进「自定义主页」——直接定位到桌面页面 / 桌面组件 / 功能图标那一段 */
                 window.openCustomizePanel();
+                setTimeout(function () {
+                    const panel = document.getElementById('customize-panel');
+                    if (!panel) return;
+                    const titles = panel.querySelectorAll('.customize-section-title');
+                    let sec = null;
+                    for (let i = 0; i < titles.length; i++) {
+                        if ((titles[i].textContent || '').trim() === '桌面页面') { sec = titles[i].closest('.customize-section'); break; }
+                    }
+                    if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: 'start' });
+                }, 80);
             },
             'stats': () => {
                 const modal = document.getElementById('stats-modal');
@@ -3513,15 +3523,19 @@
     function deskBeginDrag(hit, x, y) {
         const page = hit.el.closest('.apps-page');
         if (!page) return;
+        /* v96：坐标基准统一用 #apps-pager 的客户区（applyDeskPositions 用的就是 pager.clientWidth/Height），
+           以前用 .apps-page 的高度（比 pager 少 20px），松手后纵坐标会按比例漂移、把吸附结果带偏 */
+        const pagerEl = document.getElementById('apps-pager') || page;
         const rect = hit.el.getBoundingClientRect();
-        const prect = page.getBoundingClientRect();
+        const prect = pagerEl.getBoundingClientRect();
         deskDrag = {
             hit: hit,
             page: page,
+            pager: pagerEl,
             offX: x - rect.left,
             offY: y - rect.top,
-            pw: prect.width,
-            ph: prect.height,
+            pw: pagerEl.clientWidth || prect.width,
+            ph: pagerEl.clientHeight || prect.height,
             left: parseFloat(hit.el.style.left) || 0,
             top: parseFloat(hit.el.style.top) || 0
         };
@@ -3529,23 +3543,56 @@
         if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) {} }
     }
 
-    /* v95：拖动图标 / 组件时自动吸附对齐 ——
-       与同页其它元素的 左/中/右、上/中/下 在 8px 内自动对齐，同时吸附到 4 列网格列位 */
-    function deskSnapValue(v, targets, threshold) {
-        var best = v, bestDist = threshold + 0.001;
+    /* v96：拖动图标 / 组件时的磁吸自动对齐（加强版）——
+       · 横向：吸附到 4 列网格列位、其它图标的 左边 / 中心 / 右边（22px 磁力半径）
+       · 纵向：吸附到其它图标的 顶边 / 中线 / 底边（16px 磁力半径）
+       · 吸上时在页面上画一条细引导线，松手即消失；松手位置保存的是吸附后的坐标 */
+    function deskSnapPick(v, targets, threshold) {
+        var bestV = v, bestLine = null, bestDist = threshold + 0.001;
         for (var i = 0; i < targets.length; i++) {
-            var d = Math.abs(v - targets[i]);
-            if (d < bestDist) { bestDist = d; best = targets[i]; }
+            var d = Math.abs(v - targets[i].v);
+            if (d < bestDist) { bestDist = d; bestV = targets[i].v; bestLine = targets[i].line; }
         }
-        return best;
+        return { v: bestV, line: bestLine };
+    }
+    function deskHideGuides(d) {
+        if (!d) return;
+        if (d.guideV) d.guideV.style.display = 'none';
+        if (d.guideH) d.guideH.style.display = 'none';
+    }
+    function deskGuideEl(d, which) {
+        var key = which === 'v' ? 'guideV' : 'guideH';
+        if (!d[key] || !d[key].parentNode) {
+            /* 复用页面上已有的引导线，避免每次拖动都追加新节点（旧节点残留会叠出一堆隐藏元素） */
+            var g = null, kids = d.page.children;
+            for (var i = 0; i < kids.length; i++) {
+                if (kids[i].classList && kids[i].classList.contains('desk-guide-' + which)) { g = kids[i]; break; }
+            }
+            if (!g) {
+                g = document.createElement('div');
+                g.className = 'desk-guide desk-guide-' + which;
+                g.style.display = 'none';
+                d.page.appendChild(g);
+            }
+            d[key] = g;
+        }
+        return d[key];
+    }
+    function deskShowGuides(d, gx, gy) {
+        var v = deskGuideEl(d, 'v'), h = deskGuideEl(d, 'h');
+        if (gx === null || gx === undefined) v.style.display = 'none';
+        else { v.style.display = 'block'; v.style.left = Math.round(gx) + 'px'; }
+        if (gy === null || gy === undefined) h.style.display = 'none';
+        else { h.style.display = 'block'; h.style.top = Math.round(gy) + 'px'; }
     }
     function deskSnapRect(d, left, top) {
         var page = d.page, el = d.hit.el;
         var W = d.pw, H = d.ph;
         var w = el.offsetWidth, h = el.offsetHeight;
-        var TH = 8;
+        var isApp = d.hit.kind === 'app';
+        var TH_X = isApp ? 22 : 14, TH_Y = 16;
+        var xT = [], yT = [];
         var items = page.querySelectorAll('.app-item, .desk-widget');
-        var xTargets = [], yTargets = [];
         for (var i = 0; i < items.length; i++) {
             var it = items[i];
             if (it === el) continue;
@@ -3554,43 +3601,76 @@
             if (!isFinite(l) || !isFinite(t)) continue;
             var iw = it.offsetWidth, ih = it.offsetHeight;
             if (iw < 2 || ih < 2) continue;
-            xTargets.push(l, l + iw / 2 - w / 2, l + iw - w);
-            yTargets.push(t, t + ih / 2 - h / 2, t + ih - h);
+            /* 左边 / 中心 / 右边 对齐 */
+            xT.push({ v: l, line: l });
+            xT.push({ v: l + iw / 2 - w / 2, line: l + iw / 2 });
+            xT.push({ v: l + iw - w, line: l + iw });
+            /* 顶边 / 中线 / 底边 对齐 */
+            yT.push({ v: t, line: t });
+            yT.push({ v: t + ih / 2 - h / 2, line: t + ih / 2 });
+            yT.push({ v: t + ih - h, line: t + ih });
         }
-        /* 4 列网格列位（与 ensureDeskAppRecords 同一套公式） */
-        var colW = (W - 12) / 4;
-        for (var c = 0; c < 4; c++) xTargets.push(6 + c * colW + (colW - w) / 2);
-        var nl = deskSnapValue(left, xTargets, TH);
-        var nt = deskSnapValue(top, yTargets, TH);
+        if (isApp) {
+            /* 4 列网格：拖动时横向直接磁吸到列位（引导线画在列中心） */
+            var colW = (W - 12) / 4;
+            for (var c = 0; c < 4; c++) {
+                var cl = 6 + c * colW + (colW - w) / 2;
+                xT.push({ v: cl, line: 6 + c * colW + colW / 2 });
+            }
+            /* 行节奏网格：以现有图标所在行为锚点，按初始排布的行距向上下延伸，
+               方便把图标拖进「某一整行」里对齐 */
+            var rowH = (typeof appIconSize === 'number' ? appIconSize : 56) + 42;
+            var anchors = [];
+            for (var a = 0; a < items.length; a++) {
+                var ai = items[a];
+                if (ai === el || !ai.classList.contains('app-item')) continue;
+                var at = parseFloat(ai.style.top);
+                if (isFinite(at) && ai.offsetWidth > 2) anchors.push(at);
+            }
+            for (var n = 0; n < anchors.length; n++) {
+                for (var k = -4; k <= 4; k++) {
+                    var ry = anchors[n] + k * rowH;
+                    if (ry < -2 || ry > H - h + 2) continue;
+                    yT.push({ v: ry, line: ry + h / 2 });
+                }
+            }
+        }
+        var sx = deskSnapPick(left, xT, TH_X);
+        var sy = deskSnapPick(top, yT, TH_Y);
         return {
-            left: deskClamp(nl, 0, Math.max(0, W - w)),
-            top: deskClamp(nt, 0, Math.max(0, H - h))
+            left: deskClamp(sx.v, 0, Math.max(0, W - w)),
+            top: deskClamp(sy.v, 0, Math.max(0, H - h)),
+            gx: sx.line, gy: sy.line
         };
     }
 
     function deskMoveDrag(x, y) {
         const d = deskDrag;
         if (!d) return;
-        const prect = d.page.getBoundingClientRect();
+        const prect = (d.pager || d.page).getBoundingClientRect();
         const w = d.hit.el.offsetWidth;
         const h = d.hit.el.offsetHeight;
         let left = deskClamp(x - d.offX - prect.left, 0, Math.max(0, d.pw - w));
         let top = deskClamp(y - d.offY - prect.top, 0, Math.max(0, d.ph - h));
+        let gx = null, gy = null;
         if (d.hit.kind === 'app' || d.hit.kind === 'widget') {
             const sn = deskSnapRect(d, left, top);
             left = sn.left;
             top = sn.top;
+            gx = sn.gx; gy = sn.gy;
         }
         d.hit.el.style.left = left + 'px';
         d.hit.el.style.top = top + 'px';
         d.left = left;
         d.top = top;
+        try { deskShowGuides(d, gx, gy); } catch (e) { }
     }
 
     function deskFinishDrag() {
         const d = deskDrag;
         deskDrag = null;
         if (!d) return;
+        try { deskHideGuides(d); } catch (e) { }
         const el = d.hit.el;
         el.classList.remove('desk-dragging');
         const pi = parseInt(d.page.dataset.page, 10) || 0;
