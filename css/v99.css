@@ -1,0 +1,72 @@
+/* ============================================================
+   v99 —— 气泡只管文字；问卷/红包/表情/图片独立成块
+          输入框内图标垂直居中
+   ============================================================ */
+
+/* ---------- 1. 卡片类消息彻底脱离气泡 ---------- */
+html body .message-image-bubble-none,
+html body .message.message-image-bubble-none,
+html body .message-sent.message-image-bubble-none,
+html body .message-received.message-image-bubble-none {
+    max-width: none !important;
+    width: auto !important;
+    overflow: visible !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-color: transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+html body .message-image-bubble-none::before,
+html body .message-image-bubble-none::after,
+html body .message.message-image-bubble-none::before,
+html body .message.message-image-bubble-none::after {
+    display: none !important;
+    content: none !important;
+    background: none !important;
+    border: 0 !important;
+}
+
+/* 问卷卡片按自身宽度排版，不被气泡宽度挤压 */
+html body .message-image-bubble-none .sv-card {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+html body .message-image-bubble-none .sv-foot,
+html body .message-image-bubble-none .sv-foot > * { white-space: nowrap; }
+/* 红包卡片同理 */
+html body .message-image-bubble-none .red-packet-card { max-width: 100%; }
+/* 图片/表情：不带任何气泡底色，只保留图片圆角 */
+html body .message-image-bubble-none .message-image { border: 0 !important; box-shadow: none !important; }
+
+/* ---------- 2. 输入框内图标垂直居中并上移 ---------- */
+.input-area {
+    align-items: center !important;
+}
+.input-area #message-input,
+.input-area .message-input {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    align-self: center !important;
+    line-height: 1.35 !important;
+}
+.input-area #attachment-btn,
+.input-area #collapse-expand-btn,
+.input-area #combo-btn,
+.input-area #red-packet-btn,
+.input-area #continue-btn,
+.input-area #batch-btn,
+.input-area #send-btn,
+.input-area .input-btn {
+    position: relative !important;
+    top: -6px !important;
+    align-self: center !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}

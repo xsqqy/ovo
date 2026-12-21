@@ -1899,7 +1899,9 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     }
 
     const messageDiv = document.createElement('div');
-    if (isRedPacket || isImageOnly) {
+    /* v99：气泡只管纯文字。问卷卡片、红包、图片、表情包都自成一体，不被气泡包住 */
+    const isBareMsg = isRedPacket || isSurvey || !!msg.image;
+    if (isBareMsg) {
         messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} message-image-bubble-none`;
     } else if (isVoice) {
         messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} ${settings.bubbleStyle}`;
