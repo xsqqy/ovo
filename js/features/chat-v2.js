@@ -265,22 +265,7 @@
                 if (label && names[key]) label.textContent = names[key];
             });
 
-            /* 头像框设置：独立一行，进到聊天头像面板的头像框区域 */
-            var frame = document.createElement('div');
-            frame.className = 'settings-card';
-            frame.style.cursor = 'pointer';
-            frame.innerHTML = '<i class="fas fa-id-badge"></i><span>头像框设置</span>';
-            frame.addEventListener('click', function () {
-                if (typeof window.showAppearancePanel === 'function') window.showAppearancePanel('avatar');
-                setTimeout(function () {
-                    var sec = document.querySelector('#appearance-panel-avatar .settings-section-title');
-                    var all = document.querySelectorAll('#appearance-panel-avatar .settings-section-title');
-                    for (var i = 0; i < all.length; i++) {
-                        if ((all[i].textContent || '').indexOf('头像框') >= 0) { all[i].scrollIntoView({ block: 'start' }); break; }
-                    }
-                }, 200);
-            });
-            grid.appendChild(frame);
+            /* 头像框入口已并入「气泡和 CSS → 聊天头像」收纳，不再单列 */
         }
     }
 
@@ -397,7 +382,7 @@
         var nav = document.getElementById('appearance-nav-grid');
         var gal = document.getElementById('gallery-banner-entry');
         if (nav) nav.style.display = subOpen ? 'none' : '';
-        if (gal) gal.style.display = subOpen ? 'none' : '';
+        if (gal) gal.style.display = subOpen ? 'none' : 'flex';
 
         /* 气泡 CSS 页：实时预览提到最上面 */
         if (subOpen) {
@@ -426,7 +411,8 @@
             var opened = null;
             Object.keys(SUB_NAME).forEach(function (pid) {
                 var p = document.getElementById(pid);
-                if (p && getComputedStyle(p).display !== 'none') opened = pid;
+                /* 只认真正的子面板；聊天头像已并入气泡页收纳，不参与标题判定 */
+                if (p && p.classList.contains('appearance-sub-panel') && getComputedStyle(p).display !== 'none') opened = pid;
             });
             if (opened && tEl && (tEl.textContent || '').trim() !== SUB_NAME[opened]) {
                 tEl.textContent = SUB_NAME[opened];

@@ -389,7 +389,7 @@
 
     <title>传讯</title>
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261221z">
+    <link rel="stylesheet" href="css/shop.css?v=20261221a1">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M18 24h28v18a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V24zm0 0l14 10 14-10' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="assets/avatar-me.jpg">
     <link rel="manifest" href="manifest.webmanifest">
@@ -405,24 +405,24 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261221z">
-    <link rel="stylesheet" href="css/diary.css?v=20261221z">
-    <link rel="stylesheet" href="css/home.css?v=20261221z">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261221z">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221z">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261221z">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221z">
-    <link rel="stylesheet" href="css/moments.css?v=20261221z">
-    <link rel="stylesheet" href="css/map.css?v=20261221z">
-    <link rel="stylesheet" href="css/spark.css?v=20261221z">
-    <link rel="stylesheet" href="css/call-records.css?v=20261221z">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261221z">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261221z">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261221z">
-    <link rel="stylesheet" href="css/polish.css?v=20261221z">
-<link rel="stylesheet" href="css/chat-v2.css?v=20261221z">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261221z">
-    <link rel="stylesheet" href="css/perf.css?v=20261221z">
+    <link rel="stylesheet" href="css/styles.css?v=20261221a1">
+    <link rel="stylesheet" href="css/diary.css?v=20261221a1">
+    <link rel="stylesheet" href="css/home.css?v=20261221a1">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261221a1">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221a1">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261221a1">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221a1">
+    <link rel="stylesheet" href="css/moments.css?v=20261221a1">
+    <link rel="stylesheet" href="css/map.css?v=20261221a1">
+    <link rel="stylesheet" href="css/spark.css?v=20261221a1">
+    <link rel="stylesheet" href="css/call-records.css?v=20261221a1">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261221a1">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261221a1">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261221a1">
+    <link rel="stylesheet" href="css/polish.css?v=20261221a1">
+<link rel="stylesheet" href="css/chat-v2.css?v=20261221a1">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261221a1">
+    <link rel="stylesheet" href="css/perf.css?v=20261221a1">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3045,7 +3045,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221z · 聊天 v88</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221a1 · 聊天 v89</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -3099,9 +3099,6 @@
     </div>
     <div class="settings-card" onclick="showAppearancePanel('bubble-css')" style="cursor:pointer;">
         <i class="fas fa-comment"></i><span>气泡 & CSS</span>
-    </div>
-    <div class="settings-card" onclick="showAppearancePanel('avatar')" style="cursor:pointer;">
-        <i class="fas fa-user-circle"></i><span>聊天头像</span>
     </div>
 </div>
 
@@ -3202,26 +3199,156 @@
     </div>
 
     <div id="appearance-panel-bubble" class="appearance-sub-panel" style="display:none;">
-        <div class="settings-section">
-            <div class="settings-section-title">
-                <i class="fas fa-comment"></i>气泡样式
-            </div>
-            <div class="settings-item-list" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <div class="settings-item" data-bubble-style="standard" style="justify-content:center;">
-                    <i class="fas fa-comment"></i><span>标准尖角</span>
-                </div>
-                <div class="settings-item" data-bubble-style="rounded" style="justify-content:center;">
-                    <i class="fas fa-comment-dots"></i><span>圆角</span>
-                </div>
-                <div class="settings-item" data-bubble-style="rounded-large" style="justify-content:center;">
-                    <i class="fas fa-circle"></i><span>大圆角胶囊</span>
-                </div>
-                <div class="settings-item" data-bubble-style="square" style="justify-content:center;">
-                    <i class="fas fa-square"></i><span>方形直角</span>
+
+        <!-- ============ 实时预览（原气泡样式位置） ============ -->
+        <div class="bz-block" id="bz-preview-block">
+            <div class="bz-block-title"><i class="fas fa-eye"></i>实时预览</div>
+            <div id="bz-preview-slot"></div>
+        </div>
+
+        <!-- ============ 气泡颜色 ============ -->
+        <div class="bz-block">
+            <div class="bz-block-title"><i class="fas fa-droplet"></i>气泡颜色</div>
+
+            <div class="bz-color" data-key="recvBg">
+                <div class="bz-color-label">对方气泡背景颜色</div>
+                <div class="bz-color-strip">
+                    <label class="bz-pick" title="系统色盘">
+                        <input type="color" class="bz-native" data-key="recvBg" value="#D9CEE5">
+                        <span class="bz-pick-dot" data-dot="recvBg" style="background:#D9CEE5"></span>
+                    </label>
+                    <button type="button" class="bz-dot" data-key="recvBg" data-val="#E7DFF3" style="background:#E7DFF3"></button>
+                    <button type="button" class="bz-dot" data-key="recvBg" data-val="#F0E6EE" style="background:#F0E6EE"></button>
+                    <button type="button" class="bz-dot" data-key="recvBg" data-val="#E8EFF3" style="background:#E8EFF3"></button>
+                    <button type="button" class="bz-dot" data-key="recvBg" data-val="#EFEDE6" style="background:#EFEDE6"></button>
+                    <button type="button" class="bz-dot" data-key="recvBg" data-val="#E9E9EC" style="background:#E9E9EC"></button>
+                    <input type="text" class="bz-hex" data-key="recvBg" value="#D9CEE5" maxlength="7" spellcheck="false" autocomplete="off">
                 </div>
             </div>
 
+            <div class="bz-color" data-key="sentBg">
+                <div class="bz-color-label">我方气泡背景色</div>
+                <div class="bz-color-strip">
+                    <label class="bz-pick" title="系统色盘">
+                        <input type="color" class="bz-native" data-key="sentBg" value="#D9CEE5">
+                        <span class="bz-pick-dot" data-dot="sentBg" style="background:#D9CEE5"></span>
+                    </label>
+                    <button type="button" class="bz-dot" data-key="sentBg" data-val="#E7DFF3" style="background:#E7DFF3"></button>
+                    <button type="button" class="bz-dot" data-key="sentBg" data-val="#F0E6EE" style="background:#F0E6EE"></button>
+                    <button type="button" class="bz-dot" data-key="sentBg" data-val="#E8EFF3" style="background:#E8EFF3"></button>
+                    <button type="button" class="bz-dot" data-key="sentBg" data-val="#EFEDE6" style="background:#EFEDE6"></button>
+                    <button type="button" class="bz-dot" data-key="sentBg" data-val="#E9E9EC" style="background:#E9E9EC"></button>
+                    <input type="text" class="bz-hex" data-key="sentBg" value="#D9CEE5" maxlength="7" spellcheck="false" autocomplete="off">
+                </div>
+            </div>
+
+            <div class="bz-color" data-key="recvBorder">
+                <div class="bz-color-label">对方气泡边框色</div>
+                <div class="bz-color-strip">
+                    <label class="bz-pick" title="系统色盘">
+                        <input type="color" class="bz-native" data-key="recvBorder" value="#D9CEE5">
+                        <span class="bz-pick-dot" data-dot="recvBorder" style="background:#D9CEE5"></span>
+                    </label>
+                    <button type="button" class="bz-dot" data-key="recvBorder" data-val="#C9BBDD" style="background:#C9BBDD"></button>
+                    <button type="button" class="bz-dot" data-key="recvBorder" data-val="#D9D2E4" style="background:#D9D2E4"></button>
+                    <button type="button" class="bz-dot" data-key="recvBorder" data-val="#E4E2E8" style="background:#E4E2E8"></button>
+                    <button type="button" class="bz-dot" data-key="recvBorder" data-val="#C8C8CE" style="background:#C8C8CE"></button>
+                    <button type="button" class="bz-dot" data-key="recvBorder" data-val="#B9AECB" style="background:#B9AECB"></button>
+                    <input type="text" class="bz-hex" data-key="recvBorder" value="#D9CEE5" maxlength="7" spellcheck="false" autocomplete="off">
+                </div>
+            </div>
+
+            <div class="bz-color" data-key="sentBorder">
+                <div class="bz-color-label">我方气泡边框色</div>
+                <div class="bz-color-strip">
+                    <label class="bz-pick" title="系统色盘">
+                        <input type="color" class="bz-native" data-key="sentBorder" value="#D9CEE5">
+                        <span class="bz-pick-dot" data-dot="sentBorder" style="background:#D9CEE5"></span>
+                    </label>
+                    <button type="button" class="bz-dot" data-key="sentBorder" data-val="#C9BBDD" style="background:#C9BBDD"></button>
+                    <button type="button" class="bz-dot" data-key="sentBorder" data-val="#D9D2E4" style="background:#D9D2E4"></button>
+                    <button type="button" class="bz-dot" data-key="sentBorder" data-val="#E4E2E8" style="background:#E4E2E8"></button>
+                    <button type="button" class="bz-dot" data-key="sentBorder" data-val="#C8C8CE" style="background:#C8C8CE"></button>
+                    <button type="button" class="bz-dot" data-key="sentBorder" data-val="#B9AECB" style="background:#B9AECB"></button>
+                    <input type="text" class="bz-hex" data-key="sentBorder" value="#D9CEE5" maxlength="7" spellcheck="false" autocomplete="off">
+                </div>
+            </div>
         </div>
+
+        <!-- ============ 气泡尺寸 ============ -->
+        <div class="bz-block">
+            <div class="bz-block-title"><i class="fas fa-up-down"></i>气泡尺寸</div>
+
+            <div class="bz-slider-row">
+                <div class="bz-slider-head"><span>气泡上下内边距</span><b id="bz-pad-value">6px</b></div>
+                <input type="range" class="bz-range" id="bz-pad" min="0" max="20" step="1" value="6">
+            </div>
+
+            <div class="bz-slider-row">
+                <div class="bz-slider-head"><span>气泡字体大小</span><b id="bz-size-value">17px</b></div>
+                <input type="range" class="bz-range" id="bz-size" min="12" max="22" step="1" value="17">
+            </div>
+
+            <div class="bz-slider-row">
+                <div class="bz-slider-head"><span>对方气泡圆角</span><b id="bz-radius-recv-value">9px</b></div>
+                <input type="range" class="bz-range" id="bz-radius-recv" min="0" max="26" step="1" value="9">
+            </div>
+
+            <div class="bz-slider-row">
+                <div class="bz-slider-head"><span>我方气泡圆角</span><b id="bz-radius-sent-value">9px</b></div>
+                <input type="range" class="bz-range" id="bz-radius-sent" min="0" max="26" step="1" value="9">
+            </div>
+
+            <div class="bz-slider-row">
+                <div class="bz-slider-head"><span>字体粗细</span><b id="bz-weight-value">400</b></div>
+                <input type="range" class="bz-range" id="bz-weight" min="300" max="700" step="100" value="400">
+            </div>
+        </div>
+
+        <!-- ============ 头像位置 ============ -->
+        <div class="bz-block">
+            <div class="bz-block-title"><i class="fas fa-user-circle"></i>头像位置</div>
+
+            <div class="bz-avatar-side" data-side="partner">
+                <div class="bz-sub-label">对方头像位置</div>
+                <div class="bz-seg" data-side="partner">
+                    <button type="button" data-pos="top">顶部</button>
+                    <button type="button" data-pos="center" class="active">居中</button>
+                    <button type="button" data-pos="bottom">底部</button>
+                </div>
+                <div class="bz-toggle-row" data-side="partner" data-mode="first">
+                    <span>仅显示第一条消息的头像</span><i class="bz-switch"></i>
+                </div>
+                <div class="bz-toggle-row" data-side="partner" data-mode="last">
+                    <span>仅显示最后一条消息的头像</span><i class="bz-switch"></i>
+                </div>
+            </div>
+
+            <div class="bz-avatar-side" data-side="me">
+                <div class="bz-sub-label">我方头像位置</div>
+                <div class="bz-seg" data-side="me">
+                    <button type="button" data-pos="top">顶部</button>
+                    <button type="button" data-pos="center" class="active">居中</button>
+                    <button type="button" data-pos="bottom">底部</button>
+                </div>
+                <div class="bz-toggle-row" data-side="me" data-mode="first">
+                    <span>仅显示第一条消息的头像</span><i class="bz-switch"></i>
+                </div>
+                <div class="bz-toggle-row" data-side="me" data-mode="last">
+                    <span>仅显示最后一条消息的头像</span><i class="bz-switch"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ 聊天头像（收纳，内容由脚本迁入） ============ -->
+        <div class="bz-fold" id="bz-fold-avatar">
+            <button type="button" class="bz-fold-head" aria-expanded="false">
+                <span class="bz-fold-title">聊天头像</span>
+                <i class="bz-fold-chevron"></i>
+            </button>
+            <div class="bz-fold-body" id="bz-fold-avatar-body"></div>
+        </div>
+
     </div>
 
     <div id="appearance-panel-avatar" class="appearance-sub-panel" style="display:none;">
@@ -3544,7 +3671,7 @@
         </div>
 
         <div class="settings-section" style="margin-top:18px;">
-            <div class="settings-section-title"><i class="fas fa-paint-brush"></i>全局主题 CSS</div>
+            <div class="settings-section-title"><i class="fas fa-paint-brush"></i>全局 CSS</div>
             <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;line-height:1.5;">作用于整个页面的 CSS，可覆盖任意元素样式、CSS 变量、布局等。支持完整的 CSS 语法。</div>
             <textarea id="custom-global-css" class="modal-textarea" style="font-family: monospace; font-size: 12px; height: 160px; white-space: pre;" placeholder=":root {
   --accent-color: #ff6b9d;
@@ -4844,20 +4971,11 @@
     
     <div class="modal" id="theme-editor-modal">
         <div class="modal-content">
-            <div class="modal-title"><i class="fas fa-palette"></i><span>主题编辑器</span></div>
-            <div class="theme-editor-toolbar">
-                <select id="theme-preset-selector" style="flex:1;"></select>
-                <button id="overwrite-theme-preset-btn" class="modal-btn modal-btn-secondary" style="padding: 8px 10px; display:none;" title="覆盖保存当前方案"><i class="fas fa-check"></i></button>
-                <button id="save-theme-preset-btn" class="modal-btn modal-btn-primary" style="padding: 8px 10px;" title="另存为新方案"><i class="fas fa-save"></i></button>
-                <button id="rename-theme-preset-btn" class="modal-btn modal-btn-secondary" style="padding: 8px 10px;" title="重命名当前方案"><i class="fas fa-pen"></i></button>
-                <button id="delete-theme-preset-btn" class="modal-btn modal-btn-secondary" style="padding: 8px 10px;" title="删除当前方案"><i class="fas fa-trash"></i></button>
-            </div>
-            <div id="theme-editor-grid" class="theme-editor-grid">
-            </div>
-            <div class="modal-buttons" style="margin-top:12px;">
-                <button class="modal-btn modal-btn-primary" id="apply-close-theme-editor" style="flex:2;"><i class="fas fa-check" style="margin-right:5px;"></i>应用并关闭</button>
-                <button class="modal-btn modal-btn-secondary" id="reset-theme-editor" style="flex:1;"><i class="fas fa-undo" style="margin-right:4px;"></i>重置</button>
-                <button class="modal-btn modal-btn-secondary" id="close-theme-editor">取消</button>
+            <div id="theme-editor-grid" class="theme-editor-grid" data-off="1"></div>
+            <div class="te-placeholder">
+                <i class="fas fa-wand-magic-sparkles"></i>
+                <div class="te-placeholder-title">自定义编辑器正在重写</div>
+                <div class="te-placeholder-sub">这一页已经清空，新版会重新做。</div>
             </div>
         </div>
     </div>
@@ -5233,7 +5351,7 @@
     </div>
     <script>
         (function () {
-            var files = ["js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/listeners.js","js/app.js","js/pet-game.js","js/pet-pixel.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/page-mode.js","js/features/keepalive.js","js/features/notify.js","js/features/chat-v2.js","js/features/survey.js"];
+            var files = ["js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/listeners.js","js/app.js","js/pet-game.js","js/pet-pixel.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/page-mode.js","js/features/keepalive.js","js/features/notify.js","js/features/chat-v2.js","js/features/bubble-style.js","js/features/survey.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5245,7 +5363,7 @@
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261221z';
+                    el.src = f + '?v=20261221a1';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5285,7 +5403,7 @@
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261221z';
+    var BUILD = '20261221a1';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

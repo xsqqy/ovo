@@ -1653,7 +1653,23 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     if (settings.inChatAvatarEnabled) {
         const isSameSenderGroup = groupMember && lastSenderRef.current === 'group_' + (groupMember ? groupMember.name : '');
         const isSameSenderNormal = !groupMember && msg.sender === lastSenderRef.current;
-        const shouldHide = !settings.alwaysShowAvatar && (isSameSenderGroup || isSameSenderNormal);
+        /* 头像显示规则：默认第一条；可在「气泡和 CSS → 头像位置」按侧切换首条/末条 */
+        let bzMode = 'first';
+        try {
+            const rules = settings.avatarRules || {};
+            const side = msg.sender === 'user' ? 'me' : 'partner';
+            if (rules[side] && rules[side].mode) bzMode = rules[side].mode;
+        } catch (e) { }
+        const within60 = (a, b) => {
+            if (!a || !b) return false;
+            if (a.sender !== b.sender || a.type === 'system' || b.type === 'system') return false;
+            return Math.abs(new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) < 60000;
+        };
+        let hideByRule;
+        if (bzMode === 'each') hideByRule = false;
+        else if (bzMode === 'last') hideByRule = within60(msg, nextMsg);
+        else hideByRule = within60(prevMsg, msg);
+        const shouldHide = settings.alwaysShowAvatar ? false : hideByRule;
         if (shouldHide) {
             avatarDiv.classList.add('hidden');
         } else if (groupMember) {

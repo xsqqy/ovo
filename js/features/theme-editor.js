@@ -294,6 +294,7 @@ function initThemeEditor() {
 
         function populateThemeEditor(currentColors = null) {
             const grid = document.getElementById('theme-editor-grid');
+            if (!grid || grid.dataset.off === '1') return;
             grid.innerHTML = '';
             const rootStyle = getComputedStyle(document.documentElement);
 
@@ -474,6 +475,7 @@ function initThemeEditor() {
 
 function populateThemeSelector() {
     const selector = document.getElementById('theme-preset-selector');
+    if (!selector) return;
     selector.innerHTML = '';
 
     const defaultOption = document.createElement('option');
@@ -746,3 +748,23 @@ function populateThemeSelector() {
             renderThemeSchemesList();
         }
 
+
+/* 自定义编辑器暂时清空：返回固定回到「外观 → 主题配色」，不落到桌面 */
+(function () {
+    if (window.__ovoThemeBackBound) return;
+    window.__ovoThemeBackBound = true;
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        var back = t && t.closest ? t.closest('#theme-editor-modal .ovo-back') : null;
+        if (!back) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var editor = document.getElementById('theme-editor-modal');
+        try { hideModal(editor); } catch (err) { if (editor) editor.style.display = 'none'; }
+        var app = document.getElementById('appearance-modal');
+        if (app) {
+            try { showModal(app); } catch (err2) { app.style.display = 'flex'; }
+            if (typeof window.showAppearancePanel === 'function') window.showAppearancePanel('theme');
+        }
+    }, true);
+})();
