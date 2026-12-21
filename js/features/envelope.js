@@ -155,6 +155,9 @@ window.showAppearancePanel = function(panel) {
     if ((panel === 'font' || panel === 'font-bg') && typeof window.ovoRenderFontList === 'function') {
         setTimeout(function () { window.ovoRenderFontList(); }, 30);
     }
+    /* 换页从顶端开始，别停在上一页滚到一半的位置 */
+    const apContent = document.querySelector('#appearance-modal .modal-content');
+    if (apContent) apContent.scrollTop = 0;
 };
 window.hideAppearancePanel = function() {
     document.getElementById('appearance-nav-grid').style.display = 'grid';
@@ -164,6 +167,8 @@ window.hideAppearancePanel = function() {
     if (unBtn) unBtn.style.display = 'flex';
     var galleryBanner = document.getElementById('gallery-banner-entry');
     if (galleryBanner) galleryBanner.style.display = 'flex';
+    const apContent = document.querySelector('#appearance-modal .modal-content');
+    if (apContent) apContent.scrollTop = 0;
 };
 
 window.openEnvelopeAndViewReply = function(replyId) {

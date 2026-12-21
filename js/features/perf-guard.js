@@ -25,10 +25,13 @@
     function lset(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
 
     var K_CLEAN = 'ovo:clean';
+    var K_LASTERR = 'ovo:lasterr';
     var prevBeat = parseInt(sget(K_BEAT) || '0', 10);
     var intentAt = parseInt(sget(K_INTENT) || '0', 10);
     var cleanAt = parseInt(sget(K_CLEAN) || '0', 10);
     var crashCount = parseInt(sget(K_CRASH) || '0', 10) || 0;
+    var lastErrBefore = sget(K_LASTERR) || '';
+    sset(K_LASTERR, '');
 
     /* 心跳很近、又没有「正常离开」标记、也不是我们主动刷新 → 判定为被系统杀掉 / 渲染崩溃 */
     var cleanExit = !!(cleanAt && now - cleanAt < 15000);
@@ -47,6 +50,7 @@
 
     window.__ovoUnexpectedReload = unexpected;
     window.__ovoCrashCount = crashCount;
+    window.__ovoLastError = lastErrBefore;
 
     /* ---------- 流畅模式 ---------- */
     var manual = lget(K_PERF) || '';
@@ -70,7 +74,7 @@
         return lite;
     }
 
-    var startLite = manual === 'lite' || (manual !== 'full' && (crashCount >= 2 || deviceLikelyWeak()));
+    var startLite = manual === 'lite' || (manual !== 'full' && (crashCount >= 1 || deviceLikelyWeak()));
     applyPerf(startLite ? 'lite' : 'full', false);
 
     window.OvoPerf = {
@@ -139,6 +143,7 @@
         var item = { t: Date.now(), kind: kind, message: String(message).slice(0, 400), where: where || '' };
         window.__ovoErrors.push(item);
         if (window.__ovoErrors.length > 30) window.__ovoErrors.shift();
+        try { sset(K_LASTERR, kind + '|' + item.message.slice(0, 160)); } catch (e) { }
         try { console.warn('[ovo:' + kind + ']', message, where || ''); } catch (e) { }
 
         /* 只提示一次，避免报错风暴刷屏 */
@@ -169,14 +174,33 @@
             }
         } catch (e) { }
 
-        if (unexpected && crashCount >= 2) {
+        if (unexpected && crashCount >= 1) {
             setTimeout(function () {
                 try {
                     if (typeof window.showNotification === 'function') {
-                        window.showNotification('上次页面异常退出，已切到流畅模式', 'info', 3200);
+                        var why = lastErrBefore
+                            ? '上次是脚本异常退出，已恢复并切到流畅模式'
+                            : '上次页面被系统回收（数据没丢），已切到流畅模式';
+                        window.showNotification(why, 'info', 3600);
                     }
                 } catch (e) { }
             }, 2200);
         }
     });
+
+    /* ---------- 现场诊断：控制台执行 ovoDiag() 即可看到最近一次异常 ---------- */
+    window.ovoDiag = function () {
+        var mem = 0;
+        try { mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1; } catch (e) { }
+        return {
+            perf: document.documentElement.getAttribute('data-perf'),
+            crashCount: window.__ovoCrashCount,
+            unexpected: window.__ovoUnexpectedReload,
+            lastError: window.__ovoLastError || '',
+            nodes: document.getElementsByTagName('*').length,
+            heapMB: mem,
+            errors: (window.__ovoErrors || []).slice(-5),
+            stack: window.OVOPageMode ? window.OVOPageMode.stack() : []
+        };
+    };
 })();

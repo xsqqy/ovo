@@ -279,7 +279,7 @@
         'stats-modal': 'Stats',
         'session-modal': 'Sessions',
         'custom-replies-modal': 'Replies',
-        'theme-editor-modal': 'Theme',
+        'theme-editor-modal': 'Appearance',
         'diary-modal': 'Diary',
         'mood-modal': 'Mood',
         'accounting-modal': 'Ledger',
@@ -290,6 +290,8 @@
         'envelope-modal': 'Letters',
         'fortune-lenormand-modal': 'Fortune'
     };
+    /* 让页面装饰（page-mode）建顶栏时就能拿到同一个词，避免先中文再变英文 */
+    window.OVO_PAGE_TITLES = TITLES;
 
     var PANEL_TITLES = {
         '主题配色': 'Theme',
@@ -321,17 +323,18 @@
     }
 
     function titled(modal) {
-        var bar = modal.querySelector(':scope > .ovo-topbar');
         paintPage(modal);
+        var bar = modal.querySelector(':scope > .ovo-topbar');
         if (!bar) return;
+        /* 顶栏只有大标题是返回键（箭头按设计隐藏）：整页只绑一次 */
         var t = bar.querySelector('.ovo-title');
-        var back = bar.querySelector('.ovo-back');
-        if (t && back && !t.dataset.c2bind) {
+        if (t && t.dataset.c2bind !== '1') {
             t.dataset.c2bind = '1';
             t.addEventListener('click', function (e) {
                 e.preventDefault();
                 e.stopPropagation();
-                back.click();
+                var b = bar.querySelector('.ovo-back');
+                if (b) b.click();
             });
         }
     }
@@ -340,16 +343,8 @@
         Object.keys(TITLES).forEach(function (id) {
             var m = document.getElementById(id);
             if (!m) return;
-            /* 外观子页沿用子页标题，别被定时器改回 Appearance */
+            /* 同一大类只用同一个词：外观下的所有子页都叫 Appearance */
             var pageName = TITLES[id];
-            if (id === 'appearance-modal') {
-                var box = document.getElementById('appearance-panel-container');
-                if (box && getComputedStyle(box).display !== 'none') {
-                    var subEl = document.getElementById('appearance-panel-title');
-                    var subTxt = subEl ? (subEl.textContent || '').trim() : '';
-                    if (subTxt) pageName = subTxt;
-                }
-            }
             var s = m.querySelector('.modal-title span');
             if (s && s.textContent !== pageName) s.textContent = pageName;
             var tw = m.querySelector('.modal-title');
@@ -407,37 +402,9 @@
             }
         }
 
-        /* 子页标题英文 */
-        var SUB_NAME = {
-            'appearance-panel-theme': 'Theme',
-            'appearance-panel-font': 'Fonts',
-            'appearance-panel-background': 'Background',
-            'appearance-panel-bubble': 'Bubbles',
-            'appearance-panel-avatar': 'Avatars',
-            'appearance-panel-css': 'CSS'
-        };
-        var tEl = document.getElementById('appearance-panel-title');
-        var opened = null;
-        if (subOpen) {
-            Object.keys(SUB_NAME).forEach(function (pid) {
-                var p = document.getElementById(pid);
-                /* 只认真正的子面板；聊天头像已并入气泡页收纳，不参与标题判定 */
-                if (p && p.classList.contains('appearance-sub-panel') && getComputedStyle(p).display !== 'none') opened = pid;
-            });
-            /* 「气泡和 CSS」是两个面板拼成的一页，标题以气泡页为准 */
-            var bubbleEl = document.getElementById('appearance-panel-bubble');
-            if (bubbleEl && bubbleEl.classList.contains('appearance-sub-panel') && getComputedStyle(bubbleEl).display !== 'none') {
-                opened = 'appearance-panel-bubble';
-            }
-            if (opened && tEl && (tEl.textContent || '').trim() !== SUB_NAME[opened]) {
-                tEl.textContent = SUB_NAME[opened];
-            }
-        }
+        /* 标题固定叫 Appearance：外观下面所有子页共享同一个词 */
         var barTitle = modal.querySelector(':scope > .ovo-topbar .ovo-title');
-        if (barTitle) {
-            var nm = opened ? SUB_NAME[opened] : 'Appearance';
-            if (barTitle.textContent !== nm) barTitle.textContent = nm;
-        }
+        if (barTitle && barTitle.textContent !== 'Appearance') barTitle.textContent = 'Appearance';
 
         titled(modal);
     }
@@ -728,14 +695,26 @@
         safe(hookLongPress);
     }
 
+    /* v92：没有页面打开时基本不干活（省掉每 2.4s 一次的全量标题/昵称扫描） */
+    function anyPageOpen() {
+        var ids = (window.OVOPageMode && window.OVOPageMode.ids) || [];
+        for (var i = 0; i < ids.length; i++) {
+            var m = document.getElementById(ids[i]);
+            if (m && getComputedStyle(m).display !== 'none') return true;
+        }
+        return false;
+    }
+
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
     setTimeout(boot, 500);
     setTimeout(boot, 1600);
-    /* v91：低频、可见时才跑；隐藏时完全不碰 DOM，避免后台无意义重排 */
     setInterval(function () {
         if (document.hidden) return;
-        safe(syncNames); safe(syncDaily); safe(englishTitles);
-    }, 2400);
+        var open = anyPageOpen();
+        safe(syncDaily);
+        if (!open) return;
+        safe(syncNames); safe(englishTitles);
+    }, 6000);
     window.__c2Rebuild = boot;
 })();

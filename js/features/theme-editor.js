@@ -764,15 +764,13 @@ function populateThemeSelector() {
         e.stopImmediatePropagation();
         var editor = document.getElementById('theme-editor-modal');
         var nav = window.OVOPageMode;
-        if (nav && typeof nav.closePage === 'function') {
-            nav.closePage(editor);
-            return;
-        }
-        try { hideModal(editor); } catch (err) { if (editor) editor.style.display = 'none'; }
+        if (nav && typeof nav.closePage === 'function') nav.closePage(editor);
+        else try { hideModal(editor); } catch (err) { if (editor) editor.style.display = 'none'; }
+        /* 无论来路怎么记的，退出编辑器一定落回「外观 → 主题配色」 */
         var app = document.getElementById('appearance-modal');
-        if (app) {
+        if (app && getComputedStyle(app).display === 'none') {
             try { showModal(app); } catch (err2) { app.style.display = 'flex'; }
-            if (typeof window.showAppearancePanel === 'function') window.showAppearancePanel('theme');
         }
+        if (typeof window.showAppearancePanel === 'function') window.showAppearancePanel('theme');
     }, true);
 })();

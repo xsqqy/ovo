@@ -47,7 +47,11 @@
         return TITLE_FALLBACK[modal.id] || '';
     }
 
-    /* ---------- 页面链：每一页记住「我是从哪一页进的」，返回就回那一页 ---------- */
+    /* ---------- 页面链：进 1 → 2 → 3，退 3 → 2 → 1 ----------
+       规则只有三条：
+       1) 「我是从哪一页进来的」只在真正新开一页时记一次；
+       2) 被返回键还原的上一页，直到它再次被关掉为止都不重算上一页；
+       3) 记录上一页前先沿链检查，绝不允许 A 的上一页是 B、B 的上一页又是 A。 */
     var stack = [];
     var lastHidden = null;
 
@@ -55,7 +59,7 @@
         return !!(m && m.isConnected && getComputedStyle(m).display !== 'none');
     }
 
-    function topVisible(except) {
+    function stackTop(except) {
         for (var i = stack.length - 1; i >= 0; i--) {
             var m = stack[i];
             if (m !== except && isShown(m)) return m;
@@ -63,39 +67,46 @@
         return null;
     }
 
+    /* 沿 parent 链往上找；命中说明会绕成环 */
+    function inChain(el, target) {
+        var guard = 0;
+        while (el && guard++ < 40) {
+            if (el === target) return true;
+            el = el.__ovoParent || null;
+        }
+        return false;
+    }
+
     function noteShown(modal) {
         if (!modal) return;
         var idx = stack.indexOf(modal);
-        /* 被返回键还原的上一页：保留原来的「上一页」，不能反过来记成子页 */
-        if (modal.__ovoRestore) {
-            modal.__ovoRestore = false;
-            if (idx === -1) stack.push(modal);
-            return;
-        }
-        if (idx >= 0) {
+        if (idx !== -1) {
             stack.splice(idx, 1);
             stack.push(modal);
             return;
         }
-        /* 新开一页：以当前看得见的那一页为上一页；
-           若是「先关旧页、立刻开新页」的跳转，则取刚关掉的那一页 */
-        var parent = topVisible(modal);
+        stack.push(modal);
+        /* 返回键还原的上一页：它的「上一页」早就定好了，任何重排都不许改 */
+        if (modal.__ovoRestore) return;
+        var parent = stackTop(modal);
         if (!parent && lastHidden && lastHidden.el !== modal && Date.now() - lastHidden.at < 600) {
             parent = lastHidden.el;
         }
+        if (parent && inChain(parent, modal)) parent = null;
         modal.__ovoParent = parent || null;
-        stack.push(modal);
     }
 
     function noteHidden(modal) {
         if (!modal) return;
         var idx = stack.indexOf(modal);
-        if (idx >= 0) stack.splice(idx, 1);
+        if (idx !== -1) stack.splice(idx, 1);
+        modal.__ovoRestore = false;
         lastHidden = { el: modal, at: Date.now() };
     }
 
     function reopen(modal) {
         if (!modal) return;
+        /* 保持到它下次被关掉为止，不再用计时器，避免超时后又被重算 */
         modal.__ovoRestore = true;
         if (typeof window.showModal === 'function') {
             try { window.showModal(modal); } catch (e) { modal.style.display = 'flex'; }
@@ -103,7 +114,6 @@
             modal.style.display = 'flex';
             document.body.classList.add('modal-open');
         }
-        setTimeout(function () { modal.__ovoRestore = false; }, 1200);
     }
 
     /* 拦截 hideModal：记下谁被关掉（用于判断「上一页」） */
@@ -121,6 +131,9 @@
         if (!modal) return;
         var parent = modal.__ovoParent || null;
         var idx = stack.indexOf(modal);
+        if (typeof modal.__ovoOnClose === 'function') {
+            try { modal.__ovoOnClose(); } catch (e) { }
+        }
         try {
             if (typeof window.hideModal === 'function') window.hideModal(modal);
             else {
@@ -131,12 +144,14 @@
             modal.style.display = 'none';
         }
         if (idx !== -1) stack.splice(idx, 1);
-        if (parent && parent !== modal && !isShown(parent)) {
-            reopen(parent);
-        } else if (parent && parent !== modal && isShown(parent)) {
-            /* 上一页本来就露在下面，把焦点还给它即可 */
-            lastHidden = { el: modal, at: Date.now() };
-        }
+        /* 关掉就断链：下次从哪儿进来重新记，绝不留旧关系 */
+        modal.__ovoParent = null;
+        modal.__ovoRestore = false;
+
+        var up = (parent && parent !== modal && parent.isConnected) ? parent : null;
+        if (!up || inChain(up, modal)) return;
+        if (!isShown(up)) reopen(up);
+        else lastHidden = { el: modal, at: Date.now() };
     }
 
     /* 删掉自带的「返回 / 关闭」按钮，保留保存、确定这类真正有功能的主按钮 */
@@ -184,6 +199,12 @@
             back.addEventListener('click', function (e) {
                 e.preventDefault();
                 e.stopPropagation();
+                /* 页面内部还有层级（例如外观 → 某个子页）：先让子页自己处理 */
+                if (typeof modal.__ovoBackOverride === 'function') {
+                    try {
+                        if (modal.__ovoBackOverride() === true) return;
+                    } catch (err) { }
+                }
                 closePage(modal);
             });
 
@@ -209,7 +230,8 @@
         if (!content) return;
 
         stripLegacyButtons(modal, content);
-        buildTopbar(modal, readTitle(modal));
+        var name = (window.OVO_PAGE_TITLES && window.OVO_PAGE_TITLES[modal.id]) || readTitle(modal);
+        buildTopbar(modal, name);
         moveBottomActions(modal);
     }
 
@@ -319,8 +341,7 @@
         watch();
         syncAppH();
         syncSafeTop();
-        hookPanelHistory();
-        hookAppearancePanel();
+        hookAppearance();
     }
 
     /* ---------- 真·全屏：把 --app-h 锁成整屏高度 ---------- */
@@ -358,99 +379,34 @@
         }
     }
 
-    /* 子面板也记一条来路：主题 → 背景字体 → …，返回键永远回上一级 */
-    function hookPanelHistory() {
-        if (window.__ovoPanelTrailHooked) return;
-        if (typeof window.showAppearancePanel !== 'function' || typeof window.hideAppearancePanel !== 'function') return;
-        window.__ovoPanelTrailHooked = true;
-        var rawShow = window.showAppearancePanel;
-        var rawHide = window.hideAppearancePanel;
-        var trail = [];
-        window.__ovoPanelTrail = trail;
-        window.showAppearancePanel = function (p) {
-            if (trail[trail.length - 1] !== p) trail.push(p);
-            return rawShow.apply(this, arguments);
-        };
-        window.hideAppearancePanel = function () {
-            trail.length = 0;
-            return rawHide.apply(this, arguments);
-        };
-        window.ovAppearanceBack = function () {
-            var t = window.__ovoPanelTrail || [];
-            if (t.length > 1) {
-                t.pop();
-                var prev = t[t.length - 1];
-                rawShow.call(window, prev);
-                return true;
-            }
-            rawHide.call(window);
-            t.length = 0;
-            return true;
-        };
-    }
-
-    /* ---------- 外观页的子面板：复用统一顶栏，不再出现文字「← 返回」 ---------- */
-    function hookAppearancePanel() {
-        hookPanelHistory();
+    /* ---------- 外观页：只有两级，不记 trail ----------
+       子页 → 外观首页 → 上一页（设置 / 首页）。层级固定，永远不会绕圈。 */
+    function hookAppearance() {
         var modal = document.getElementById('appearance-modal');
         if (!modal || modal.dataset.ovoPanelHooked === '1') return;
         modal.dataset.ovoPanelHooked = '1';
 
-        var bar = modal.querySelector(':scope > .ovo-topbar');
-        var titleEl = bar && bar.querySelector('.ovo-title');
-        var backBtn = bar && bar.querySelector('.ovo-back');
-        var baseTitle = 'Appearance';
-
-        function subOpen() {
+        function panelOpen() {
             var box = document.getElementById('appearance-panel-container');
             return !!(box && getComputedStyle(box).display !== 'none');
         }
 
-        function refreshTitle() {
-            if (!titleEl) return;
-            var sub = document.getElementById('appearance-panel-title');
-            var t = sub ? cleanTitle(sub.textContent) : '';
-            titleEl.textContent = subOpen() && t ? t : baseTitle;
-        }
+        window.ovAppearanceBack = function () {
+            if (panelOpen() && typeof window.hideAppearancePanel === 'function') {
+                window.hideAppearancePanel();
+                return true;
+            }
+            return false;
+        };
 
-        var sub = document.getElementById('appearance-panel-title');
-        if (sub) {
-            new MutationObserver(refreshTitle).observe(sub, { childList: true, characterData: true, subtree: true });
-        }
-        /* 页面重新显示时也校正一次标题，避免被英文标题逻辑盖回去 */
-        if (modal && window.MutationObserver) {
-            new MutationObserver(function () { setTimeout(refreshTitle, 0); })
-                .observe(modal, { attributes: true, attributeFilter: ['style', 'class'] });
-        }
-
-        var origShow = window.showAppearancePanel;
-        if (typeof origShow === 'function') {
-            window.showAppearancePanel = function (p) {
-                var r = origShow.apply(this, arguments);
-                setTimeout(refreshTitle, 0);
-                return r;
-            };
-        }
-        var origHide = window.hideAppearancePanel;
-        if (typeof origHide === 'function') {
-            window.hideAppearancePanel = function () {
-                var r = origHide.apply(this, arguments);
-                setTimeout(refreshTitle, 0);
-                return r;
-            };
-        }
-
-        /* 顶栏返回：子面板先回上一级面板，再退回上一页 */
-        if (backBtn) {
-            backBtn.addEventListener('click', function (e) {
-                if (!subOpen()) return;
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                if (typeof window.ovAppearanceBack === 'function') window.ovAppearanceBack();
-                else if (typeof window.hideAppearancePanel === 'function') window.hideAppearancePanel();
-                setTimeout(refreshTitle, 0);
-            }, true);
-        }
+        /* 顶栏返回键：子页先回外观首页，再按一次才真的退出外观 */
+        modal.__ovoBackOverride = function () {
+            return window.ovAppearanceBack();
+        };
+        /* 退出外观时把子页收回去，下次进来从首页开始 */
+        modal.__ovoOnClose = function () {
+            try { window.ovAppearanceBack(); } catch (e) { }
+        };
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
