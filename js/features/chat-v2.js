@@ -308,9 +308,18 @@
         return dark ? '#0E0E11' : '#FFFFFF';
     }
 
+    /* v94：必须幂等！以前每次都重写 modal.style（background + background-color），
+       WebKit 里同值重写也会再派发一次 style 属性变更 → watchAppearance 的 MutationObserver
+       又排一个 setTimeout(tidyAppearance) → tidyAppearance 末尾又调 titled→paintPage……
+       iOS 上变成每秒上千次的死循环，整站被拖到卡死/被系统回收。现在同一种墨色只画一次。 */
     function paintPage(modal) {
         if (!modal) return;
         var bg = pageInk();
+        /* 同一种墨色 + 上一次确实写进了行内样式 → 直接跳过，不碰 style 属性 */
+        if (modal.dataset.ovoInk === bg &&
+            modal.style.getPropertyPriority('background-color') === 'important' &&
+            modal.style.getPropertyValue('background-color')) return;
+        modal.dataset.ovoInk = bg;
         modal.style.setProperty('background', bg, 'important');
         modal.style.setProperty('background-color', bg, 'important');
         var content = modal.querySelector(':scope > .modal-content');
@@ -413,9 +422,16 @@
         var modal = document.getElementById('appearance-modal');
         if (!modal || modal.dataset.c2watch === '1') return;
         modal.dataset.c2watch = '1';
+        /* v94：防自触发。签名（class + style 原文）没变就不重复排队；
+           哪怕某处又去写了一遍同样的 style（WebKit 会照样派发属性变更），也不会再绕圈 */
+        var lastSig = (modal.getAttribute('class') || '') + '|' + (modal.getAttribute('style') || '');
         if (window.MutationObserver) {
-            new MutationObserver(function () { setTimeout(tidyAppearance, 0); })
-                .observe(modal, { attributes: true, attributeFilter: ['style', 'class'] });
+            new MutationObserver(function () {
+                var s = (modal.getAttribute('class') || '') + '|' + (modal.getAttribute('style') || '');
+                if (s === lastSig) return;
+                lastSig = s;
+                setTimeout(tidyAppearance, 0);
+            }).observe(modal, { attributes: true, attributeFilter: ['style', 'class'] });
         }
         setTimeout(tidyAppearance, 0);
     }
