@@ -765,7 +765,7 @@ if (customMottos && customMottos.length > 0) {
 } else {
     document.querySelector('.header-motto').textContent = '';
 }
-            const placeholder = "今天有什么新想法？";
+            const placeholder = "메시지를 보내주세요";
             DOMElements.messageInput.placeholder = placeholder.length > 20 ? placeholder.substring(0, 20) + "...": placeholder;
 
 
@@ -2326,7 +2326,7 @@ const addMessage = (message) => {
             DOMElements.batchBtn.classList.toggle('active', isBatchMode);
             DOMElements.batchBtn.title = isBatchMode ? "退出批量模式": "批量发送模式";
             DOMElements.batchPreview.style.display = isBatchMode ? 'flex': 'none';
-            const placeholder = "今天有什么新想法？";
+            const placeholder = "메시지를 보내주세요";
             DOMElements.messageInput.placeholder = isBatchMode ? "此刻，想说的有很多很多...": (placeholder.length > 20 ? placeholder.substring(0, 20) + "...": placeholder);
             if (isBatchMode) {
                 batchMessages = []; updateBatchPreview();
@@ -2402,7 +2402,7 @@ const addMessage = (message) => {
             setTimeout(simulateReply, batchMessages.length * 300 + randomDelay);
             isBatchMode = false; batchMessages = [];
             DOMElements.batchBtn.classList.remove('active'); DOMElements.batchPreview.style.display = 'none';
-            const placeholder = "今天有什么新想法？";
+            const placeholder = "메시지를 보내주세요";
             DOMElements.messageInput.placeholder = placeholder.length > 20 ? placeholder.substring(0, 20) + "...": placeholder;
         }
 

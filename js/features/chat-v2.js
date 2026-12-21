@@ -602,22 +602,22 @@
         }
 
         var gray = '#666666';
-        if (collapseBtn && collapseBtn.dataset.c2svg !== 'v87') {
-            collapseBtn.dataset.c2svg = 'v87';
-            collapseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M6 18L18 6"/></svg>';
+        if (collapseBtn && collapseBtn.dataset.c2svg !== 'v88') {
+            collapseBtn.dataset.c2svg = 'v88';
+            collapseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M6.1 17.9L17.9 6.1"/></svg>';
         }
-        if (attach && attach.dataset.c2svg !== 'v87') {
-            attach.dataset.c2svg = 'v87';
-            attach.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.4"/><circle cx="8.6" cy="9.4" r="1.6"/><path d="M4.2 17.4l4.6-4.2a2.2 2.2 0 0 1 3 0l3.4 3.1"/><path d="M13.4 15.2l2.2-2a2.2 2.2 0 0 1 3 0l1.2 1.1"/></svg>';
+        if (attach && attach.dataset.c2svg !== 'v88') {
+            attach.dataset.c2svg = 'v88';
+            attach.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="3.2"/><circle cx="8.6" cy="9.4" r="1.5"/><path d="M4.4 17.6l4.6-4.2a2.2 2.2 0 0 1 3 0l3.3 3"/><path d="M13.2 15.4l2.3-2.1a2.2 2.2 0 0 1 3 0l1.4 1.3"/></svg>';
         }
-        if (send && send.dataset.c2svg !== 'v87') {
-            send.dataset.c2svg = 'v87';
-            send.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#CECED0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6.4 11.2L12 5.6l5.6 5.6"/></svg>';
+        if (send && send.dataset.c2svg !== 'v88') {
+            send.dataset.c2svg = 'v88';
+            send.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#CECED0" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.2V5.6"/><path d="M6.2 11.2L12 5.4l5.8 5.8"/></svg>';
         }
 
-        /* 输入框里那行提示文字去掉 */
+        /* 输入框提示语：韩语 */
         var inp = document.getElementById('message-input');
-        if (inp && inp.getAttribute('placeholder')) inp.setAttribute('placeholder', '');
+        if (inp) inp.setAttribute('placeholder', '메시지를 보내주세요');
     }
 
     /* ---------- 消息长按：气泡上方的浮动操作条（定位不裁切） ---------- */

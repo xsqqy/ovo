@@ -1001,9 +1001,9 @@ html[data-theme="dark"] .ovo-page .cs-tab.active { background: #3A3A40 !importan
     margin: 0 !important;
     flex: 0 0 auto;
 }
-#collapse-expand-btn i { font-size: 20px !important; }
+#collapse-expand-btn i { font-size: 22px !important; }
 #collapse-expand-btn svg,
-#attachment-btn svg { width: 23px; height: 23px; display: block; }
+#attachment-btn svg { width: 25px; height: 25px; display: block; }
 #collapse-expand-btn:active,
 #attachment-btn:active { opacity: .5 !important; }
 
@@ -1022,7 +1022,7 @@ html[data-theme="dark"] .ovo-page .cs-tab.active { background: #3A3A40 !importan
     margin-left: 2px !important;
     flex: 0 0 auto;
 }
-#send-btn svg { width: 19px; height: 19px; display: block; }
+#send-btn svg { width: 22px; height: 22px; display: block; }
 
 /* 长按浮出的操作条：固定定位，永不被裁切 */
 .c2-actionfloat {
