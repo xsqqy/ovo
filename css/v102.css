@@ -1,0 +1,82 @@
+/* ============================================================
+   v102：桌面整理（全局图标尺寸、长按不呼出系统拷贝、时间组件透明）
+   ============================================================ */
+
+/* 1) 桌面图标/文件夹/时间组件禁掉长按文本选择 / 系统「拷贝」菜单 / 蓝色选区高亮
+      （注意：便签输入框等需要正常选词，所以不整体作用到 pager 与组件容器） */
+#apps-pager .oq-app,
+#apps-pager .oq-app-name,
+#apps-pager .app-name,
+#apps-pager .app-icon,
+#apps-pager .oq-folder,
+#apps-pager .oq-folder-name,
+#apps-pager .oq-folder-tile,
+#apps-pager .oq-folder-mini,
+#apps-pager .oq-clock-card,
+.home-container > .standalone-time {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 组件的普通文本（非输入框）也不允许长按选中 */
+#apps-pager .oq-widget-inner > .hero-card,
+#apps-pager .oq-widget-inner > .home-widget-card .home-widget-days,
+#apps-pager .oq-widget-inner > .home-widget-card .home-widget-sub {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* 2) 拖拽落到另一个图标上时的悬停高亮（只有停够时间才会建文件夹） */
+.oq-drop-target {
+    transform: scale(1.09);
+    filter: brightness(.94);
+    transition: transform .18s ease, filter .18s ease;
+}
+
+/* 3) 时间组件：透明背景（参考图原本就是透明底，白底只是桌面） */
+.oq-clock-card {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 8px 26px 10px;
+    color: #2c2c33;
+}
+
+.oq-clock-card .oq-clock-date,
+.oq-clock-card .oq-clock-time,
+.oq-clock-card .oq-cs-label,
+.oq-clock-card .oq-cs-val {
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .55), 0 0 14px rgba(255, 255, 255, .55);
+}
+
+.oq-clock-card .oq-clock-deco,
+.oq-clock-card .oq-paw,
+.oq-clock-card .oq-paw-arc {
+    filter: drop-shadow(0 1px 2px rgba(255, 255, 255, .5));
+}
+
+.oq-clock-card .oq-cs-bar {
+    background: rgba(0, 0, 0, .10);
+}
+
+.oq-clock-card .oq-cs-bar > i {
+    background: #3a3a42;
+}
+
+/* 4) 组件库：每种组件标注实际占位，避免"全部变 2×2"的误解 */
+.widget-row-size {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 10px;
+    line-height: 15px;
+    color: #8a8a92;
+    background: rgba(0, 0, 0, .045);
+    vertical-align: middle;
+}

@@ -1146,7 +1146,7 @@
     const appIconOrder = ['shop', 'chat', 'mailbox', 'moyu', 'call-records', 'diary', 'fortune', 'mood', 'calendar', 'decide', 'gift-cabinet', 'stats', 'accounting', 'pet', 'ta-phone', 'map'];
 
     let customAppNames = {};
-    let appIconSize = 52;
+    let appIconSize = 56;
     let appNameSize = 11;
     let appNameColor = '#7a7a7a';
 
@@ -1237,7 +1237,7 @@
     window.changeIconSize = function (value) {
         const num = Number(value);
         if (!num) return;
-        appIconSize = Math.min(76, Math.max(36, num));
+        appIconSize = Math.min(84, Math.max(36, num));
         applyIconMetrics();
         homeSetItem('home_icon_size', String(appIconSize));
         window.updateIconEditorValues();
@@ -2225,7 +2225,7 @@
             try { customAppNames = JSON.parse(savedNames) || {}; } catch (e) { customAppNames = {}; }
         }
         const savedIconSize = homeGetItem('home_icon_size');
-        if (savedIconSize) appIconSize = Math.min(76, Math.max(36, Number(savedIconSize) || 52));
+        if (savedIconSize) appIconSize = Math.min(84, Math.max(36, Number(savedIconSize) || 56));
         const savedNameSize = homeGetItem('home_name_size');
         if (savedNameSize) appNameSize = Math.min(16, Math.max(9, Number(savedNameSize) || 11));
         const savedNameColor = homeGetItem('home_name_color');
@@ -3031,13 +3031,10 @@
 
     const DESK_WIDGET_TYPES = [
         { id: 'hero', name: '资料卡', desc: '头像、昵称与签名', w: 0.94 },
-        { id: 'clock', name: '时间日期', desc: '大字时间与日期', w: 0.62 },
-        { id: 'iosclock', name: '时钟', desc: '仿 iOS 大字时间，跟随北京时间', w: 0.485 },
+        { id: 'clock', name: '时间日期', desc: '透明大字时间与日期', w: 0.62 },
         { id: 'note', name: '便签', desc: '随手写一句话', w: 0.94 },
         { id: 'countdown', name: '纪念日', desc: '距离某个日子还有多少天', w: 0.6 },
-        { id: 'photo', name: '照片框', desc: '放一张图，可换圆角或圆形', w: 0.44 },
-        { id: 'photo2', name: '方形照片', desc: '2×2 大图，点一下就能换', w: 0.485 },
-        { id: 'photo3', name: '拍立得', desc: '2×2 白边照片，点一下就能换', w: 0.485 }
+        { id: 'photo', name: '照片', desc: '点一下放一张图', w: 0.44 }
     ];
     const DESK_APP_IDS = ['shop', 'chat', 'mailbox', 'moyu', 'call-records', 'diary', 'fortune', 'mood', 'calendar', 'decide', 'gift-cabinet', 'stats', 'accounting', 'pet', 'ta-phone', 'map'];
 
@@ -3151,8 +3148,8 @@
     }
 
     function oqWidgetSpan(type) {
-        if (type === 'hero' || type === 'note') return { sc: 4, sr: 2 };
-        if (type === 'clock' || type === 'iosclock' || type === 'time') return { sc: 4, sr: 2 };
+        /* 组件占位：只有 hero / clock / note 是整行宽卡（4×2），其余都是 2×2 方卡 */
+        if (type === 'hero' || type === 'note' || type === 'clock') return { sc: 4, sr: 2 };
         return { sc: 2, sr: 2 };
     }
 
@@ -3161,6 +3158,8 @@
     }
 
     function oqNormWidget(w) {
+        /* 老版本里「时钟 / iosclock / time」是同一类组件的不同名字，统一归到 clock */
+        if (w.type === 'iosclock' || w.type === 'time') w.type = 'clock';
         const sp = oqWidgetSpan(w.type);
         if (typeof w.sc !== 'number' || !w.sc) w.sc = sp.sc;
         if (typeof w.sr !== 'number' || !w.sr) w.sr = sp.sr;
@@ -4010,7 +4009,12 @@
             name.textContent = def.name;
             const desc = document.createElement('div');
             desc.className = 'widget-row-desc';
-            desc.textContent = def.desc + (count > 1 ? '（' + count + ' 个）' : '');
+            const sp = oqWidgetSpan(def.id);
+            const sizeTag = document.createElement('span');
+            sizeTag.className = 'widget-row-size';
+            sizeTag.textContent = sp.sc + '×' + sp.sr;
+            desc.appendChild(sizeTag);
+            desc.appendChild(document.createTextNode(def.desc + (count > 1 ? '（' + count + ' 个）' : '')));
             info.appendChild(name);
             info.appendChild(desc);
             const btn = document.createElement('button');
@@ -4107,31 +4111,29 @@
                 moved = false;
                 pressTimer = setTimeout(function () {
                     if (moved) return;
-                    f.apps = f.apps.filter(function (a) { return a !== app; });
-                    oqDissolveThinFolders();
-                    if (!f.apps.length || !oqFolderById(f.id)) {
-                        const cellIdx = (function () {
-                            let found = -1;
-                            deskLayout.pages.forEach(function (p) {
-                                for (let i = 0; i < GRID_SLOTS; i++) if (p[i] === 'f:' + f.id) found = i;
-                            });
-                            return found;
-                        })();
-                        if (cellIdx > -1) {
-                            deskLayout.pages.forEach(function (p) { for (let i = 0; i < GRID_SLOTS; i++) if (p[i] === 'f:' + f.id) p[i] = null; });
+                    try {
+                        /* 找到文件夹当前所在页与格，移出后放到它旁边的空格，绝不丢图标 */
+                        let fpage = -1;
+                        let fcell = 0;
+                        deskLayout.pages.forEach(function (p, pi) {
+                            for (let i = 0; i < GRID_SLOTS; i++) {
+                                if (p[i] === 'f:' + f.id) { fpage = pi; fcell = i; }
+                            }
+                        });
+                        if (fpage < 0) fpage = deskLayout.page || 0;
+                        oqRemoveEverywhere(app);            /* 从文件夹移除；只剩 1 个会自动解散并把剩下的落回桌面 */
+                        oqPlaceAppNearCell(fpage, fcell, app);
+                        saveDeskState();
+                        renderDesk();
+                        if (oqFolderById(f.id)) {
+                            window.openFolderOverlay(f.id);
+                        } else {
+                            mask.classList.remove('show');
+                            setTimeout(function () { mask.style.display = 'none'; }, 180);
                         }
-                        deskFolders = deskFolders.filter(function (x) { return x.id !== f.id; });
-                        saveDeskState();
-                        renderDesk();
-                        mask.classList.remove('show');
-                        setTimeout(function () { mask.style.display = 'none'; }, 180);
-                    } else {
-                        saveDeskState();
-                        renderDesk();
-                        window.openFolderOverlay(f.id);
-                    }
-                    try { showNotification('已移出文件夹', 'info', 1400); } catch (e) { }
-                }, 550);
+                        try { showNotification('已移出文件夹', 'info', 1400); } catch (e) { }
+                    } catch (err) { console.error('[folder] 移出失败', err); }
+                }, 480);
             };
             const cancelPress = function () { moved = true; clearTimeout(pressTimer); };
             cellEl.addEventListener('touchstart', startPress, { passive: true });
@@ -4287,7 +4289,10 @@
             x: x,
             y: y,
             edgeAt: 0,
-            srcCell: -1
+            srcCell: -1,
+            hoverApp: null,
+            hoverEl: null,
+            hoverAt: 0
         };
         if (drag.kind === 'app') {
             const cells = deskLayout.pages[drag.page];
@@ -4350,6 +4355,9 @@
 
     function oqFinishDrag(e) {
         const drag = deskDrag;
+        const hoverApp = drag ? drag.hoverApp : null;
+        const hoverAge = drag ? (Date.now() - (drag.hoverAt || 0)) : 0;
+        oqClearHover();
         deskDrag = null;
         oqKillGhost();
         Array.prototype.slice.call(document.querySelectorAll('.oq-drag-src')).forEach(function (n) { n.classList.remove('oq-drag-src'); });
@@ -4373,10 +4381,12 @@
         const page = drag.page;
 
         if (drag.kind === 'app') {
-            const overApp = oqAppUnderPoint(x, y, drag.app);
-            if (overApp) {
-                oqCreateFolder(page, row * GRID_COLS + col, overApp, drag.app);
+            /* 只有"停在另一个图标上超过 420ms"才合文件夹；随手拖过去一律算移动/换位 */
+            if (hoverApp && hoverAge >= 420) {
+                oqCreateFolder(page, row * GRID_COLS + col, hoverApp, drag.app);
                 try { showNotification('已创建文件夹', 'info', 1200); } catch (err) { }
+            } else if (cellsHaveApp(page, row * GRID_COLS + col, drag.app)) {
+                oqSwapApps(drag, page, row * GRID_COLS + col);
             } else {
                 oqDropApp(drag, page, row * GRID_COLS + col);
             }
@@ -4390,17 +4400,90 @@
         renderDesk();
     }
 
-    function oqAppUnderPoint(x, y, exclude) {
+    /* 悬停记录：只有指针在另一个图标上停留够久（>=420ms）才会合文件夹，否则只算普通移动/换位 */
+    function oqTrackHover(x, y) {
+        if (!deskDrag || deskDrag.kind !== 'app') return;
+        const overEl = oqAppElUnderPoint(x, y, deskDrag.app);
+        if (overEl) {
+            if (deskDrag.hoverEl !== overEl) {
+                if (deskDrag.hoverEl) deskDrag.hoverEl.classList.remove('oq-drop-target');
+                deskDrag.hoverEl = overEl;
+                deskDrag.hoverApp = overEl.dataset.app;
+                deskDrag.hoverAt = Date.now();
+                overEl.classList.add('oq-drop-target');
+            }
+        } else if (deskDrag.hoverEl) {
+            deskDrag.hoverEl.classList.remove('oq-drop-target');
+            deskDrag.hoverEl = null;
+            deskDrag.hoverApp = null;
+            deskDrag.hoverAt = 0;
+        }
+    }
+
+    function oqClearHover() {
+        Array.prototype.slice.call(document.querySelectorAll('.oq-drop-target')).forEach(function (n) {
+            n.classList.remove('oq-drop-target');
+        });
+        if (deskDrag) { deskDrag.hoverApp = null; deskDrag.hoverEl = null; deskDrag.hoverAt = 0; }
+    }
+
+    function oqAppElUnderPoint(x, y, exclude) {
         if (oqGhost) oqGhost.style.display = 'none';
         let el = null;
         try { el = document.elementFromPoint(x, y); } catch (e) { el = null; }
         if (oqGhost) oqGhost.style.display = '';
         const appEl = (el && el.closest) ? el.closest('.oq-app') : null;
-        const app = appEl ? appEl.dataset.app : null;
+        if (!appEl) return null;
+        const app = appEl.dataset.app;
         if (!app || app === exclude) return null;
         const pageEl = appEl.closest('.oq-page');
         if (pageEl && Number(pageEl.dataset.page) !== deskLayout.page) return null;
-        return app;
+        return appEl;
+    }
+
+    function oqAppUnderPoint(x, y, exclude) {
+        const el = oqAppElUnderPoint(x, y, exclude);
+        return el ? el.dataset.app : null;
+    }
+
+    function cellsHaveApp(page, cell, exclude) {
+        const cells = deskLayout.pages[page];
+        if (!cells) return false;
+        const v = cells[cell];
+        return !!v && typeof v === 'string' && v.indexOf('f:') !== 0 && v !== exclude;
+    }
+
+    /* 拖到别的图标上但没停留：两个图标交换位置（iOS 行为），不会误建文件夹 */
+    function oqSwapApps(drag, page, cell) {
+        const cells = deskLayout.pages[page];
+        const other = cells[cell];
+        const app = drag.app;
+        if (!cells || !other || !app) return;
+        oqRemoveEverywhere(app);   /* 先把当前图标从任何位置摘掉（会顺带处理它在文件夹里的情况） */
+        oqRemoveEverywhere(other);
+        cells[cell] = app;
+        if (drag.page === page && drag.srcCell >= 0 && drag.srcCell < GRID_SLOTS && !cells[drag.srcCell]) {
+            cells[drag.srcCell] = other;
+        } else {
+            oqPlaceAppNearCell(page, cell, other);
+        }
+    }
+
+    /* 把一个图标放到某格附近最近的空格（优先同页） */
+    function oqPlaceAppNearCell(page, cell, app) {
+        if (!deskLayout) return;
+        if (!deskLayout.pages[page]) page = deskLayout.page || 0;
+        const cells = deskLayout.pages[page];
+        let best = -1;
+        let bestD = 1e9;
+        for (let i = 0; i < GRID_SLOTS; i++) {
+            if (cells[i]) continue;
+            if (oqWidgetAt(page, i)) continue;
+            const d = Math.abs(i - cell);
+            if (d < bestD) { bestD = d; best = i; }
+        }
+        if (best > -1) { cells[best] = app; return; }
+        oqPlaceAppAnywhere(app);
     }
 
     function oqDropApp(drag, page, cell) {
@@ -4540,6 +4623,7 @@
             deskDrag.y = y;
             oqMoveGhost(x, y);
             oqEdgeCheck(x);
+            oqTrackHover(x, y);
             return;
         }
         if (oqPan) {
@@ -4591,6 +4675,17 @@
         const pager = oqPager();
         if (!pager || pager.dataset.oqBound === '1') return;
         pager.dataset.oqBound = '1';
+        /* 长按不要再呼出系统「拷贝」菜单，也不要选中文字；输入框类控件放行，不影响正常编辑 */
+        const oqNoNative = function (e) {
+            const t = e.target;
+            try {
+                if (t && t.closest && t.closest('input, textarea, [contenteditable="true"], .sv-card, .red-packet-card')) return;
+            } catch (err) { }
+            try { e.preventDefault(); } catch (err) { }
+        };
+        pager.addEventListener('contextmenu', oqNoNative, { passive: false });
+        pager.addEventListener('selectstart', oqNoNative, { passive: false });
+        try { pager.addEventListener('dragstart', oqNoNative, { passive: false }); } catch (e) { }
         pager.addEventListener('pointerdown', oqOnDown, { passive: true });
         pager.addEventListener('pointermove', function (e) {
             if (deskDrag) { try { e.preventDefault(); } catch (err) { } }

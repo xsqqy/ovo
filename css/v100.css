@@ -9,6 +9,8 @@
     z-index: 5 !important;
     flex: 1 1 auto !important;
     min-height: 460px;
+    --app-icon-size: 56px;
+    --app-name-size: 11px;
 }
 
 /* 横向翻页轨道：3D 位移，跟手 */
@@ -39,7 +41,6 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     grid-template-rows: repeat(6, 1fr);
-    --app-icon-size: 58px;
     z-index: 2;
 }
 

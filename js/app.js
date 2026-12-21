@@ -19,6 +19,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (typeof window.showHomePage === 'function') {
                 window.showHomePage();
             }
+            /* v102：初次进入必须是桌面，不允许落在聊天页（loadData/updateUI 之后可能把聊天区顶出来） */
+            setTimeout(() => {
+                try {
+                    const home = document.getElementById('home-container');
+                    if (home && !home.classList.contains('active') && typeof window.showHomePage === 'function') {
+                        window.showHomePage();
+                    }
+                } catch (e) { }
+            }, 900);
         }, 800);
     };
 
