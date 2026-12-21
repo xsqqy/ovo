@@ -73,32 +73,31 @@
         window.initTransferData();
 
         var overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn 0.2s;';
+        overlay.className = 'rp-mask';
         overlay.onclick = function (e) { if (e.target === overlay) overlay.remove(); };
 
         overlay.innerHTML =
-            '<div style="width:100%;max-width:420px;background:var(--primary-bg,#fff);border-radius:20px 20px 0 0;padding:0;animation:slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);">' +
-                '<div style="width:36px;height:4px;border-radius:2px;background:var(--border-color,#e8e8e8);margin:10px auto 0;"></div>' +
-                '<div style="padding:20px 20px 16px;font-size:17px;font-weight:600;text-align:center;color:var(--text-primary,#1a1a1a);">红包</div>' +
-                '<div style="padding:0 20px 24px;display:flex;gap:16px;">' +
-                    // 发红包按钮
-                    '<button id="rp-menu-send" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px;border:1.5px solid var(--border-color,#e8e8e8);border-radius:16px;background:var(--secondary-bg,#f5f5f5);cursor:pointer;transition:all 0.2s;">' +
-                        '<div style="width:48px;height:48px;border-radius:50%;background:#c4453c;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;">' +
-                            '<svg width="24" height="28" viewBox="0 0 20 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="16" height="18" rx="2"/><path d="M2 8l8 6 8-6"/><circle cx="10" cy="14" r="2" fill="currentColor" stroke="none"/></svg>' +
-                        '</div>' +
-                        '<span style="font-size:14px;font-weight:500;color:var(--text-primary,#1a1a1a);">发红包</span>' +
+            '<div class="rp-card">' +
+                '<div class="rp-head">' +
+                    '<span class="rp-head-title">红包</span>' +
+                    '<button type="button" class="rp-close" aria-label="关闭">&times;</button>' +
+                '</div>' +
+                '<div class="rp-menu-body">' +
+                    '<button type="button" id="rp-menu-send" class="rp-menu-btn">' +
+                        '<span class="rp-menu-icon rp-menu-icon-red">' +
+                            '<svg width="22" height="26" viewBox="0 0 20 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="16" height="18" rx="2"/><path d="M2 8l8 6 8-6"/><circle cx="10" cy="14" r="2" fill="currentColor" stroke="none"/></svg>' +
+                        '</span>' +
+                        '<span class="rp-menu-label">发红包</span>' +
                     '</button>' +
-                    // 查看余额按钮
-                    '<button id="rp-menu-balance" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px;border:1.5px solid var(--border-color,#e8e8e8);border-radius:16px;background:var(--secondary-bg,#f5f5f5);cursor:pointer;transition:all 0.2s;">' +
-                        '<div style="width:48px;height:48px;border-radius:50%;background:var(--accent-color,#b8a9c9);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;">' +
-                            '<i class="fas fa-wallet"></i>' +
-                        '</div>' +
-                        '<span style="font-size:14px;font-weight:500;color:var(--text-primary,#1a1a1a);">查看余额</span>' +
+                    '<button type="button" id="rp-menu-balance" class="rp-menu-btn">' +
+                        '<span class="rp-menu-icon rp-menu-icon-grey"><i class="fas fa-wallet"></i></span>' +
+                        '<span class="rp-menu-label">查看余额</span>' +
                     '</button>' +
                 '</div>' +
             '</div>';
 
         document.body.appendChild(overlay);
+        overlay.querySelector('.rp-close').onclick = function () { overlay.remove(); };
 
         // 发红包
         overlay.querySelector('#rp-menu-send').onclick = function () {
@@ -123,7 +122,7 @@
         var festival = isFestival ? festivals[0] : null;
 
         var overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn 0.2s;';
+        overlay.className = 'rp-mask';
         overlay.onclick = function (e) { if (e.target === overlay) overlay.remove(); };
 
         var quickMsgs = isFestival
@@ -133,36 +132,34 @@
         var defaultMsg = isFestival ? festival.messages[0] : '';
 
         overlay.innerHTML =
-            '<div style="width:100%;max-width:420px;background:var(--primary-bg,#fff);border-radius:20px 20px 0 0;padding:0;animation:slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);max-height:85vh;overflow-y:auto;">' +
-                '<div style="width:36px;height:4px;border-radius:2px;background:var(--border-color,#e8e8e8);margin:10px auto 0;"></div>' +
-                '<div style="padding:16px 20px 12px;font-size:17px;font-weight:600;text-align:center;color:var(--text-primary,#1a1a1a);">' +
-                    (isFestival
-                        ? '<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:10px;background:#f9e5e3;color:#c4453c;font-size:11px;font-weight:500;"><i class="fas fa-star"></i> ' + festival.name + '</span>'
-                        : '发红包') +
+            '<div class="rp-card">' +
+                '<div class="rp-head">' +
+                    '<span class="rp-head-title">' + (isFestival ? '发红包' : '发红包') + '</span>' +
+                    '<button type="button" class="rp-close" aria-label="关闭">&times;</button>' +
                 '</div>' +
-                '<div style="padding:0 20px 24px;">' +
-                    // 金额输入区
-                    '<div style="text-align:center;padding:20px 0 24px;">' +
-                        '<div style="display:flex;align-items:baseline;justify-content:center;gap:2px;">' +
-                            '<span style="font-size:28px;font-weight:500;color:var(--text-primary,#1a1a1a);">&yen;</span>' +
-                            '<input type="number" placeholder="0.00" step="0.01" min="0.01" id="rp-send-amount" style="width:180px;font-size:42px;font-weight:700;border:none;outline:none;text-align:center;background:none;color:var(--text-primary,#1a1a1a);border-bottom:2px solid var(--border-color,#e8e8e8);padding-bottom:4px;transition:border-color 0.2s;" />' +
+                (isFestival
+                    ? '<div class="rp-festival"><i class="fas fa-star"></i> ' + festival.name + '</div>'
+                    : '') +
+                '<div class="rp-body">' +
+                    '<div class="rp-amount-wrap">' +
+                        '<div class="rp-amount-row">' +
+                            '<span class="rp-yen">&yen;</span>' +
+                            '<input type="number" inputmode="decimal" placeholder="0.00" step="0.01" min="0.01" id="rp-send-amount" class="rp-amount-input" />' +
                         '</div>' +
-                        '<div style="margin-top:10px;font-size:12px;color:var(--text-secondary,#888);">余额: &yen;' + fmt(transferData.myBalance) + '</div>' +
+                        '<div class="rp-balance">余额 &yen;' + fmt(transferData.myBalance) + '</div>' +
                     '</div>' +
-                    // 留言输入
-                    '<input type="text" placeholder="添加留言..." id="rp-send-message" maxlength="50" value="' + defaultMsg + '" style="width:100%;height:40px;border:1.5px solid var(--border-color,#e8e8e8);border-radius:10px;padding:0 14px;font-size:14px;outline:none;background:var(--secondary-bg,#f5f5f5);color:var(--text-primary,#1a1a1a);transition:border-color 0.2s;box-sizing:border-box;" />' +
-                    // 快捷留言
-                    '<div id="rp-quick-msgs" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">' +
+                    '<input type="text" placeholder="添加留言..." id="rp-send-message" maxlength="50" value="' + defaultMsg + '" class="rp-msg-input" />' +
+                    '<div id="rp-quick-msgs" class="rp-quick-msgs">' +
                         quickMsgs.map(function (m, i) {
-                            return '<span data-msg="' + m + '" style="padding:6px 14px;border-radius:16px;border:1px solid var(--border-color,#e8e8e8);background:var(--secondary-bg,#f5f5f5);font-size:12px;color:var(--text-secondary,#888);cursor:pointer;transition:all 0.15s;' + (i === 0 ? 'border-color:var(--accent-color,#b8a9c9);background:rgba(184,169,201,0.08);color:var(--accent-dark,#9b8ab5);' : '') + '">' + m + '</span>';
+                            return '<span data-msg="' + m + '" class="rp-chip' + (i === 0 ? ' pick' : '') + '">' + m + '</span>';
                         }).join('') +
                     '</div>' +
-                    // 发送按钮
-                    '<button id="rp-send-btn" disabled style="width:100%;height:48px;border:none;border-radius:12px;background:#c4453c;color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:24px;transition:opacity 0.15s;opacity:0.4;">发送红包</button>' +
+                    '<button type="button" id="rp-send-btn" class="rp-send-btn" disabled>发送红包</button>' +
                 '</div>' +
             '</div>';
 
         document.body.appendChild(overlay);
+        overlay.querySelector('.rp-close').onclick = function () { overlay.remove(); };
 
         var amountInput = overlay.querySelector('#rp-send-amount');
         var msgInput = overlay.querySelector('#rp-send-message');
@@ -172,13 +169,9 @@
         overlay.querySelectorAll('#rp-quick-msgs span').forEach(function (btn) {
             btn.onclick = function () {
                 overlay.querySelectorAll('#rp-quick-msgs span').forEach(function (b) {
-                    b.style.borderColor = 'var(--border-color,#e8e8e8)';
-                    b.style.background = 'var(--secondary-bg,#f5f5f5)';
-                    b.style.color = 'var(--text-secondary,#888)';
+                    b.classList.remove('pick');
                 });
-                btn.style.borderColor = 'var(--accent-color,#b8a9c9)';
-                btn.style.background = 'rgba(184,169,201,0.08)';
-                btn.style.color = 'var(--accent-dark,#9b8ab5)';
+                btn.classList.add('pick');
                 msgInput.value = btn.dataset.msg;
             };
         });
@@ -188,7 +181,7 @@
             var val = parseFloat(amountInput.value);
             var valid = val && val > 0 && val * 100 <= transferData.myBalance;
             submitBtn.disabled = !valid;
-            submitBtn.style.opacity = valid ? '1' : '0.4';
+            submitBtn.classList.toggle('ready', !!valid);
         };
 
         // 聚焦金额输入框

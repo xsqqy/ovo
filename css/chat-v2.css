@@ -1239,23 +1239,30 @@ html[data-chat-night="1"] .c2-actionfloat .meta-action-btn { color: #D9D3E3 !imp
 }
 .sv-foot-val { font-weight: 700; color: #4A3F5A; }
 
-/* 问卷编辑面板 */
+/* 问卷编辑面板（v97：改成桌面正中间的模态框，键盘/输入框都不会挡住它） */
 .sv-mask {
     position: fixed; inset: 0; z-index: 99998;
-    background: rgba(20, 16, 26, 0.32);
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    display: flex; align-items: flex-end; justify-content: center;
-}
-.sv-sheet {
-    width: 100%; max-width: 560px; max-height: 86vh; overflow: auto;
-    background: #FFFFFF; border-radius: 22px 22px 0 0;
-    padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    background: rgba(20, 16, 26, 0.34);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px));
     box-sizing: border-box;
 }
+.sv-sheet {
+    width: 100%; max-width: 420px; max-height: 78vh; overflow: auto;
+    background: #FFFFFF; border-radius: 24px;
+    padding: 18px 16px 16px;
+    box-sizing: border-box;
+    box-shadow: 0 24px 60px rgba(24, 18, 32, 0.22);
+    -webkit-overflow-scrolling: touch;
+}
+/* 键盘弹起时模态框贴到可视区顶部，绝不被输入框/键盘盖住 */
+html[data-kb="open"] .sv-mask { align-items: flex-start; padding-top: 14px; padding-bottom: 12px; }
+html[data-kb="open"] .sv-sheet { max-height: calc(var(--app-height, 100dvh) - 28px); }
 .sv-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .sv-sheet-title { font-size: 17px; font-weight: 800; color: #1C1C1E; }
 .sv-sheet-close { border: 0; background: #F2F1F4; color: #5E5769; width: 30px; height: 30px; border-radius: 999px; font-size: 14px; }
-.sv-item { border: 1px solid rgba(60,45,80,.1); border-radius: 14px; padding: 10px 11px; margin-bottom: 10px; }
+.sv-item { border: 0; border-radius: 0; padding: 12px 0; margin-bottom: 2px; border-bottom: 1px solid rgba(60,45,80,.07); }
 .sv-item-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .sv-item-no { font-size: 13px; font-weight: 700; color: #6E667A; }
 .sv-item-del { border: 0; background: transparent; color: #B4544F; font-size: 12.5px; }
@@ -2222,4 +2229,166 @@ html body #chat-container .message-wrapper .message-avatar.hidden {
 }
 body.always-show-avatar #chat-container .message-wrapper .message-avatar.hidden {
     visibility: visible !important;
+}
+
+/* ============================================================
+   v97：聊天背景真正透出
+   —— v96 之前 html body #chat-container{background-color:#F7F4FB!important}
+      把整页涂成不透明紫白，用户换什么背景都看不见。
+      这里在 html[data-chat-bg="1"] 下把整条容器链路清成透明，
+      让 body::before 上的 --chat-bg-image 露出来。
+   ============================================================ */
+html[data-chat-bg="1"] body:not(.home-active),
+html[data-chat-bg="1"] body #chat-container,
+html[data-chat-bg="1"] body .chat-container,
+html[data-chat-bg="1"] body .main-chat-area,
+html[data-chat-bg="1"] body:not(.home-active) .main-chat-area,
+html[data-chat-bg="1"] body:not(.home-active) #chat-container,
+html[data-chat-bg="1"] body #message-list,
+html[data-chat-bg="1"] body #messages-container {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+}
+
+/* 液态玻璃表面会用自己的渐变盖掉用户图，这里也交给用户背景 */
+html[data-chat-bg="1"][data-surface="liquid"] body::before,
+html[data-chat-bg="1"][data-surface="glass"] body::before {
+    background-image: var(--chat-bg-image) !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    filter: none !important;
+}
+
+/* 深夜模式也别把用户图压掉 */
+html[data-chat-bg="1"][data-chat-night="1"] body #chat-container,
+html[data-chat-bg="1"][data-chat-night="1"] body .main-chat-area {
+    background: transparent !important;
+    background-color: transparent !important;
+}
+/* ============================================================
+   v97：发红包居中模态（美化到问卷同一档位）
+   —— 原来是贴底 sheet，键盘一弹就被输入框压住，且样式全部写死 inline。
+   ============================================================ */
+.rp-mask {
+    position: fixed; inset: 0; z-index: 99999;
+    background: rgba(20, 16, 26, 0.34);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    animation: fadeIn 0.2s ease;
+}
+.rp-card {
+    width: 100%; max-width: 400px; max-height: 78vh; overflow-y: auto;
+    background: #FFFFFF; border-radius: 24px;
+    box-shadow: 0 24px 60px rgba(24, 18, 32, 0.22);
+    box-sizing: border-box;
+    animation: slideUp 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
+    -webkit-overflow-scrolling: touch;
+}
+.rp-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 18px 10px;
+}
+.rp-head-title { font-size: 17px; font-weight: 800; color: #1C1C1E; letter-spacing: -0.2px; }
+.rp-close {
+    width: 30px; height: 30px; border: 0; border-radius: 999px;
+    background: #F2F1F4; color: #5E5769; font-size: 16px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+}
+.rp-festival {
+    margin: 0 18px 6px; display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px;
+    background: #F9E7E4; color: #B8453C; font-size: 11px; font-weight: 600;
+}
+.rp-menu-body { display: flex; gap: 12px; padding: 4px 18px 22px; }
+.rp-menu-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 9px;
+    padding: 18px 10px; border-radius: 16px;
+    border: 1px solid rgba(60, 45, 80, 0.08); background: #FBFAFC;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+.rp-menu-btn:active { transform: scale(0.97); background: #F4F2F7; }
+.rp-menu-icon {
+    width: 44px; height: 44px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; color: #fff;
+}
+.rp-menu-icon-red { background: #C4453C; }
+.rp-menu-icon-grey { background: #2B2431; }
+.rp-menu-label { font-size: 13.5px; font-weight: 600; color: #1C1C1E; }
+
+.rp-body { padding: 0 18px 20px; }
+.rp-amount-wrap { text-align: center; padding: 2px 0 18px; }
+.rp-amount-row { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.rp-yen { font-size: 22px; font-weight: 600; color: #1C1C1E; line-height: 1; }
+.rp-amount-input {
+    width: 176px; border: 0; outline: 0; background: transparent;
+    text-align: center; font-size: 34px; font-weight: 800; letter-spacing: -0.5px;
+    color: #1C1C1E; padding: 0 0 6px; border-bottom: 1px solid #EDEAF1; border-radius: 0;
+    font-family: inherit; -webkit-appearance: none; appearance: none;
+    box-shadow: none; -webkit-box-shadow: none;
+}
+.rp-amount-input::placeholder { color: #C9C4D2; font-weight: 700; }
+.rp-amount-input:focus,
+.rp-amount-input:focus-visible { outline: 0 !important; box-shadow: none !important; border-bottom-color: #2B2431; }
+.rp-amount-input::-webkit-outer-spin-button,
+.rp-amount-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.rp-balance { margin-top: 10px; font-size: 12px; color: #8A8494; }
+
+.rp-msg-input {
+    width: 100%; height: 42px; box-sizing: border-box;
+    border: 1px solid #ECE9F0; border-radius: 12px;
+    padding: 0 14px; font-size: 14px; color: #26232C;
+    background: #FBFAFC; font-family: inherit; outline: none;
+}
+.rp-msg-input:focus { border-color: #C9BCD9; background: #fff; }
+.rp-quick-msgs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rp-chip {
+    padding: 7px 14px; border-radius: 999px;
+    border: 1px solid #ECE9F0; background: #FBFAFC;
+    font-size: 12.5px; color: #8A8494; transition: all 0.15s ease;
+}
+.rp-chip:active { transform: scale(0.96); }
+.rp-chip.pick {
+    border-color: #2B2431; background: #F3F1F6; color: #1C1C1E; font-weight: 600;
+}
+.rp-send-btn {
+    width: 100%; height: 50px; border: 0; border-radius: 14px;
+    background: #E9E6EE; color: #A9A3B4; font-size: 16px; font-weight: 700;
+    margin-top: 20px; transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+    outline: 0;
+}
+.rp-send-btn.ready { background: #C4453C; color: #fff; }
+.rp-send-btn.ready:active { transform: scale(0.98); }
+
+html[data-kb="open"] .rp-mask { align-items: flex-start; padding-top: 14px; padding-bottom: 12px; }
+html[data-kb="open"] .rp-card { max-height: calc(var(--app-height, 100dvh) - 28px); }
+html[data-theme="dark"] .rp-card { background: #17161A; }
+html[data-theme="dark"] .rp-head-title { color: #F4F1FA; }
+html[data-theme="dark"] .rp-close { background: #26252B; color: #B9B3C6; }
+html[data-theme="dark"] .rp-menu-btn { background: #201F25; border-color: rgba(255, 255, 255, 0.07); }
+html[data-theme="dark"] .rp-menu-label { color: #F0EDF7; }
+html[data-theme="dark"] .rp-amount-input,
+html[data-theme="dark"] .rp-yen { color: #F4F1FA; }
+html[data-theme="dark"] .rp-msg-input { background: #201F25; border-color: #302E36; color: #F0EDF7; }
+html[data-theme="dark"] .rp-chip { background: #201F25; border-color: #302E36; color: #B9B3C6; }
+html[data-theme="dark"] .rp-chip.pick { background: #302A3A; border-color: #6E6280; color: #F4F1FA; }
+html[data-theme="dark"] .rp-send-btn { background: #2A2830; color: #8A8494; }
+html[data-theme="dark"] .rp-send-btn.ready { background: #C4453C; color: #fff; }
+/* ============================================================
+   v97：输入框韩文 placeholder 垂直对齐
+   —— 韩文跟左边的收纳图标在同一行时，字偏上（textarea 的 4px 上内边距 + 15px 行高
+      让基线整体高了约 3px）。这里把文字下移 3px，与收纳/图片图标视觉居中。
+   ============================================================ */
+.input-area { align-items: center !important; }
+#message-input,
+.input-area #message-input {
+    padding: 7px 2px 1px !important;
+    line-height: 21px !important;
+    display: block !important;
+    /* 再往下压 3px：实测韩文基线仍比左边收纳图标高约 3px */
+    transform: translateY(3px);
 }

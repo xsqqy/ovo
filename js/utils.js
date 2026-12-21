@@ -298,6 +298,7 @@ async function applyCustomFont(url) {
     if (!url || !url.trim()) {
         document.documentElement.style.setProperty('--font-family', 'system-ui, -apple-system, sans-serif');
         document.documentElement.style.setProperty('--message-font-family', 'system-ui, -apple-system, sans-serif');
+        document.documentElement.style.setProperty('--c2-ui', 'system-ui, -apple-system, sans-serif');
         document.documentElement.style.removeProperty('--app-font-stack');
         return;
     }
@@ -309,6 +310,8 @@ async function applyCustomFont(url) {
         const fontStack = `"${fontName}", system-ui, -apple-system, sans-serif`;
         document.documentElement.style.setProperty('--font-family', fontStack);
         document.documentElement.style.setProperty('--message-font-family', fontStack);
+        /* v97：聊天 App 自己的 --c2-ui 也跟随，顶栏 / 设置 / 弹窗全部生效 */
+        document.documentElement.style.setProperty('--c2-ui', fontStack);
         document.documentElement.style.setProperty('--app-font-stack', fontStack);
         if (typeof settings !== 'undefined') settings.messageFontFamily = fontStack;
     } catch (e) {

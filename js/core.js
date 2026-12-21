@@ -173,6 +173,10 @@ function loadMoreHistory() {
                 partnerAvatarShape: 'circle',
 autoSendEnabled: false,
 autoSendInterval: 5,
+/* v97：主动发消息改成区间 + 不发送概率（老用户由 autoSendInterval 迁移成 min=max） */
+autoSendMinInterval: 5,
+autoSendMaxInterval: 5,
+autoSendSkipChance: 0,
         moyuAutoGenerateEnabled: false,
         moyuAutoGenerateInterval: 60,
         moyuShowDetail: true,
@@ -208,6 +212,13 @@ autoSendInterval: 5,
         bottomCollapseMode: true,
         emojiMixEnabled: true,
         kaomojiMixEnabled: true,
+        /* v97：随机的回复条数与各功能的出现概率（默认值 = 原先写死的概率） */
+        replyCountMin: 1,
+        replyCountMax: 3,
+        emojiMixChance: 20,
+        kaomojiMixChance: 25,
+        pinyinCardChance: 30,
+        callChance: 25,
         enterKeySendEnabled: false,
         pinyinCardEnabled: false,
         pinyinCardMin: 2,
@@ -305,11 +316,18 @@ autoSendInterval: 5,
                     document.documentElement.style.setProperty('--chat-bg-image', cssValue);
                 }
                 document.body.classList.add('with-background');
+                /* v97：给 html 打标记，CSS 里据此把聊天容器/主区底色清成透明，让用户背景真正透出来 */
+                document.documentElement.setAttribute('data-chat-bg', '1');
 
                 // 确保 chatContainer 上没有残留的内联背景遮挡 body::before
                 const chatContainer = document.getElementById('chat-container');
                 if (chatContainer) {
                     chatContainer.style.removeProperty('background');
+                }
+                const mainArea = document.querySelector('#chat-container .main-chat-area') || document.querySelector('.main-chat-area');
+                if (mainArea) {
+                    mainArea.style.removeProperty('background');
+                    mainArea.style.removeProperty('background-color');
                 }
 
                 // 同步到 Home 界面
@@ -414,6 +432,15 @@ const loadData = async () => {
 
         if (savedSettings) Object.assign(settings, savedSettings);
         window.settings = settings; // 暴露到 window，供 home.js 等模块读取
+
+        // v97 迁移：老的「主动发送间隔」是单值，升级成 min=max 的区间
+        if (savedSettings && savedSettings.autoSendMinInterval === undefined) {
+            var legacyInterval = Number(savedSettings.autoSendInterval);
+            if (isFinite(legacyInterval) && legacyInterval >= 1) {
+                settings.autoSendMinInterval = legacyInterval;
+                settings.autoSendMaxInterval = legacyInterval;
+            }
+        }
 
         if (settings.showPartnerNameInChat !== undefined) {
             showPartnerNameInChat = settings.showPartnerNameInChat;
@@ -923,18 +950,43 @@ if (customIntros && customIntros.length > 0) {
 function manageAutoSendTimer() {
     if (autoSendTimer) {
         clearInterval(autoSendTimer);
+        clearTimeout(autoSendTimer);
         autoSendTimer = null;
     }
-    if (settings.autoSendEnabled) {
-        const intervalMs = settings.autoSendInterval * 60 * 1000;
-        
-        autoSendTimer = setInterval(() => {
-            if (!document.body.classList.contains('batch-favorite-mode')) {
-                simulateReply(); 
-            }
-        }, intervalMs);
-    }
+    /* v97：区间 + 不发送概率
+       · 每次排程都重新随机一个 [最少, 最多] 分钟的时间点
+       · 到点后按「不发送概率」掷骰；跳过就再重新排程，发出去之后也重新排程 */
+    if (!settings.autoSendEnabled) return;
+    scheduleNextAutoSend();
 }
+
+function scheduleNextAutoSend() {
+    if (autoSendTimer) { clearTimeout(autoSendTimer); autoSendTimer = null; }
+    if (!settings || !settings.autoSendEnabled) return;
+
+    var legacy = Number(settings.autoSendInterval || 5);
+    var minM = Number(settings.autoSendMinInterval);
+    var maxM = Number(settings.autoSendMaxInterval);
+    if (!isFinite(minM) || minM < 1) minM = legacy > 0 ? legacy : 5;
+    if (!isFinite(maxM) || maxM < 1) maxM = minM;
+    if (maxM < minM) maxM = minM;
+
+    var waitMs = (minM + Math.random() * (maxM - minM)) * 60 * 1000;
+    var skip = Number(settings.autoSendSkipChance || 0);
+    if (!isFinite(skip)) skip = 0;
+
+    autoSendTimer = setTimeout(function () {
+        autoSendTimer = null;
+        var rolled = Math.random() * 100;
+        if (!(skip > 0 && rolled < skip)) {
+            if (!document.body.classList.contains('batch-favorite-mode') && typeof simulateReply === 'function') {
+                try { simulateReply(); } catch (e) { }
+            }
+        }
+        scheduleNextAutoSend();
+    }, waitMs);
+}
+window.scheduleNextAutoSend = scheduleNextAutoSend;
 
 let moyuSessionTimer = null; // 工作会话定时器
 let moyuMessageTimer = null; // 会话期间消息定时器
@@ -1473,6 +1525,8 @@ window.openMoyuFromNotification = function () {
             
             document.documentElement.style.setProperty('--message-font-family', fontToUse);
             document.documentElement.style.setProperty('--font-family', fontToUse);
+            /* v97：上传/选择字体要作用到聊天 App 全部文字（chat-v2 的 --c2-ui 也跟随） */
+            document.documentElement.style.setProperty('--c2-ui', fontToUse);
             document.documentElement.style.setProperty('--message-font-weight', settings.messageFontWeight);
             document.documentElement.style.setProperty('--message-line-height', settings.messageLineHeight);
 
@@ -1548,6 +1602,7 @@ window.openMoyuFromNotification = function () {
 
         const removeBackground = () => {
             document.documentElement.style.removeProperty('--chat-bg-image');
+            document.documentElement.removeAttribute('data-chat-bg');
             document.body.classList.remove('with-background');
 
             // 清除 chatContainer 上可能残留的内联背景
@@ -2600,6 +2655,20 @@ const addMessage = (message) => {
         })();
 
         window.simulateReply = function() {
+            /* v97：概率类设置的统一读取（0-100，缺省用原先写死的值） */
+            function pctSetting(key, fb) {
+                var v = Number(settings[key]);
+                if (!isFinite(v) || v < 0) return fb;
+                return Math.max(0, Math.min(100, v));
+            }
+            function pickCount() {
+                var a = Number(settings.replyCountMin), b = Number(settings.replyCountMax);
+                if (!isFinite(a) || a < 1) a = 1;
+                if (!isFinite(b) || b < 1) b = 3;
+                a = Math.round(a); b = Math.round(b);
+                if (b < a) b = a;
+                return a + Math.floor(Math.random() * (b - a + 1));
+            }
             function showTypingIndicator() {
                 if (!settings.typingIndicatorEnabled) return;
                 const tiWrapper = document.getElementById('typing-indicator-wrapper');
@@ -2650,8 +2719,8 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 return;
             }
 
-            // 拼字卡模式：随机抽取2-3条字卡合并发送
-            if (settings.pinyinCardEnabled && Math.random() < 0.3) {
+            // 拼字卡模式：按设定概率随机抽取字卡合并发送
+            if (settings.pinyinCardEnabled && Math.random() * 100 < pctSetting('pinyinCardChance', 30)) {
                 const allCards = [];
                 // 收集字卡库中的字卡
                 if (window._customReplies && window._customReplies.length > 0) {
@@ -2695,7 +2764,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 }
             }
 
-            const replyCount = Math.random() < 0.75 ? 1: (Math.random() < 0.95 ? 2: 3);
+            const replyCount = pickCount();
             if (!customReplies || customReplies.length === 0) {
                 showNotification('回复库为空，请先到「自定义回复」中添加内容', 'info', 3500);
                 return;
@@ -2757,8 +2826,8 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     let separateEmoji = null;
                     let separateKaomoji = null;
                     
-                    // Emoji 混入逻辑
-                    if (customEmojis && customEmojis.length > 0 && Math.random() < 0.2) {
+                    // Emoji 混入逻辑（概率可调）
+                    if (customEmojis && customEmojis.length > 0 && Math.random() * 100 < pctSetting('emojiMixChance', 20)) {
                         const emoji = customEmojis[Math.floor(Math.random() * customEmojis.length)];
                         if (settings.emojiMixEnabled !== false) {
                             finalText = Math.random() < 0.5
@@ -2769,8 +2838,8 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         }
                     }
                     
-                    // 颜文字混入逻辑
-                    if (kaomojiLibrary && kaomojiLibrary.length > 0 && Math.random() < 0.25) {
+                    // 颜文字混入逻辑（概率可调）
+                    if (kaomojiLibrary && kaomojiLibrary.length > 0 && Math.random() * 100 < pctSetting('kaomojiMixChance', 25)) {
                         const kaomoji = kaomojiLibrary[Math.floor(Math.random() * kaomojiLibrary.length)];
                         if (settings.kaomojiMixEnabled !== false) {
                             finalText = Math.random() < 0.5

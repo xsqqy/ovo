@@ -1320,3 +1320,27 @@ body.dark-mode .home-notification-time,
 body.dark-mode .home-notification-app {
     color: #666;
 }
+
+/* ============================================================
+   v97：桌面卡片背景（双通道兜底）
+   home.js 会把选中的颜色/图片同时写进 --card-bg-image 和 #hero-bg-inner 的内联样式；
+   这里再加一层 !important，防止被 .hero-bg-full 的渐变或 polish.css 的兜底规则插队。
+   同时把底部毛玻璃调薄，否则选了什么颜色都被 50px 模糊+白渐变洗成一片近白（这也是
+   用户「选了没变化」的观感来源之一）。
+   ============================================================ */
+html[data-card-bg="1"] .hero-bg-full,
+html[data-card-bg="1"] #hero-bg-inner {
+    background-image: var(--card-bg-image, none) !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+html[data-card-bg="1"] .hero-card-bottom {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.34) 55%, rgba(255, 255, 255, 0.22) 100%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    backdrop-filter: blur(20px) saturate(160%) !important;
+}
+html[data-card-bg="1"] .hero-title,
+html[data-card-bg="1"] .hero-subtitle {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}

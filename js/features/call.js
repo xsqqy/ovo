@@ -735,7 +735,11 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         if (!S.enabled) return;
         const ms = (15 + Math.random() * 45) * 60 * 1000;
         S.randomCallTimer = setTimeout(() => {
-            if (S.enabled && !S.active && Math.random() < 0.25) showIncomingCall();
+            let chance = 25;
+            try { chance = Number(settings.callChance); } catch (e) {}
+            if (!isFinite(chance) || chance < 0) chance = 25;
+            chance = Math.max(0, Math.min(100, chance));
+            if (S.enabled && !S.active && Math.random() * 100 < chance) showIncomingCall();
             scheduleRandomCall();
         }, ms);
     }

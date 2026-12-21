@@ -571,6 +571,9 @@ window.syncChatSettingsUI = function() {
     if (typeof updatePinyinCardUI === 'function') { try { updatePinyinCardUI(); } catch (e) {} }
     /* v95：分侧气泡大小滑块回填 */
     try { if (window.OvoBubbleStyle && window.OvoBubbleStyle.paintSideSize) window.OvoBubbleStyle.paintSideSize(); } catch (e) {}
+    /* v97：回复条数 / 各功能概率滑块回填 */
+    try { if (window.__ovoPaintReplyCount) window.__ovoPaintReplyCount(); } catch (e) {}
+    try { if (window.__ovoPaintChances) window.__ovoPaintChances(); } catch (e) {}
 };
 
 /* 打开聊天设置页：无论从设置里进还是从首页底栏进，都先同步一遍 UI */
@@ -810,18 +813,19 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
             const fontSizeSlider = document.getElementById('font-size-slider');
             const fontSizeValue = document.getElementById('font-size-value');
 
+            /* v97：字体大小滑杆已从界面删除，这里做空值兜底，避免打断后面的绑定 */
             if (!settings.fontSize) settings.fontSize = 16;
-            fontSizeSlider.value = settings.fontSize;
-            fontSizeValue.textContent = `${settings.fontSize}px`;
-
-            fontSizeSlider.addEventListener('input', (e) => {
-                settings.fontSize = parseInt(e.target.value);
-                document.documentElement.style.setProperty('--font-size',
-                    `${settings.fontSize}px`);
-                fontSizeValue.textContent = `${settings.fontSize}px`;
-            });
-
-            fontSizeSlider.addEventListener('change', throttledSaveData);
+            if (fontSizeSlider) {
+                fontSizeSlider.value = settings.fontSize;
+                fontSizeSlider.addEventListener('input', (e) => {
+                    settings.fontSize = parseInt(e.target.value);
+                    document.documentElement.style.setProperty('--font-size',
+                        `${settings.fontSize}px`);
+                    if (fontSizeValue) fontSizeValue.textContent = `${settings.fontSize}px`;
+                });
+                fontSizeSlider.addEventListener('change', throttledSaveData);
+            }
+            if (fontSizeValue) fontSizeValue.textContent = `${settings.fontSize}px`;
 
             const avatarToggle = document.getElementById('in-chat-avatar-toggle-2');
             const avatarSizeControl = document.getElementById('in-chat-avatar-size-control-2');
@@ -1407,40 +1411,166 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
 
 const autoSendToggle = document.getElementById('auto-send-toggle');
 const autoSendControl = document.getElementById('auto-send-control');
-const autoSendSlider = document.getElementById('auto-send-slider');
-const autoSendValue = document.getElementById('auto-send-value');
 
-const updateAutoSendUI = () => {
-    autoSendToggle.classList.toggle('active', !!settings.autoSendEnabled);
-    autoSendControl.style.display = settings.autoSendEnabled ? "flex" : "none";
-    const currentVal = settings.autoSendInterval || 5;
-    autoSendSlider.value = currentVal;
-    autoSendValue.textContent = `${currentVal}分钟`;
-};
+/* v97：主动发送 = 区间随机 + 不发送概率 */
+function autoSendMin() {
+    var v = Number(settings.autoSendMinInterval);
+    if (!isFinite(v) || v < 1) v = Number(settings.autoSendInterval) || 5;
+    return Math.max(1, Math.round(v));
+}
+function autoSendMax() {
+    var v = Number(settings.autoSendMaxInterval);
+    if (!isFinite(v) || v < 1) v = autoSendMin();
+    return Math.max(autoSendMin(), Math.round(v));
+}
+function paintAutoSendRow(sliderId, numId, value) {
+    var s = document.getElementById(sliderId);
+    if (s) s.value = Math.min(value, Number(s.max) || 720);
+    var n = document.getElementById(numId);
+    if (n) n.value = value;
+}
+/* 用函数声明（会提升），因为 syncChatSettingsUI 可能在下面的 const 初始化前就被调用 */
+function updateAutoSendUI() {
+    var toggle = document.getElementById('auto-send-toggle');
+    var control = document.getElementById('auto-send-control');
+    if (toggle) toggle.classList.toggle('active', !!settings.autoSendEnabled);
+    if (control) control.style.display = settings.autoSendEnabled ? "flex" : "none";
+    paintAutoSendRow('auto-send-min-slider', 'auto-send-min-num', autoSendMin());
+    paintAutoSendRow('auto-send-max-slider', 'auto-send-max-num', autoSendMax());
+    var skip = document.getElementById('auto-send-skip-slider');
+    var skipVal = document.getElementById('auto-send-skip-value');
+    var p = Math.max(0, Math.min(100, Number(settings.autoSendSkipChance) || 0));
+    if (skip) skip.value = p;
+    if (skipVal) skipVal.textContent = p + '%';
+}
 
 updateAutoSendUI();
 
-autoSendToggle.addEventListener('click', () => {
-    settings.autoSendEnabled = !settings.autoSendEnabled;
-    updateAutoSendUI();
-    manageAutoSendTimer(); 
-    throttledSaveData();
-    showNotification(`主动发送已${settings.autoSendEnabled ? '开启' : '关闭'}`, 'success');
-});
+if (autoSendToggle) {
+    autoSendToggle.addEventListener('click', () => {
+        settings.autoSendEnabled = !settings.autoSendEnabled;
+        updateAutoSendUI();
+        manageAutoSendTimer();
+        throttledSaveData();
+        showNotification(`主动发送已${settings.autoSendEnabled ? '开启' : '关闭'}`, 'success');
+    });
+}
 
-autoSendSlider.value = settings.autoSendInterval || 5;
-autoSendValue.textContent = `${settings.autoSendInterval || 5}分钟`;
+(function bindAutoSendRange() {
+    var minS = document.getElementById('auto-send-min-slider');
+    var minN = document.getElementById('auto-send-min-num');
+    var maxS = document.getElementById('auto-send-max-slider');
+    var maxN = document.getElementById('auto-send-max-num');
+    var skipS = document.getElementById('auto-send-skip-slider');
 
-autoSendSlider.addEventListener('input', (e) => {
-    const val = parseInt(e.target.value);
-    settings.autoSendInterval = val;
-    autoSendValue.textContent = `${val}分钟`;
-});
+    function setMin(v) {
+        v = Math.max(1, Math.round(Number(v) || 1));
+        settings.autoSendMinInterval = v;
+        if (autoSendMax() < v) settings.autoSendMaxInterval = v;
+        paintAutoSendRow('auto-send-min-slider', 'auto-send-min-num', autoSendMin());
+        paintAutoSendRow('auto-send-max-slider', 'auto-send-max-num', autoSendMax());
+    }
+    function setMax(v) {
+        v = Math.max(autoSendMin(), Math.round(Number(v) || 1));
+        settings.autoSendMaxInterval = v;
+        paintAutoSendRow('auto-send-max-slider', 'auto-send-max-num', autoSendMax());
+    }
+    function commit() { manageAutoSendTimer(); throttledSaveData(); }
 
-autoSendSlider.addEventListener('change', () => {
-    manageAutoSendTimer();
-    throttledSaveData();
-});
+    if (minS) minS.addEventListener('input', function (e) { setMin(e.target.value); });
+    if (minS) minS.addEventListener('change', commit);
+    if (minN) minN.addEventListener('change', function () { setMin(minN.value); commit(); });
+    if (maxS) maxS.addEventListener('input', function (e) { setMax(e.target.value); });
+    if (maxS) maxS.addEventListener('change', commit);
+    if (maxN) maxN.addEventListener('change', function () { setMax(maxN.value); commit(); });
+    if (skipS) skipS.addEventListener('input', function (e) {
+        var v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+        settings.autoSendSkipChance = v;
+        var lab = document.getElementById('auto-send-skip-value');
+        if (lab) lab.textContent = v + '%';
+    });
+    if (skipS) skipS.addEventListener('change', commit);
+})();
+
+/* v97：回复条数 */
+(function bindReplyCount() {
+    var minS = document.getElementById('reply-count-min-slider');
+    var maxS = document.getElementById('reply-count-max-slider');
+    var maxN = document.getElementById('reply-count-max-num');
+    var minLab = document.getElementById('reply-count-min-value');
+
+    function rcMin() {
+        var v = Number(settings.replyCountMin);
+        if (!isFinite(v) || v < 1) v = 1;
+        return Math.max(1, Math.round(v));
+    }
+    function rcMax() {
+        var v = Number(settings.replyCountMax);
+        if (!isFinite(v) || v < 1) v = 3;
+        return Math.max(rcMin(), Math.round(v));
+    }
+    function paint() {
+        if (minS) minS.value = Math.min(rcMin(), Number(minS.max) || 30);
+        if (minLab) minLab.textContent = rcMin() + ' 条';
+        if (maxS) maxS.value = Math.min(rcMax(), Number(maxS.max) || 30);
+        if (maxN) maxN.value = rcMax();
+    }
+    function setMin(v) {
+        v = Math.max(1, Math.round(Number(v) || 1));
+        settings.replyCountMin = v;
+        if (rcMax() < v) settings.replyCountMax = v;
+        paint();
+    }
+    function setMax(v) {
+        v = Math.max(rcMin(), Math.round(Number(v) || rcMin()));
+        settings.replyCountMax = v;
+        paint();
+    }
+    if (minS) minS.addEventListener('input', function (e) { setMin(e.target.value); throttledSaveData(); });
+    if (maxS) maxS.addEventListener('input', function (e) { setMax(e.target.value); throttledSaveData(); });
+    if (maxN) maxN.addEventListener('change', function () { setMax(maxN.value); throttledSaveData(); });
+    window.__ovoPaintReplyCount = paint;
+    paint();
+})();
+
+/* v97：各功能概率（拼字卡 / 表情 / 颜文字 / 来电） */
+(function bindChances() {
+    var map = [
+        ['pinyin-card-prob-slider', 'pinyin-card-prob-value', 'pinyinCardChance', 30],
+        ['emoji-mix-prob-slider', 'emoji-mix-prob-value', 'emojiMixChance', 20],
+        ['kaomoji-mix-prob-slider', 'kaomoji-mix-prob-value', 'kaomojiMixChance', 25],
+        ['call-prob-slider', 'call-prob-value', 'callChance', 25]
+    ];
+    map.forEach(function (row) {
+        var s = document.getElementById(row[0]);
+        var lab = document.getElementById(row[1]);
+        var key = row[2];
+        var fb = row[3];
+        var cur = Number(settings[key]);
+        if (!isFinite(cur) || cur < 0) cur = fb;
+        cur = Math.max(0, Math.min(100, cur));
+        if (settings[key] === undefined || settings[key] === null) settings[key] = cur;
+        if (s) s.value = cur;
+        if (lab) lab.textContent = cur + '%';
+        if (!s) return;
+        s.addEventListener('input', function (e) {
+            var v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+            settings[key] = v;
+            if (lab) lab.textContent = v + '%';
+        });
+        s.addEventListener('change', function () { throttledSaveData(); });
+    });
+    window.__ovoPaintChances = function () {
+        map.forEach(function (row) {
+            var s = document.getElementById(row[0]);
+            var lab = document.getElementById(row[1]);
+            var v = Number(settings[row[2]]);
+            if (!isFinite(v)) v = row[3];
+            if (s) s.value = Math.max(0, Math.min(100, v));
+            if (lab) lab.textContent = Math.round(v) + '%';
+        });
+    };
+})();
 
 // 拼字卡设置
 const pinyinCardSettings = document.getElementById('pinyin-card-settings');

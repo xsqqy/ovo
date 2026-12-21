@@ -659,8 +659,7 @@
             }
 
             preset.onclick = async function() {
-                const heroBg = document.getElementById('hero-bg-inner');
-                if (heroBg) heroBg.style.background = `url(${url}) center/cover no-repeat`;
+                paintCardBg(`url(${url})`);
                 await homeSetLargeItem('home_card_bg_custom', url);
                 homeSetItem('home_card_bg', 'custom');
                 document.querySelectorAll('#bg-presets .bg-preset').forEach(el => el.classList.remove('active'));
@@ -688,18 +687,33 @@
     }
 
     // ========== 卡片背景 ==========
+    /* v97：卡片背景改成「内联 + CSS 变量」双通道。
+       以前只写 #hero-bg-inner.style.background，一旦这个节点被桌面重排搬走/重建、
+       或 polish.css 的 !important 兜底规则插队，就会静默失效（= 用户看到的「改了没反应」）。 */
+    function paintCardBg(cssValue) {
+        const heroBg = document.getElementById('hero-bg-inner');
+        if (heroBg) heroBg.style.background = cssValue;
+        try {
+            document.documentElement.style.setProperty('--card-bg-image', cssValue);
+            document.documentElement.setAttribute('data-card-bg', '1');
+        } catch (e) {}
+    }
+    window.__ovoPaintCardBg = paintCardBg;
+
     window.setCardBg = function(preset) {
         const bg = bgPresets[preset];
         if (!bg) return;
 
-        const heroBg = document.getElementById('hero-bg-inner');
-        if (heroBg) heroBg.style.background = bg;
-
-        // 选了卡片背景就让位给用户的选择（去掉 polish.css 里那层 !important 兜底）
-        try {
-            if (preset === 'default') document.documentElement.removeAttribute('data-card-bg');
-            else document.documentElement.setAttribute('data-card-bg', '1');
-        } catch (e) {}
+        if (preset === 'default') {
+            const heroBg = document.getElementById('hero-bg-inner');
+            if (heroBg) heroBg.style.background = bg;
+            try {
+                document.documentElement.removeAttribute('data-card-bg');
+                document.documentElement.style.removeProperty('--card-bg-image');
+            } catch (e) {}
+        } else {
+            paintCardBg(bg);
+        }
 
         document.querySelectorAll('#bg-presets .bg-preset').forEach(el => {
             el.classList.toggle('active', el.dataset.bg === preset);
@@ -737,9 +751,7 @@
         const reader = new FileReader();
         reader.onload = async function(e) {
             const url = e.target.result;
-            const heroBg = document.getElementById('hero-bg-inner');
-            if (heroBg) heroBg.style.background = `url(${url}) center/cover no-repeat`;
-            try { document.documentElement.setAttribute('data-card-bg', '1'); } catch (e) {}
+            paintCardBg(`url(${url})`);
 
             document.querySelectorAll('#bg-presets .bg-preset').forEach(el => el.classList.remove('active'));
             // 使用大容量存储保存自定义背景 URL
@@ -2046,8 +2058,10 @@
         if (savedBg === 'custom') {
             const customUrl = await homeGetLargeItem('home_card_bg_custom');
             if (customUrl) {
-                const heroBg = document.getElementById('hero-bg-inner');
-                if (heroBg) heroBg.style.background = `url(${customUrl}) center/cover no-repeat`;
+                paintCardBg(`url(${customUrl})`);
+            } else {
+                /* v97：自定义图丢失（换设备/localforage 失败）时不要静默停在默认，退回预设默认值 */
+                try { document.documentElement.removeAttribute('data-card-bg'); document.documentElement.style.removeProperty('--card-bg-image'); } catch (e) {}
             }
         } else if (savedBg && bgPresets[savedBg]) {
             window.setCardBg(savedBg);
@@ -3666,6 +3680,104 @@
         try { deskShowGuides(d, gx, gy); } catch (e) { }
     }
 
+    /* v97：松手后的自动重排（iOS 桌面那种「插进去、后面的图标依次让位」）
+       以前只把被拖的图标吸到网格上，周围图标原地不动 → 中间留洞、上下不对齐。
+       现在：按行优先的顺序把被拖图标插到目标格，其余图标顺次填满可用格，
+       桌面始终是「四列整整齐齐、没有空洞」的状态。 */
+    function deskReflowApps(pi, dragEl, targetLeft, targetTop) {
+        var pager = document.getElementById('apps-pager');
+        if (!pager) return;
+        var W = pager.clientWidth, H = pager.clientHeight;
+        if (W < 120 || H < 120) return;
+        var pageEl = pager.querySelector('.apps-page[data-page="' + pi + '"]');
+        if (!pageEl) return;
+
+        var colW = (W - 12) / 4;
+        var cell = Math.min(96, Math.floor((W - 12) / 4));
+        var rowH = (typeof appIconSize === 'number' ? appIconSize : 56) + 42;
+        var padX = 6 + (colW - cell) / 2;
+
+        var items = Array.prototype.slice.call(pageEl.querySelectorAll('.app-item'));
+        if (!items.length) return;
+
+        /* 行基准：本页最靠上的图标顶部（没有就用 6） */
+        var row0 = 6;
+        var tops = [];
+        items.forEach(function (it) {
+            var t = parseFloat(it.style.top);
+            if (isFinite(t)) tops.push(t);
+        });
+        if (tops.length) row0 = Math.max(6, Math.min.apply(null, tops));
+
+        var cellOf = function (left, top) {
+            var col = Math.round((left - padX) / colW);
+            var row = Math.round((top - row0) / rowH);
+            if (!isFinite(col) || col < 0) col = 0;
+            if (!isFinite(row) || row < 0) row = 0;
+            if (col > 3) col = 3;
+            return { col: col, row: row, idx: row * 4 + col };
+        };
+
+        var tCell = cellOf(targetLeft, targetTop);
+
+        /* 组件占住的格子要跳过，图标不能压到卡片上（用真实的矩形相交判断，
+           不能按行粗算——组件通常就在图标上方，粗算会把整片网格都误判成占用） */
+        var blocked = {};
+        var maxRows = Math.min(30, Math.ceil((H - row0) / rowH) + 1);
+        pageEl.querySelectorAll('.desk-widget').forEach(function (w) {
+            if (getComputedStyle(w).display === 'none') return;
+            var wl = parseFloat(w.style.left) || 0;
+            var wt = parseFloat(w.style.top) || 0;
+            var ww = w.offsetWidth || 0;
+            var wh = w.offsetHeight || 0;
+            if (ww < 2 || wh < 2) return;
+            for (var r = 0; r < maxRows; r++) {
+                var ct = row0 + r * rowH;
+                if (ct + rowH - 2 < wt || ct + 2 > wt + wh) continue;
+                for (var c = 0; c < 4; c++) {
+                    var cl = padX + c * colW;
+                    if (cl + cell - 2 < wl || cl + 2 > wl + ww) continue;
+                    blocked[r * 4 + c] = true;
+                }
+            }
+        });
+
+        /* 按格子顺序排好，把被拖图标抽出来插到目标位 */
+        var list = items.map(function (it) {
+            var l = parseFloat(it.style.left);
+            var t = parseFloat(it.style.top);
+            if (!isFinite(l)) l = padX;
+            if (!isFinite(t)) t = row0;
+            return { it: it, cell: cellOf(l, t).idx };
+        }).sort(function (a, b) { return a.cell - b.cell; });
+
+        var dragged = list.filter(function (x) { return x.it === dragEl; })[0];
+        var rest = list.filter(function (x) { return x.it !== dragEl; });
+        var insertAt = 0;
+        rest.forEach(function (x) { if (x.cell < tCell.idx) insertAt++; });
+        if (insertAt > rest.length) insertAt = rest.length;
+        rest.splice(insertAt, 0, { it: dragEl, cell: tCell.idx });
+
+        /* 顺次填格（行优先，跳过被组件占住的格子） */
+        var slot = 0;
+        rest.forEach(function (rec) {
+            while (blocked[slot]) slot++;
+            var col = slot % 4;
+            var row = Math.floor(slot / 4);
+            slot++;
+            var left = padX + col * colW;
+            var top = row0 + row * rowH;
+            var app = deskItemApp(rec.it);
+            if (app) appPositions[app] = { p: pi, x: left / W, y: top / H };
+            rec.it.style.transition = 'left .2s cubic-bezier(.2,.8,.2,1), top .2s cubic-bezier(.2,.8,.2,1)';
+            rec.it.style.left = left + 'px';
+            rec.it.style.top = deskClamp(top, 0, Math.max(0, H - 72)) + 'px';
+            setTimeout(function () { rec.it.style.transition = ''; }, 260);
+        });
+
+        saveDeskState();
+    }
+
     function deskFinishDrag() {
         const d = deskDrag;
         deskDrag = null;
@@ -3680,6 +3792,8 @@
             const app = deskItemApp(el);
             if (app) {
                 appPositions[app] = { p: pi, x: rx, y: ry };
+                /* v97：落到目标格后，其它图标自动让位重排（上下左右都对齐） */
+                try { deskReflowApps(pi, el, d.left, d.top); } catch (e) { }
                 saveDeskState();
             }
         } else {

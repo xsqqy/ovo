@@ -11344,3 +11344,41 @@ body[data-avatar-pos="custom"] .message-avatar {
     border-color: var(--accent-color) !important;
     outline: none;
 }
+
+/* ============================================================
+   v97：聊天设置里新增「数字输入框 + 单位」的滑块行
+   （回复条数 / 主动发送区间 / 各功能概率都用这套）
+   ============================================================ */
+.cs-num {
+    width: 56px;
+    flex-shrink: 0;
+    border: 0;
+    background: transparent;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-family: inherit;
+    padding: 0;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.cs-num::-webkit-outer-spin-button,
+.cs-num::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.cs-num:focus { color: var(--accent-color, #2B2431); }
+.cs-slider-unit {
+    font-size: 12px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    margin-left: 2px;
+}
+/* ============================================================
+   v97：主动发送 / 拼字卡 这些折叠块被 JS 设成 display:flex 后是横向排布，
+   子行被拉成同高并排，视觉上就是「中间一大片空白」。这里固定为纵向。
+   ============================================================ */
+#auto-send-control { flex-direction: column; align-items: stretch; }
+#pinyin-card-settings { display: block; }
