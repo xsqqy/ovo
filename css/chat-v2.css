@@ -431,7 +431,7 @@ html body .modal.ovo-page > .modal-content {
 
 #settings-modal .ovo-build-stamp,
 #settings-modal .ovo-diag,
-#settings-modal .ovo-force-update { display: none !important; }
+#settings-modal .ovo-force-update { display: block !important; }
 
 /* ============================================================
    四、外观页 Appearance 及子页
@@ -1389,3 +1389,4 @@ html body .message-wrapper .timestamp { color: #9C97A6 !important; }
 .message-sent, .message-received {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Segoe UI", Roboto, sans-serif !important;
 }
+

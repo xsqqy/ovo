@@ -389,7 +389,7 @@
 
     <title>传讯</title>
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261221v">
+    <link rel="stylesheet" href="css/shop.css?v=20261221w">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M18 24h28v18a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V24zm0 0l14 10 14-10' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="assets/avatar-me.jpg">
     <link rel="manifest" href="manifest.webmanifest">
@@ -405,24 +405,24 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261221v">
-    <link rel="stylesheet" href="css/diary.css?v=20261221v">
-    <link rel="stylesheet" href="css/home.css?v=20261221v">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261221v">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221v">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261221v">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221v">
-    <link rel="stylesheet" href="css/moments.css?v=20261221v">
-    <link rel="stylesheet" href="css/map.css?v=20261221v">
-    <link rel="stylesheet" href="css/spark.css?v=20261221v">
-    <link rel="stylesheet" href="css/call-records.css?v=20261221v">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261221v">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261221v">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261221v">
-    <link rel="stylesheet" href="css/polish.css?v=20261221v">
-<link rel="stylesheet" href="css/chat-v2.css?v=20261221v">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261221v">
-    <link rel="stylesheet" href="css/perf.css?v=20261221v">
+    <link rel="stylesheet" href="css/styles.css?v=20261221w">
+    <link rel="stylesheet" href="css/diary.css?v=20261221w">
+    <link rel="stylesheet" href="css/home.css?v=20261221w">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261221w">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221w">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261221w">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221w">
+    <link rel="stylesheet" href="css/moments.css?v=20261221w">
+    <link rel="stylesheet" href="css/map.css?v=20261221w">
+    <link rel="stylesheet" href="css/spark.css?v=20261221w">
+    <link rel="stylesheet" href="css/call-records.css?v=20261221w">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261221w">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261221w">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261221w">
+    <link rel="stylesheet" href="css/polish.css?v=20261221w">
+<link rel="stylesheet" href="css/chat-v2.css?v=20261221w">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261221w">
+    <link rel="stylesheet" href="css/perf.css?v=20261221w">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -595,97 +595,14 @@
 
     </style>
 <script id="ovo-sw-bootstrap">
-    /* 自动更新引导：装到桌面也不会卡在旧版本，无需重新添加 */
+    /* 只注册，不检查更新、不抢班、不刷新。
+       新版本在「所有页面都关掉之后」由浏览器自然接管；想立刻换版本走设置里的「强制更新」。 */
     (function () {
         if (!('serviceWorker' in navigator)) return;
-
-        var RELOAD_KEY = 'ovo-sw-reload-at';
-        var reloading = false;
-        var boundReg = null;
-
-        /* 60 秒内只允许重载一次，避免死循环 */
-        function mayReload() {
-            try {
-                var t = parseInt(sessionStorage.getItem(RELOAD_KEY) || '0', 10);
-                return !t || (Date.now() - t > 60000);
-            } catch (e) { return true; }
-        }
-        function doReload() {
-            if (reloading || !mayReload()) return;
-            reloading = true;
-            try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch (e) {}
-            setTimeout(function () { location.reload(); }, 350);
-        }
-
-        /* 新版本接管后绝不自动刷新：只记标记，等用户自己点「强制更新」或下次冷启动 */
-        var pendingUpdate = false;
-        function softUpdate() {
-            pendingUpdate = true;
-            try { window.__ovoUpdateReady = true; } catch (e) {}
-        }
-        var hadController = !!navigator.serviceWorker.controller;
-        navigator.serviceWorker.addEventListener('controllerchange', function () {
-            if (!hadController) return;
-            softUpdate();
-        });
-        /* SW 在 activate 里发出的版本通知，作为兜底 */
-        navigator.serviceWorker.addEventListener('message', function (e) {
-            var d = e.data || {};
-            if (d.type === 'SW_UPDATED' && hadController) softUpdate();
-        });
-
-        function nudge(reg) {
-            if (!reg) return;
-            try { reg.update(); } catch (e) {}
-        }
-
-        function bind(reg) {
-            if (!reg) return;
-            if (boundReg === reg) { nudge(reg); return; }
-            boundReg = reg;
-
-            /* 先挂监听再触发 update，避免漏掉 updatefound */
-            reg.addEventListener('updatefound', function () {
-                var w = reg.installing;
-                if (!w) return;
-                w.addEventListener('statechange', function () {
-                    if (w.state === 'installed' && navigator.serviceWorker.controller) {
-                        try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
-                    }
-                });
-            });
-            if (reg.waiting) {
-                try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
-            }
-            nudge(reg);
-        }
-
-        var lastCheck = 0;
-        function check(force) {
-            var now = Date.now();
-            if (!force && now - lastCheck < 15000) return;
-            lastCheck = now;
-            if (navigator.serviceWorker.getRegistration) {
-                navigator.serviceWorker.getRegistration().then(bind).catch(function () {});
-            }
-        }
-
         window.addEventListener('load', function () {
-            navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
-                .then(bind).catch(function () {});
-            check(true);
+            navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
         });
-
-        /* 回到前台 / 重新可见 / 恢复联网 / 从主屏图标唤起 —— 全部查一次 */
-        document.addEventListener('visibilitychange', function () { if (!document.hidden) check(true); });
-        window.addEventListener('focus', function () { check(true); });
-        window.addEventListener('pageshow', function () { check(true); });
-        window.addEventListener('online', function () { check(true); });
-
-        /* 前台每 10 分钟才探测一次版本，不打断聊天 */
-        setInterval(function () { if (!document.hidden) check(); }, 600000);
-    })();
-</script>
+    })();</script>
 
 </head>
 <body>
@@ -3128,7 +3045,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221v · 聊天 v85.1</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221w · 聊天 v85.2</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -5328,7 +5245,7 @@
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261221v';
+                    el.src = f + '?v=20261221w';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5368,7 +5285,7 @@
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261221v';
+    var BUILD = '20261221w';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
@@ -5457,6 +5374,8 @@
 })();
 </script></body>
 </html>
+
+
 
 
 

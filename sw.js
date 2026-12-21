@@ -1,13 +1,13 @@
 /* ============================================================
-   传讯 Service Worker —— 自动更新版
-   目标：装到桌面（PWA / 主屏图标）也能自动更新，永不需要重新添加
+   传讯 Service Worker —— 稳定驻留版
+   目标：绝不因为更新而打断正在使用的页面，除非用户手动「强制更新」
    策略：
-     1. install 立即 skipWaiting，不排队等待
-     2. activate 清旧缓存 + clients.claim() 立刻接管，并通知所有页面
-     3. HTML / JS / CSS 一律 network-first + no-store，永远先拿服务器最新
-     4. 每次部署改 SW_VERSION 即可触发更新（版本号写进缓存名）
+     1. install 只预缓存，不 skipWaiting，不抢班
+     2. activate 清旧缓存，但不 clients.claim()，不在运行中夺权
+     3. HTML / JS / CSS 一律 network-first + no-store，内容永远最新
+     4. 新 SW 排队等待，等所有页面关闭后自然接管
    ============================================================ */
-var SW_VERSION = '2026-12-21.21';
+var SW_VERSION = '2026-12-21.23';
 var CACHE = 'chuanxun-shell-' + SW_VERSION;
 var PRECACHE = [
   './', './index.html', './manifest.webmanifest', './lockscreen.html',
@@ -20,9 +20,8 @@ var PRECACHE = [
   './vendor/lib/jszip.min.js'
 ];
 
-/* ---------- install：立刻接管，并预缓存外壳 ---------- */
+/* ---------- install：只预缓存，绝不抢班（等所有页面关闭后自然接管） ---------- */
 self.addEventListener('install', function (e) {
-  self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE).then(function (c) {
       return Promise.all(PRECACHE.map(function (u) {
@@ -42,7 +41,8 @@ self.addEventListener('activate', function (e) {
         if (k.indexOf('chuanxun-shell-') === 0 && k !== CACHE) return caches.delete(k);
       }));
     }).then(function () {
-      return self.clients.claim();
+      /* 不调用 clients.claim()：不在页面运行中抢控制权，避免触发页面重载 */
+      return Promise.resolve();
     }).then(function () {
       return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     }).then(function (list) {
@@ -120,10 +120,11 @@ self.addEventListener('fetch', function (e) {
   );
 });
 
-/* ---------- 页面可主动让新 SW 立刻接管 ---------- */
+/* ---------- 只有页面/旧版本显式请求时才接管（新页面不会发，只在迁移时被旧代码触发一次） ---------- */
 self.addEventListener('message', function (event) {
   var data = event.data || {};
   if (data.type === 'SKIP_WAITING') return self.skipWaiting();
+
   if (data.type === 'CHECK_UPDATE') {
     event.waitUntil(self.registration.update().catch(function () {}));
   }
@@ -146,5 +147,8 @@ self.addEventListener('notificationclick', function (e) {
     })
   );
 });
+
+
+
 
 
