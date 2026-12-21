@@ -1867,12 +1867,9 @@
                 }
             },
             'chat': () => {
-                // 聊天设置 - 先同步开关/滑块状态再打开（v93：以前从底栏进不同步，开关是错的、滑块显示 NaNs）
-                const modal = document.getElementById('chat-modal');
-                if (!modal) return;
-                if (typeof window.syncChatSettingsUI === 'function') window.syncChatSettingsUI();
-                homeShowModal(modal);
-                if (typeof updatePinyinCardUI === 'function') { try { updatePinyinCardUI(); } catch (e) {} }
+                /* v95：底栏「聊天设置」恢复为「自定义桌面」——调节功能图标、组件、页面的一整套地方。
+                   聊天设置弹窗（#chat-modal）仍从 设置 → 聊天设置 进入 */
+                window.openCustomizePanel();
             },
             'stats': () => {
                 const modal = document.getElementById('stats-modal');
@@ -3532,14 +3529,58 @@
         if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) {} }
     }
 
+    /* v95：拖动图标 / 组件时自动吸附对齐 ——
+       与同页其它元素的 左/中/右、上/中/下 在 8px 内自动对齐，同时吸附到 4 列网格列位 */
+    function deskSnapValue(v, targets, threshold) {
+        var best = v, bestDist = threshold + 0.001;
+        for (var i = 0; i < targets.length; i++) {
+            var d = Math.abs(v - targets[i]);
+            if (d < bestDist) { bestDist = d; best = targets[i]; }
+        }
+        return best;
+    }
+    function deskSnapRect(d, left, top) {
+        var page = d.page, el = d.hit.el;
+        var W = d.pw, H = d.ph;
+        var w = el.offsetWidth, h = el.offsetHeight;
+        var TH = 8;
+        var items = page.querySelectorAll('.app-item, .desk-widget');
+        var xTargets = [], yTargets = [];
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            if (it === el) continue;
+            if (getComputedStyle(it).display === 'none') continue;
+            var l = parseFloat(it.style.left), t = parseFloat(it.style.top);
+            if (!isFinite(l) || !isFinite(t)) continue;
+            var iw = it.offsetWidth, ih = it.offsetHeight;
+            if (iw < 2 || ih < 2) continue;
+            xTargets.push(l, l + iw / 2 - w / 2, l + iw - w);
+            yTargets.push(t, t + ih / 2 - h / 2, t + ih - h);
+        }
+        /* 4 列网格列位（与 ensureDeskAppRecords 同一套公式） */
+        var colW = (W - 12) / 4;
+        for (var c = 0; c < 4; c++) xTargets.push(6 + c * colW + (colW - w) / 2);
+        var nl = deskSnapValue(left, xTargets, TH);
+        var nt = deskSnapValue(top, yTargets, TH);
+        return {
+            left: deskClamp(nl, 0, Math.max(0, W - w)),
+            top: deskClamp(nt, 0, Math.max(0, H - h))
+        };
+    }
+
     function deskMoveDrag(x, y) {
         const d = deskDrag;
         if (!d) return;
         const prect = d.page.getBoundingClientRect();
         const w = d.hit.el.offsetWidth;
         const h = d.hit.el.offsetHeight;
-        const left = deskClamp(x - d.offX - prect.left, 0, Math.max(0, d.pw - w));
-        const top = deskClamp(y - d.offY - prect.top, 0, Math.max(0, d.ph - h));
+        let left = deskClamp(x - d.offX - prect.left, 0, Math.max(0, d.pw - w));
+        let top = deskClamp(y - d.offY - prect.top, 0, Math.max(0, d.ph - h));
+        if (d.hit.kind === 'app' || d.hit.kind === 'widget') {
+            const sn = deskSnapRect(d, left, top);
+            left = sn.left;
+            top = sn.top;
+        }
         d.hit.el.style.left = left + 'px';
         d.hit.el.style.top = top + 'px';
         d.left = left;

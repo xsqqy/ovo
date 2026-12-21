@@ -380,8 +380,29 @@
         '    color: #8C8C8C !important;',
         '    border-radius: 6px !important;',
         '    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;',
-        '}'
+        '}',
+        '/* 10. 引用：气泡内下方一块，虚线分隔，比正文小一号的浅灰字 */',
+        'html body .main-chat-area .message .reply-sep {',
+        '    border-top-color: rgba(0, 0, 0, 0.12) !important;',
+        '}',
+        'html body #chat-container .message-wrapper .message .reply-indicator,',
+        'html body #chat-container .message-wrapper .message .reply-indicator .reply-indicator-text {',
+        '    color: rgba(0, 0, 0, 0.42) !important;',
+        '    font-size: 14px !important;',
+        '}',
+        '/* 11. 输入框内的引用预览条 */',
+        'html body .input-area.reply-on {',
+        '    border-radius: 8px !important;',
+        '}',
+        'html body .input-area .rp-bar {',
+        '    background: rgba(0, 0, 0, 0.05) !important;',
+        '    border-radius: 6px !important;',
+        '}',
+        'html body .input-area .rp-text { color: #7F7F7F !important; }'
     ].join('\n');
+
+    /* 内置预设有改动时递增：老用户下次打开外观页会原地升级内置项的 CSS，不动用户自己的预设 */
+    var CHAT_BUILTIN_REV = 2;
 
     var CHAT_BUILTINS = [
         { id: 'pbuiltin-old-card', name: '经典字卡（旧版）', time: '内置 · 点「应用」启用', builtin: true, css: OLD_CARD_CSS },
@@ -394,19 +415,20 @@
         var s = (typeof settings !== 'undefined') ? settings : null;
         var list = chatItems();
         var seeded = (s && Array.isArray(s.__chatBuiltinSeeded)) ? s.__chatBuiltinSeeded.slice() : [];
+        var revStale = !s || s.__chatBuiltinRev !== CHAT_BUILTIN_REV;
         var changed = false;
         CHAT_BUILTINS.forEach(function (b) {
-            if (seeded.indexOf(b.id) !== -1) return;
+            if (seeded.indexOf(b.id) !== -1 && !revStale) return;
             var old = list.filter(function (x) { return x && (x.id === b.id || (x.name === b.name && x.time === '内置')); })[0];
             if (old) {
                 old.id = b.id; old.name = b.name; old.time = b.time; old.css = b.css; old.builtin = true;
             } else {
                 list.push({ id: b.id, name: b.name, time: b.time, builtin: true, css: b.css });
             }
-            seeded.push(b.id);
+            if (seeded.indexOf(b.id) === -1) seeded.push(b.id);
             changed = true;
         });
-        if (s) { try { s.__chatBuiltinSeeded = seeded; s.__chatUiSeeded = true; } catch (e) { } }
+        if (s) { try { s.__chatBuiltinSeeded = seeded; s.__chatUiSeeded = true; s.__chatBuiltinRev = CHAT_BUILTIN_REV; } catch (e) { } }
         if (changed) { MIRROR[CHAT_KEY] = list; persist(); }
     }
 
@@ -468,6 +490,17 @@
         el.classList.add('is-on');
         clearTimeout(el._timer);
         el._timer = setTimeout(function () { el.classList.remove('is-on'); }, 1800);
+    }
+
+    /* v95：恢复默认 —— 清空聊天界面 CSS 并立刻撤掉注入的 <style>，回到站点默认样式 */
+    function resetChatCss() {
+        var ta = chatTextarea();
+        if (ta) ta.value = '';
+        if (typeof settings !== 'undefined' && settings) settings.customChatUiCss = '';
+        window.applyCustomChatUiCss('');
+        persist();
+        setChatStatus('已恢复默认样式');
+        toast('已恢复默认聊天界面', 'success');
     }
 
     function exportChatCss() {
@@ -696,6 +729,14 @@
             exportBtn.addEventListener('click', function (event) {
                 event.preventDefault();
                 exportChatCss();
+            });
+        }
+
+        var resetBtn = $('chat-ui-preset-reset');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function (event) {
+                event.preventDefault();
+                resetChatCss();
             });
         }
 

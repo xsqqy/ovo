@@ -569,6 +569,8 @@ window.syncChatSettingsUI = function() {
     if (rrIconBtn) { rrIconBtn.className = rrStyle === 'icon' ? 'modal-btn modal-btn-primary' : 'modal-btn modal-btn-secondary'; rrIconBtn.style.cssText = 'padding:5px 12px;font-size:12px;'; }
     if (rrTextBtn) { rrTextBtn.className = rrStyle === 'text' ? 'modal-btn modal-btn-primary' : 'modal-btn modal-btn-secondary'; rrTextBtn.style.cssText = 'padding:5px 12px;font-size:12px;'; }
     if (typeof updatePinyinCardUI === 'function') { try { updatePinyinCardUI(); } catch (e) {} }
+    /* v95：分侧气泡大小滑块回填 */
+    try { if (window.OvoBubbleStyle && window.OvoBubbleStyle.paintSideSize) window.OvoBubbleStyle.paintSideSize(); } catch (e) {}
 };
 
 /* 打开聊天设置页：无论从设置里进还是从首页底栏进，都先同步一遍 UI */
@@ -931,7 +933,7 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                 const alwaysOn = !!settings.alwaysShowAvatar;
                 if (alwaysPill) alwaysPill.style.background = alwaysOn ? 'var(--accent-color)' : 'var(--border-color)';
                 if (alwaysKnob) alwaysKnob.style.right = alwaysOn ? '3px' : '23px';
-                if (alwaysStatus) alwaysStatus.textContent = alwaysOn ? '已开启 — 每条消息都显示头像' : '已关闭 — 仅首条消息显示';
+                if (alwaysStatus) alwaysStatus.textContent = alwaysOn ? '已开启 — 每条消息都显示头像' : '已关闭 — 按首/末条规则显示';
                 document.body.classList.toggle('always-show-avatar', alwaysOn);
 
                 const namePill = document.getElementById('partner-name-chat-pill');
@@ -945,7 +947,12 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                 document.body.classList.toggle('show-partner-name', nameOn);
 
                 updateAvatarPreview();
+                /* 头像规则面板（气泡 & CSS → 头像位置）与这里共用同一份 avatarRules，顺手刷一下 */
+                try {
+                    if (window.OvoBubbleStyle && window.OvoBubbleStyle.sync) window.OvoBubbleStyle.sync();
+                } catch (e) { }
             }
+            window.__ovoSyncLegacyAvatarUI = updateAvatarSettingsUI;
             updateAvatarSettingsUI();
 
             if (avatarToggle) {
@@ -976,7 +983,7 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                         try {
                             settings.avatarRules = settings.avatarRules || {};
                             ['partner', 'me'].forEach(side => {
-                                settings.avatarRules[side] = settings.avatarRules[side] || { pos: 'center', mode: 'first' };
+                                settings.avatarRules[side] = settings.avatarRules[side] || { pos: 'center', first: false, last: false, mode: 'each' };
                                 settings.avatarRules[side].pos = btn.dataset.pos;
                             });
                             if (window.OvoBubbleStyle && window.OvoBubbleStyle.apply) window.OvoBubbleStyle.apply();
@@ -1014,6 +1021,15 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
             if (alwaysAvatarToggle) {
                 alwaysAvatarToggle.addEventListener('click', () => {
                     settings.alwaysShowAvatar = !settings.alwaysShowAvatar;
+                    if (settings.alwaysShowAvatar) {
+                        /* v95：开启「每条消息都显示头像」= 两侧都取消首/末条限制 */
+                        try {
+                            const rr = window.ovoAvatarRules ? window.ovoAvatarRules() : (settings.avatarRules || {});
+                            ['partner', 'me'].forEach(side => {
+                                if (rr[side]) { rr[side].first = false; rr[side].last = false; rr[side].mode = 'each'; }
+                            });
+                        } catch (e) { }
+                    }
                     updateAvatarSettingsUI();
                     if (window.syncMessageAvatars) window.syncMessageAvatars();
                     throttledSaveData();

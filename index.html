@@ -389,7 +389,7 @@
 
     <title>传讯</title>
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261221b5">
+    <link rel="stylesheet" href="css/shop.css?v=20261221b6">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M18 24h28v18a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V24zm0 0l14 10 14-10' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="assets/avatar-me.jpg">
     <link rel="manifest" href="manifest.webmanifest">
@@ -405,24 +405,24 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261221b5">
-    <link rel="stylesheet" href="css/diary.css?v=20261221b5">
-    <link rel="stylesheet" href="css/home.css?v=20261221b5">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261221b5">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221b5">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261221b5">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221b5">
-    <link rel="stylesheet" href="css/moments.css?v=20261221b5">
-    <link rel="stylesheet" href="css/map.css?v=20261221b5">
-    <link rel="stylesheet" href="css/spark.css?v=20261221b5">
-    <link rel="stylesheet" href="css/call-records.css?v=20261221b5">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261221b5">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261221b5">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261221b5">
-    <link rel="stylesheet" href="css/polish.css?v=20261221b5">
-<link rel="stylesheet" href="css/chat-v2.css?v=20261221b5">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261221b5">
-    <link rel="stylesheet" href="css/perf.css?v=20261221b5">
+    <link rel="stylesheet" href="css/styles.css?v=20261221b6">
+    <link rel="stylesheet" href="css/diary.css?v=20261221b6">
+    <link rel="stylesheet" href="css/home.css?v=20261221b6">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261221b6">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221b6">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261221b6">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221b6">
+    <link rel="stylesheet" href="css/moments.css?v=20261221b6">
+    <link rel="stylesheet" href="css/map.css?v=20261221b6">
+    <link rel="stylesheet" href="css/spark.css?v=20261221b6">
+    <link rel="stylesheet" href="css/call-records.css?v=20261221b6">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261221b6">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261221b6">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261221b6">
+    <link rel="stylesheet" href="css/polish.css?v=20261221b6">
+<link rel="stylesheet" href="css/chat-v2.css?v=20261221b6">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261221b6">
+    <link rel="stylesheet" href="css/perf.css?v=20261221b6">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3045,7 +3045,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221b5 · v94</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221b6 · v95</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -3297,6 +3297,16 @@
             <div class="bz-slider-row">
                 <div class="bz-slider-head"><span>字体粗细</span><b id="bz-weight-value">400</b></div>
                 <input type="range" class="bz-range" id="bz-weight" min="300" max="700" step="100" value="400">
+            </div>
+
+            <div class="bz-slider-row">
+                <div class="bz-slider-head"><span>对方气泡大小</span><b id="bz-size-recv-value">100%</b></div>
+                <input type="range" class="bz-range" id="bz-size-recv" min="70" max="140" step="1" value="100">
+            </div>
+
+            <div class="bz-slider-row">
+                <div class="bz-slider-head"><span>我方气泡大小</span><b id="bz-size-sent-value">100%</b></div>
+                <input type="range" class="bz-range" id="bz-size-sent" min="70" max="140" step="1" value="100">
             </div>
         </div>
 
@@ -3593,16 +3603,19 @@
 .main-chat-area     聊天主区域      #chat-container    消息列表（.chat-container）
 .date-divider       日期分隔        .date-divider span 日期胶囊
 .message-wrapper    一条消息        .sent / .received  我方 / 对方
-.message-avatar     消息头像        .shape-circle / .shape-square
+.message-avatar     消息头像        .shape-circle / .shape-square（.hidden 隐藏占位）
 .message-content-wrapper            气泡 + 时间的外层
 .message            气泡本体        .message.message-sent / .message-received
                                     （可叠加 .rounded / .image-only）
+.reply-sep          引用虚线分隔    .reply-indicator   引用块（.reply-indicator-text）
 .message-meta       时间与已读      .timestamp / .read-receipt
-.message-meta-actions               快捷按钮组      .meta-action-btn
+.message-meta-actions               快捷按钮组（默认不显示，长按气泡浮出）
+.c2-actionfloat     长按浮出胶囊    .meta-action-btn   里面的引用/收藏/撤回/删除
 
 .typing-indicator   正在输入        #typing-indicator-wrapper
-.input-area-wrapper 输入区外层      .input-area        输入行
-.message-input      输入框                .send-btn          发送键
+.input-area-wrapper 输入区外层      .input-area        输入框（.reply-on = 引用预览显示中）
+#reply-preview-container            引用预览    .rp-bar / .rp-text / .rp-x
+.message-input      输入框          .send-btn          发送键
 .input-btn          输入行小按钮    .collapse-hideable 收纳后可隐藏的按钮
 #collapse-expand-btn 收纳/展开按钮  #collapsed-extras-panel  收纳面板
 .wx-extras-grid     收纳图标格      .wx-extra-item / .wx-extra-icon / .wx-extra-label</pre>
@@ -3621,6 +3634,11 @@
 
 气泡面板（可调层）  --bz-sent-bg  --bz-recv-bg  --bz-sent-border  --bz-recv-border
       --bz-pad-y  --bz-size  --bz-weight  --bz-r-sent  --bz-r-recv
+      --bz-size-recv  --bz-size-sent  --bz-pad-recv  --bz-pad-sent
+      --bz-padx-recv  --bz-padx-sent（分侧气泡大小）
+引用  --reply-quote-fg（气泡内引用文字色）
+头像  --in-chat-avatar-size  --avatar-align-me  --avatar-align-partner
+      --avatar-corner-radius（方形圆角）
 
 尺寸  --radius  --radius-sm  --radius-xs  --shadow
       --font-family  --font-size  --transition</pre>
@@ -3660,6 +3678,9 @@ html body #chat-container {
                 </button>
                 <button id="chat-ui-export" class="cz-btn" type="button">
                     <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M5 19h14"/></svg>导出 CSS 文件
+                </button>
+                <button id="chat-ui-preset-reset" class="cz-btn" type="button">
+                    <svg class="cz-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.4M4.5 4.2v4.6h4.6"/></svg>恢复默认
                 </button>
             </div>
 
@@ -4152,6 +4173,20 @@ html body #chat-container {
                             <span class="setting-pill-icon"><i class="fas fa-asterisk"></i></span>
                             <span class="setting-pill-label">戳一戳装饰符号 <span style="font-size:11px;color:var(--text-secondary);font-weight:400;" id="poke-symbol-desc">点击设置符号样式</span></span>
                             <i class="fas fa-chevron-right" style="color:var(--text-secondary);font-size:12px;flex-shrink:0;"></i>
+                        </div>
+                    </div>
+
+                    <p class="cs-group-label" style="margin-top:4px;">气泡大小</p>
+                    <div class="cs-card">
+                        <div class="cs-slider-row">
+                            <span class="cs-slider-label">对方气泡</span>
+                            <input type="range" min="70" max="140" step="1" value="100" class="font-size-slider" id="bubble-size-recv-slider">
+                            <span class="cs-slider-val" id="bubble-size-recv-value">100%</span>
+                        </div>
+                        <div class="cs-slider-row">
+                            <span class="cs-slider-label">我方气泡</span>
+                            <input type="range" min="70" max="140" step="1" value="100" class="font-size-slider" id="bubble-size-sent-slider">
+                            <span class="cs-slider-val" id="bubble-size-sent-value">100%</span>
                         </div>
                     </div>
                 </div>
@@ -5368,7 +5403,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261221b5';
+                    el.src = f + '?v=20261221b6';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5408,7 +5443,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261221b5';
+    var BUILD = '20261221b6';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

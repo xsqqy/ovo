@@ -1070,9 +1070,28 @@ html[data-theme="dark"] .message-sent {
     z-index: 100;
     white-space: nowrap;
 }
-.message-content-wrapper:hover .message-meta-actions {
-    opacity: 1;
-    transform: translateY(0);
+/* v95：手机上点击气泡不再弹出这条快捷操作栏（iOS 会把 :hover 粘住，看着像点一下就弹出来）。
+   只有真正带鼠标的设备悬停才显示；触屏设备改用「长按气泡」浮出操作胶囊 */
+@media (hover: hover) and (pointer: fine) {
+    .message-content-wrapper:hover .message-meta-actions {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+@media (hover: none), (pointer: coarse) {
+    .message-wrapper .message-meta-actions { display: none !important; }
+}
+/* 长按气泡不要弹出系统的拷贝 / 查询 / 翻译菜单，也不要选中文本 */
+#chat-container .message-wrapper,
+#chat-container .message-wrapper .message,
+#chat-container .message-wrapper .message *,
+#chat-container .message-wrapper .reply-indicator,
+#chat-container .message-wrapper .meta-action-btn,
+#chat-container .message-wrapper .message-meta {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-user-drag: none !important;
 }
 .message-wrapper.sent .message-meta-actions {
     left: 0;

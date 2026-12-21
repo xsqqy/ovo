@@ -1531,8 +1531,11 @@ window.openMoyuFromNotification = function () {
             if (typeof syncMessageAvatars === 'function') {
                 try { syncMessageAvatars(); } catch (e) { }
             }
-            if (sigChanged && Date.now() - __ovoLastRenderAt > 300) {
-                scheduleMessageRender(160);
+            if (sigChanged) {
+                /* v95：以前距上次重绘不足 300ms 时这次重绘会被直接丢掉（连开关两次头像就永远不刷新）。
+                   现在改成延后到冷却结束再排一次 */
+                var _wait = Math.max(0, 300 - (Date.now() - __ovoLastRenderAt));
+                scheduleMessageRender(160 + _wait);
             }
         };
 
@@ -1593,6 +1596,61 @@ window.openMoyuFromNotification = function () {
                 }
             }
         };
+
+/* ============================================================
+   v95：头像规则唯一真相源
+   avatarRules[side] = { pos: 'top'|'center'|'bottom'|'custom', first: bool, last: bool }
+   - first / last 都关 → 全部消息都显示头像（用户明确要求：不选首/末条 = 全显示）
+   - first 开 → 同一段连续消息只给第一条显示头像
+   - last 开 → 同一段连续消息只给最后一条显示头像
+   - 两个都开 → 只显示这段的第一条和最后一条
+   - 旧数据里只有 mode('first'|'last'|'each') 的，自动迁移成 first/last 布尔值
+   ============================================================ */
+function ovoAvatarRules() {
+    var s = (typeof settings !== 'undefined' && settings) ? settings : {};
+    if (!s.avatarRules || typeof s.avatarRules !== 'object') s.avatarRules = {};
+    var r = s.avatarRules;
+    ['partner', 'me'].forEach(function (side) {
+        var o = r[side];
+        if (!o || typeof o !== 'object') {
+            o = r[side] = { pos: (s.inChatAvatarPosition && s.inChatAvatarPosition !== 'custom') ? s.inChatAvatarPosition : 'center', mode: 'each' };
+        }
+        if (o.first === undefined && o.last === undefined) {
+            var m = o.mode || 'each';
+            o.first = (m === 'first');
+            o.last = (m === 'last');
+        }
+        o.first = !!o.first;
+        o.last = !!o.last;
+        if (!o.pos) o.pos = 'center';
+        o.mode = 'each';
+    });
+    return r;
+}
+window.ovoAvatarRules = ovoAvatarRules;
+
+function ovoAvatarWithin60(a, b) {
+    if (!a || !b) return false;
+    if (a.sender !== b.sender || a.type === 'system' || b.type === 'system') return false;
+    return Math.abs(new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) < 60000;
+}
+
+function ovoAvatarShouldHide(msg, prevMsg, nextMsg) {
+    var s = (typeof settings !== 'undefined' && settings) ? settings : {};
+    if (s.inChatAvatarEnabled === false) return true;
+    if (s.alwaysShowAvatar) return false;
+    var side = msg.sender === 'user' ? 'me' : 'partner';
+    var r = (typeof ovoAvatarRules === 'function') ? ovoAvatarRules()[side] : null;
+    if (!r) return false;
+    var notFirst = ovoAvatarWithin60(prevMsg, msg);
+    var notLast = ovoAvatarWithin60(msg, nextMsg);
+    var hide = false;
+    if (r.first && r.last) hide = notFirst && notLast;   /* 两个都开：只显示这段的首条与末条，中间隐藏 */
+    else if (r.first) hide = notFirst;                    /* 仅首条 */
+    else if (r.last) hide = notLast;                      /* 仅末条 */
+    return hide;
+}
+window.ovoAvatarShouldHide = ovoAvatarShouldHide;
 
 function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     const fragment = new DocumentFragment();
@@ -1659,37 +1717,15 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
 
     const avatarDiv = document.createElement('div');
     avatarDiv.className = 'message-avatar';
-    if (settings.inChatAvatarPosition === 'custom' && settings.inChatAvatarCustomOffset !== undefined) {
-        avatarDiv.style.marginTop = settings.inChatAvatarCustomOffset + 'px';
-    }
-
+    /* v95：头像内容始终建好（图片 / 形状 / 头像框），显隐只由 display 与 .hidden 控制。
+       这样「显示头像」「仅首条/末条」「每条都显示」随时切换都能立刻看到正确的头像，
+       不会再出现「打开了显示头像却是一块空白」的情况 */
     const groupMember = (msg.sender !== 'user' && typeof getGroupMemberForMessage === 'function') ? getGroupMemberForMessage(msg.id) : null;
-
-    if (settings.inChatAvatarEnabled) {
-        const isSameSenderGroup = groupMember && lastSenderRef.current === 'group_' + (groupMember ? groupMember.name : '');
-        const isSameSenderNormal = !groupMember && msg.sender === lastSenderRef.current;
-        /* 头像显示规则：默认第一条；可在「气泡和 CSS → 头像位置」按侧切换首条/末条 */
-        let bzMode = 'first';
-        try {
-            const rules = settings.avatarRules || {};
-            const side = msg.sender === 'user' ? 'me' : 'partner';
-            if (rules[side] && rules[side].mode) bzMode = rules[side].mode;
-        } catch (e) { }
-        const within60 = (a, b) => {
-            if (!a || !b) return false;
-            if (a.sender !== b.sender || a.type === 'system' || b.type === 'system') return false;
-            return Math.abs(new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) < 60000;
-        };
-        let hideByRule;
-        if (bzMode === 'each') hideByRule = false;
-        else if (bzMode === 'last') hideByRule = within60(msg, nextMsg);
-        else hideByRule = within60(prevMsg, msg);
-        const shouldHide = settings.alwaysShowAvatar ? false : hideByRule;
-        if (shouldHide) {
-            avatarDiv.classList.add('hidden');
-        } else if (groupMember) {
+    const isUserAvatar = msg.sender === 'user';
+    (function buildAvatarContent() {
+        ['circle', 'square', 'pentagon', 'heart'].forEach(s => avatarDiv.classList.remove('shape-' + s));
+        if (groupMember) {
             const groupAvatarShape = settings.partnerAvatarShape || 'circle';
-            ['circle', 'square', 'pentagon', 'heart'].forEach(s => avatarDiv.classList.remove('shape-' + s));
             if (groupAvatarShape !== 'none') avatarDiv.classList.add('shape-' + groupAvatarShape);
             if (groupMember.avatar) {
                 avatarDiv.innerHTML = `<img src="${groupMember.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
@@ -1697,18 +1733,21 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
                 const initials = (groupMember.name || '?').charAt(0).toUpperCase();
                 avatarDiv.innerHTML = `<div style="width:100%;height:100%;background:var(--accent-color);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;">${initials}</div>`;
             }
-        } else {
-            const isUser = msg.sender === 'user';
-            const avatarElement = isUser ? DOMElements.me.avatar : DOMElements.partner.avatar;
-            const frameSettings = isUser ? settings.myAvatarFrame : settings.partnerAvatarFrame;
-            const avatarShape = isUser ? (settings.myAvatarShape || 'circle') : (settings.partnerAvatarShape || 'circle');
-            avatarDiv.innerHTML = avatarElement.innerHTML;
-            applyAvatarFrame(avatarDiv, frameSettings);
-            ['circle', 'square', 'pentagon', 'heart'].forEach(s => avatarDiv.classList.remove('shape-' + s));
-            if (avatarShape !== 'none') avatarDiv.classList.add('shape-' + avatarShape);
+            return;
         }
-    } else {
+        const avatarElement = isUserAvatar ? DOMElements.me.avatar : DOMElements.partner.avatar;
+        const frameSettings = isUserAvatar ? settings.myAvatarFrame : settings.partnerAvatarFrame;
+        const avatarShape = isUserAvatar ? (settings.myAvatarShape || 'circle') : (settings.partnerAvatarShape || 'circle');
+        avatarDiv.innerHTML = avatarElement ? avatarElement.innerHTML : '';
+        try { applyAvatarFrame(avatarDiv, frameSettings); } catch (e) { }
+        if (avatarShape && avatarShape !== 'none') avatarDiv.classList.add('shape-' + avatarShape);
+    })();
+    if (settings.inChatAvatarEnabled === false) {
         avatarDiv.style.display = 'none';
+    } else {
+        avatarDiv.style.display = '';
+        const hideByRule = (typeof ovoAvatarShouldHide === 'function') ? ovoAvatarShouldHide(msg, prevMsg, nextMsg) : false;
+        avatarDiv.classList.toggle('hidden', !!hideByRule);
     }
 
     // 对方消息头像添加长按艾特功能
@@ -1760,11 +1799,14 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         }
     }
 
+    /* v95：引用不再放到气泡顶部。正文在上，下方虚线分隔 + 引用文字（图三→图五要求） */
     let messageHTML = '';
+    let quoteHTML = '';
     if (msg.replyTo) {
-        const repliedText = msg.replyTo.text || (msg.replyTo.image ? '🖼 图片' : '[消息]');
+        const escQ = (window.escapeHtml || (s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')));
+        const repliedText = msg.replyTo.text || (msg.replyTo.image ? '图片' : '消息');
         const repliedSender = msg.replyTo.sender === 'user' ? (settings.myName || '我') : (settings.partnerName || '对方');
-        messageHTML += `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" style="cursor:pointer;" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-sender">${repliedSender}</span><span class="reply-indicator-text">${repliedText}</span></div>`;
+        quoteHTML = `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-text">${escQ(repliedText)}</span></div>`;
     }
 
     const isImageOnly = !msg.text && !!msg.image;
@@ -1796,6 +1838,9 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         content = window.renderRedPacketMessage ? window.renderRedPacketMessage(msg) : '<div style="padding:10px;color:#c4453c;">红包消息</div>';
     } else if (msg.image) content += `<img src="${msg.image}" class="message-image${isImageOnly ? ' message-image-only' : ''}" alt="图片" style="max-width:${isImageOnly ? '100px' : '100px'}; border-radius: 12px;${!isImageOnly ? ' margin-top: 6px;' : ''} cursor: pointer;" onclick="viewImage('${msg.image}')">`;
     messageHTML += content;
+    if (quoteHTML) {
+        messageHTML += `<div class="reply-sep" aria-hidden="true"></div>` + quoteHTML;
+    }
 
     const messageDiv = document.createElement('div');
     if (isRedPacket || isImageOnly) {
@@ -1959,14 +2004,8 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         if (!showTimestamp && !metaHTML.includes('timestamp')) {
             metaDiv.style.height = 'auto';
             metaDiv.style.marginTop = '2px';
-            if (settings.inChatAvatarPosition !== 'top') {
-                avatarDiv.style.marginBottom = '18px';
-            }
-        } else {
-            if (settings.inChatAvatarPosition !== 'top') {
-                avatarDiv.style.marginBottom = '26px';
-            }
         }
+        /* v95：删掉给头像塞 inline marginBottom 的旧 hack —— 它让「居中/顶部/底部」永远对不齐 */
         metaDiv.innerHTML = metaHTML;
         // 功能栏绑定在消息头部（messageDiv 之前）
         contentWrapper.append(messageDiv, actionsDiv, metaDiv);
@@ -2090,8 +2129,7 @@ function syncMessageAvatars() {
 
     var s = settings || {};
     var inChat = s.inChatAvatarEnabled !== false;
-    var rules = s.avatarRules || {};
-    var always = !!s.alwaysShowAvatar;
+    var rules = (typeof ovoAvatarRules === 'function') ? ovoAvatarRules() : (s.avatarRules || {});
     var customOffset = (s.inChatAvatarPosition === 'custom' && s.inChatAvatarCustomOffset !== undefined)
         ? s.inChatAvatarCustomOffset
         : null;
@@ -2099,12 +2137,6 @@ function syncMessageAvatars() {
     var idIndex = {};
     for (var i = 0; i < messages.length; i++) {
         idIndex[String(messages[i].id)] = i;
-    }
-
-    function within60(a, b) {
-        if (!a || !b) return false;
-        if (a.sender !== b.sender || a.type === 'system' || b.type === 'system') return false;
-        return Math.abs(new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) < 60000;
     }
 
     Array.prototype.forEach.call(wraps, function (w) {
@@ -2115,17 +2147,22 @@ function syncMessageAvatars() {
         av.style.marginTop = (customOffset === null ? '' : customOffset + 'px');
 
         var idx = idIndex[String(w.dataset.id)];
-        if (idx === undefined) return;
+        if (idx === undefined) { av.classList.remove('hidden'); return; }
         var msg = messages[idx];
+        var hide = (typeof ovoAvatarShouldHide === 'function')
+            ? ovoAvatarShouldHide(msg, messages[idx - 1], messages[idx + 1])
+            : false;
+        av.classList.toggle('hidden', !!hide);
+
+        /* 形状也在这里兜底同步（长按 / 面板切换形状时不用整段重建） */
         var side = msg.sender === 'user' ? 'me' : 'partner';
-        var mode = (rules[side] && rules[side].mode) || 'first';
-        var hide;
-        if (mode === 'each') hide = false;
-        else if (mode === 'last') hide = within60(msg, messages[idx + 1]);
-        else hide = within60(messages[idx - 1], msg);
-        if (always) hide = false;
-        if (hide) av.classList.add('hidden');
-        else av.classList.remove('hidden');
+        var shape = (side === 'me' ? (s.myAvatarShape || 'circle') : (s.partnerAvatarShape || 'circle'));
+        if (shape && shape !== 'none') {
+            ['circle', 'square', 'pentagon', 'heart'].forEach(function (sh) {
+                if (sh !== shape) av.classList.remove('shape-' + sh);
+            });
+            av.classList.add('shape-' + shape);
+        }
     });
 }
 window.syncMessageAvatars = syncMessageAvatars;
@@ -2263,25 +2300,41 @@ const addMessage = (message) => {
             });
         }
 
+        /* v95：引用预览移进输入框内部，做成一条干净的浅灰条（图五样式）：
+           上面引用文字 + 右侧黑色圆形 ×，下面是原本的输入行 */
         window.updateReplyPreview = function() {
             const container = DOMElements.replyPreviewContainer;
             if (!container) return;
+            const inputArea = document.querySelector('.input-area');
             if (!currentReplyTo) {
                 container.innerHTML = '';
                 container.style.display = 'none';
+                if (inputArea) inputArea.classList.remove('reply-on');
                 return;
             }
-            const senderName = currentReplyTo.sender === 'user' ? (settings.myName || '我') : (settings.partnerName || '对方');
-            const previewText = currentReplyTo.text ? currentReplyTo.text.slice(0, 40) : '🖼 图片';
-            container.style.display = 'flex';
-            container.innerHTML = `
-                <div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(var(--accent-color-rgb),0.07);border-left:3px solid var(--accent-color);border-radius:0 8px 8px 0;width:100%;">
-                    <div style="flex:1;min-width:0;">
-                        <span style="font-size:11px;color:var(--accent-color);font-weight:600;">回复 ${senderName}</span>
-                        <div style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${previewText}</div>
-                    </div>
-                    <button onclick="currentReplyTo=null;window.updateReplyPreview();" style="background:none;border:none;cursor:pointer;color:var(--text-secondary);padding:2px 4px;font-size:14px;">✕</button>
-                </div>`;
+            const previewText = currentReplyTo.text ? String(currentReplyTo.text).replace(/\s+/g, ' ').slice(0, 60) : (currentReplyTo.image ? '图片' : '消息');
+            container.style.display = 'block';
+            container.innerHTML = '';
+            const bar = document.createElement('div');
+            bar.className = 'rp-bar';
+            const txt = document.createElement('span');
+            txt.className = 'rp-text';
+            txt.textContent = previewText;
+            const x = document.createElement('button');
+            x.type = 'button';
+            x.className = 'rp-x';
+            x.setAttribute('aria-label', '取消引用');
+            x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+            x.addEventListener('click', function(ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                currentReplyTo = null;
+                window.updateReplyPreview();
+            });
+            bar.appendChild(txt);
+            bar.appendChild(x);
+            container.appendChild(bar);
+            if (inputArea) inputArea.classList.add('reply-on');
         };
         function updateReplyPreview() { window.updateReplyPreview(); }
 

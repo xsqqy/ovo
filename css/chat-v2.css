@@ -1592,9 +1592,11 @@ html[data-bz="1"] body #css-live-preview .message-sent {
     background-color: var(--bz-sent-bg, #D9CEE5) !important;
     border-color: var(--bz-sent-border, #D9CEE5) !important;
     color: var(--c2-bubble-text, #2B2431) !important;
-    padding-top: var(--bz-pad-y, 6px) !important;
-    padding-bottom: var(--bz-pad-y, 6px) !important;
-    font-size: var(--bz-size, 17px) !important;
+    padding-top: var(--bz-pad-sent, var(--bz-pad-y, 6px)) !important;
+    padding-bottom: var(--bz-pad-sent, var(--bz-pad-y, 6px)) !important;
+    padding-left: var(--bz-padx-sent, 11px) !important;
+    padding-right: var(--bz-padx-sent, 11px) !important;
+    font-size: var(--bz-size-sent, var(--bz-size, 17px)) !important;
     font-weight: var(--bz-weight, 400) !important;
     border-top-left-radius: var(--bz-r-sent, 9px) !important;
     border-top-right-radius: var(--bz-r-sent, 9px) !important;
@@ -1609,9 +1611,11 @@ html[data-bz="1"] body #css-live-preview .message-received {
     background-color: var(--bz-recv-bg, #D9CEE5) !important;
     border-color: var(--bz-recv-border, #D9CEE5) !important;
     color: var(--c2-bubble-text, #2B2431) !important;
-    padding-top: var(--bz-pad-y, 6px) !important;
-    padding-bottom: var(--bz-pad-y, 6px) !important;
-    font-size: var(--bz-size, 17px) !important;
+    padding-top: var(--bz-pad-recv, var(--bz-pad-y, 6px)) !important;
+    padding-bottom: var(--bz-pad-recv, var(--bz-pad-y, 6px)) !important;
+    padding-left: var(--bz-padx-recv, 11px) !important;
+    padding-right: var(--bz-padx-recv, 11px) !important;
+    font-size: var(--bz-size-recv, var(--bz-size, 17px)) !important;
     font-weight: var(--bz-weight, 400) !important;
     border-top-left-radius: var(--bz-r-recv, 9px) !important;
     border-top-right-radius: var(--bz-r-recv, 9px) !important;
@@ -2068,4 +2072,154 @@ html[data-ovo-hidden="1"] *::after {
 #chat-container[data-rendered="1"] .message-wrapper {
     animation: none !important;
     opacity: 1 !important;
+}
+
+/* ============================================================
+   v95：引用改版（气泡内虚线分隔）+ 输入框内引用条 + 头像对齐兜底
+   ============================================================ */
+
+/* ---------- 1. 气泡内引用：上面正文 / 下面引用，中间虚线，无左侧竖线 ---------- */
+#chat-container .message-wrapper .message .reply-sep {
+    display: block;
+    height: 0;
+    margin: 7px 0 6px;
+    padding: 0;
+    border: 0;
+    border-top: 1px dashed var(--reply-sep-color, rgba(43, 36, 49, 0.24));
+    background: none !important;
+    opacity: 1;
+}
+#chat-container .message-wrapper .message .reply-indicator {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-left: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    cursor: pointer;
+    overflow: hidden;
+    text-align: inherit;
+    transition: opacity 0.18s;
+}
+#chat-container .message-wrapper .message .reply-indicator:hover,
+#chat-container .message-wrapper .message .reply-indicator:active {
+    background: transparent !important;
+    opacity: 0.72 !important;
+}
+#chat-container .message-wrapper .message .reply-indicator .reply-indicator-text {
+    display: block;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    font-size: 0.84em !important;
+    line-height: 1.4 !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    letter-spacing: 0.1px;
+    color: var(--reply-quote-fg, rgba(43, 36, 49, 0.55)) !important;
+    opacity: 1 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html[data-chat-night="1"] #chat-container .message-wrapper .message .reply-sep {
+    border-top-color: rgba(255, 255, 255, 0.18) !important;
+}
+html[data-chat-night="1"] #chat-container .message-wrapper .message .reply-indicator .reply-indicator-text {
+    color: rgba(232, 227, 239, 0.55) !important;
+}
+
+/* ---------- 2. 引用预览条：搬进输入框内部（浅灰条 + 右侧黑色圆形 ×） ---------- */
+html body .input-area {
+    flex-wrap: wrap !important;
+    align-items: flex-end !important;
+    transition: border-radius 0.18s ease, padding 0.18s ease;
+}
+html body .input-area #reply-preview-container {
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+    order: -1;
+    padding: 0 0 6px 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+}
+html body .input-area.reply-on {
+    border-radius: 22px !important;
+    padding: 8px 8px 6px 10px !important;
+    align-items: center !important;
+}
+html body .input-area .rp-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 10px 9px 12px;
+    background: #E9E8ED;
+    border-radius: 12px;
+    min-height: 38px;
+}
+html body .input-area .rp-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.3;
+    font-weight: 400;
+    color: #3A3742;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-user-select: none;
+    user-select: none;
+}
+html body .input-area .rp-x {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #1C1C1E;
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+html body .input-area .rp-x svg {
+    width: 12px;
+    height: 12px;
+    display: block;
+    fill: none;
+    stroke: #FFFFFF;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+}
+html body .input-area .rp-x:active { transform: scale(0.92); }
+html[data-chat-night="1"] body .input-area .rp-bar { background: #26242C !important; }
+html[data-chat-night="1"] body .input-area .rp-text { color: #D9D3E3 !important; }
+html[data-chat-night="1"] body .input-area .rp-x { background: #EDEAF2 !important; }
+html[data-chat-night="1"] body .input-area .rp-x svg { stroke: #1A191F !important; }
+
+/* ---------- 3. 头像对齐兜底：顶 / 中 / 底 由 --avatar-align-* 决定，头像不自己偏移 ---------- */
+html body #chat-container .message-wrapper { align-items: var(--avatar-align-me, var(--avatar-align, center)); }
+html body #chat-container .message-wrapper.received { align-items: var(--avatar-align-partner, var(--avatar-align, center)); }
+html body #chat-container .message-wrapper.sent { align-items: var(--avatar-align-me, var(--avatar-align, center)); }
+html body #chat-container .message-wrapper .message-avatar {
+    align-self: auto;
+    margin-bottom: 0;
+}
+html body #chat-container .message-wrapper .message-avatar.hidden {
+    visibility: hidden !important;
+}
+body.always-show-avatar #chat-container .message-wrapper .message-avatar.hidden {
+    visibility: visible !important;
 }

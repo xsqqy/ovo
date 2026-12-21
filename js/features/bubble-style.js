@@ -15,12 +15,16 @@
         fontSize: 17,
         radiusRecv: 9,
         radiusSent: 9,
-        weight: 400
+        weight: 400,
+        /* v95：分侧气泡大小（百分比，100 = 默认；只缩放气泡本身的行高/内距/字号） */
+        sizeRecv: 100,
+        sizeSent: 100
     };
 
+    /* v95：默认（不勾首/末条）= 所有消息都显示头像 */
     var AVATAR_DEFAULT = {
-        partner: { pos: 'center', mode: 'first' },
-        me: { pos: 'center', mode: 'first' }
+        partner: { pos: 'center', first: false, last: false },
+        me: { pos: 'center', first: false, last: false }
     };
 
     function S() {
@@ -42,20 +46,31 @@
         Object.keys(DEFAULTS).forEach(function (k) {
             if (o[k] === undefined || o[k] === null || o[k] === '') o[k] = DEFAULTS[k];
         });
+        o.padY = Number(o.padY); o.fontSize = Number(o.fontSize);
+        o.radiusRecv = Number(o.radiusRecv); o.radiusSent = Number(o.radiusSent);
+        o.weight = Number(o.weight);
+        o.sizeRecv = Number(o.sizeRecv) || 100;
+        o.sizeSent = Number(o.sizeSent) || 100;
         return o;
     }
 
     function rules() {
+        /* 统一走 core.js 的 ovoAvatarRules（first / last 布尔），旧 mode 自动迁移 */
+        if (typeof window.ovoAvatarRules === 'function') {
+            var r = window.ovoAvatarRules();
+            ['partner', 'me'].forEach(function (side) {
+                if (!r[side]) r[side] = { pos: 'center', first: false, last: false, mode: 'each' };
+            });
+            return r;
+        }
         var s = S();
         if (!s.avatarRules || typeof s.avatarRules !== 'object') s.avatarRules = {};
-        /* 老设置里只有全局头像位置：第一次迁移时继承过来，避免升级后位置被重置成居中 */
         var legacyPos = s.inChatAvatarPosition || AVATAR_DEFAULT.partner.pos;
         ['partner', 'me'].forEach(function (side) {
             if (!s.avatarRules[side] || typeof s.avatarRules[side] !== 'object') {
-                s.avatarRules[side] = { pos: legacyPos, mode: AVATAR_DEFAULT[side].mode };
+                s.avatarRules[side] = { pos: legacyPos, first: false, last: false, mode: 'each' };
             }
             if (!s.avatarRules[side].pos) s.avatarRules[side].pos = legacyPos;
-            if (!s.avatarRules[side].mode) s.avatarRules[side].mode = AVATAR_DEFAULT[side].mode;
         });
         return s.avatarRules;
     }
@@ -73,8 +88,30 @@
         r.style.setProperty('--bz-weight', String(o.weight));
         r.style.setProperty('--bz-r-sent', o.radiusSent + 'px');
         r.style.setProperty('--bz-r-recv', o.radiusRecv + 'px');
+        /* 分侧尺寸：字号 / 上下内距 / 左右内距一起等比缩放 */
+        var sr = Math.max(60, Math.min(160, o.sizeRecv)) / 100;
+        var ss = Math.max(60, Math.min(160, o.sizeSent)) / 100;
+        r.style.setProperty('--bz-size-recv', (o.fontSize * sr).toFixed(2) + 'px');
+        r.style.setProperty('--bz-size-sent', (o.fontSize * ss).toFixed(2) + 'px');
+        r.style.setProperty('--bz-pad-recv', (o.padY * sr).toFixed(2) + 'px');
+        r.style.setProperty('--bz-pad-sent', (o.padY * ss).toFixed(2) + 'px');
+        r.style.setProperty('--bz-padx-recv', (11 * sr).toFixed(2) + 'px');
+        r.style.setProperty('--bz-padx-sent', (11 * ss).toFixed(2) + 'px');
         if (o.touched) r.setAttribute('data-bz', '1');
     }
+
+    function setSideSize(side, val) {
+        var o = state();
+        var n = Math.max(70, Math.min(140, parseInt(val, 10) || 100));
+        if (side === 'sent' || side === 'me') o.sizeSent = n;
+        else o.sizeRecv = n;
+        o.touched = true;
+        applyBubbles();
+        paintSideSizeUI();
+        save();
+        return n;
+    }
+    window.ovoSetBubbleSideSize = setSideSize;
 
     function syncPreview() {
         var p = rules();
@@ -90,9 +127,15 @@
         });
     }
 
-    /* 旧的「每条消息都显示头像」会压过首/末条规则：动新开关时就把它关掉 */
-    function relaxLegacyEach() {
+    /* 旧的「每条消息都显示头像」会压过首/末条规则：动新开关时就把它关掉，
+       同时把两侧的 first/last 归零（= 全部显示） */
+    function relaxLegacyEach(allEach) {
         var s = S();
+        if (allEach) {
+            var rr = rules();
+            ['partner', 'me'].forEach(function (side) { rr[side].first = false; rr[side].last = false; });
+            paintAvatarUI();
+        }
         if (!s.alwaysShowAvatar) return;
         s.alwaysShowAvatar = false;
         document.body.classList.remove('always-show-avatar');
@@ -101,7 +144,7 @@
         var status = document.getElementById('always-avatar-status');
         if (pill) pill.style.background = 'var(--border-color)';
         if (knob) knob.style.right = '23px';
-        if (status) status.textContent = '已关闭 — 仅首条消息显示';
+        if (status) status.textContent = '已关闭 — 按首/末条规则显示';
     }
 
     /* v91：不再重建整段聊天，只把头像显隐就地刷一遍（位置靠 CSS 变量） */
@@ -118,8 +161,12 @@
         var root = document.documentElement;
         root.style.setProperty('--avatar-align-partner', ALIGN[r.partner.pos] || 'center');
         root.style.setProperty('--avatar-align-me', ALIGN[r.me.pos] || 'center');
-        root.setAttribute('data-avatar-mode-partner', r.partner.mode || 'first');
-        root.setAttribute('data-avatar-mode-me', r.me.mode || 'first');
+        root.setAttribute('data-avatar-mode-partner', r.partner.first ? 'first' : (r.partner.last ? 'last' : 'each'));
+        root.setAttribute('data-avatar-mode-me', r.me.first ? 'first' : (r.me.last ? 'last' : 'each'));
+        root.setAttribute('data-avatar-first-partner', r.partner.first ? '1' : '0');
+        root.setAttribute('data-avatar-last-partner', r.partner.last ? '1' : '0');
+        root.setAttribute('data-avatar-first-me', r.me.first ? '1' : '0');
+        root.setAttribute('data-avatar-last-me', r.me.last ? '1' : '0');
         syncPreview();
     }
 
@@ -184,6 +231,22 @@
         paintSlider('radius-recv', o.radiusRecv, 'px');
         paintSlider('radius-sent', o.radiusSent, 'px');
         paintSlider('weight', o.weight, '');
+        paintSideSizeUI();
+    }
+
+    /* 分侧气泡大小：外观「气泡尺寸」和聊天设置「显示」两处滑块同步显示 */
+    function paintSideSizeUI() {
+        var o = state();
+        function setPair(sliderId, valueId, val) {
+            var s = document.getElementById(sliderId);
+            if (s) s.value = val;
+            var v = document.getElementById(valueId);
+            if (v) v.textContent = val + '%';
+        }
+        setPair('bz-size-recv', 'bz-size-recv-value', o.sizeRecv);
+        setPair('bz-size-sent', 'bz-size-sent-value', o.sizeSent);
+        setPair('bubble-size-recv-slider', 'bubble-size-recv-value', o.sizeRecv);
+        setPair('bubble-size-sent-slider', 'bubble-size-sent-value', o.sizeSent);
     }
 
     function paintAvatarUI() {
@@ -196,8 +259,9 @@
                 });
             }
             document.querySelectorAll('.bz-toggle-row[data-side="' + side + '"]').forEach(function (row) {
-                row.classList.toggle('on', row.dataset.mode === r[side].mode);
-                row.dataset.state = row.dataset.mode === r[side].mode ? 'on' : 'off';
+                var on = row.dataset.mode === 'first' ? !!r[side].first : !!r[side].last;
+                row.classList.toggle('on', on);
+                row.dataset.state = on ? 'on' : 'off';
             });
         });
     }
@@ -235,6 +299,8 @@
                 o.touched = true;
                 applyBubbles();
                 save();
+            } else if (t.id === 'bz-size-recv' || t.id === 'bz-size-sent') {
+                setSideSize(t.id === 'bz-size-sent' ? 'sent' : 'recv', t.value);
             }
         });
 
@@ -269,10 +335,16 @@
                 var side2 = row.dataset.side;
                 var r2 = rules();
                 var mode = row.dataset.mode;
-                r2[side2].mode = (r2[side2].mode === mode) ? 'each' : mode;
+                /* v95：首/末条各自独立开关；都关 = 全部消息都显示头像 */
+                if (mode === 'first') r2[side2].first = !r2[side2].first;
+                else r2[side2].last = !r2[side2].last;
                 relaxLegacyEach();
                 applyAvatars();
                 paintAvatarUI();
+                /* 旧面板的「每条消息都显示头像」被联动关掉后，状态文案也刷一下 */
+                try {
+                    if (typeof window.__ovoSyncLegacyAvatarUI === 'function') window.__ovoSyncLegacyAvatarUI();
+                } catch (err) { }
                 rerenderChat();
                 save();
                 return;
@@ -286,6 +358,17 @@
                 }
             }
         });
+
+        /* v95：聊天设置弹窗「显示」里的分侧气泡大小滑块（不在外观页容器内，单独挂 document） */
+        if (!window.__ovoSideSizeBound) {
+            window.__ovoSideSizeBound = true;
+            document.addEventListener('input', function (e) {
+                var t = e.target;
+                if (!t || !t.id) return;
+                if (t.id === 'bubble-size-recv-slider') setSideSize('recv', t.value);
+                else if (t.id === 'bubble-size-sent-slider') setSideSize('sent', t.value);
+            });
+        }
     }
 
     /* ---------- 结构整理 ---------- */
@@ -366,5 +449,5 @@
     setTimeout(boot, 800);
     setTimeout(boot, 2000);
 
-    window.OvoBubbleStyle = { apply: applyAll, state: state, rules: rules, sync: syncAll };
+    window.OvoBubbleStyle = { apply: applyAll, state: state, rules: rules, sync: syncAll, setSideSize: setSideSize, paintSideSize: paintSideSizeUI };
 })();

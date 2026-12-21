@@ -654,6 +654,20 @@
         var timer = null;
         var startX = 0, startY = 0;
 
+        /* v95：长按气泡不要弹系统菜单（拷贝 / 查询 / 翻译 / 搜索网页…），只由我们自己的浮条接管 */
+        container.addEventListener('contextmenu', function (e) {
+            var w = e.target && e.target.closest ? e.target.closest('.message-wrapper') : null;
+            if (w) { e.preventDefault(); }
+        });
+        container.addEventListener('selectstart', function (e) {
+            var w = e.target && e.target.closest ? e.target.closest('.message-wrapper') : null;
+            if (w) { e.preventDefault(); }
+        });
+        container.addEventListener('dragstart', function (e) {
+            var w = e.target && e.target.closest ? e.target.closest('.message-wrapper') : null;
+            if (w) { e.preventDefault(); }
+        });
+
         container.addEventListener('touchstart', function (e) {
             var wrapper = e.target.closest ? e.target.closest('.message-wrapper') : null;
             if (!wrapper || e.target.closest('.message-meta-actions')) return;
@@ -674,6 +688,20 @@
             if (floatBar && !floatBar.contains(e.target)) closeFloat();
         }, { passive: true });
         container.addEventListener('scroll', closeFloat, { passive: true });
+    }
+
+    /* v95：把引用预览条从输入框「上方」搬进输入框内部（成为输入框第一行） */
+    function hookReplyInside() {
+        var rp = document.getElementById('reply-preview-container');
+        var area = document.querySelector('.main-chat-area .input-area') || document.querySelector('.input-area');
+        if (!rp || !area) return;
+        if (rp.parentElement !== area) {
+            area.insertBefore(rp, area.firstChild);
+        }
+        if (!area.dataset.rpHooked) {
+            area.dataset.rpHooked = '1';
+            area.classList.toggle('reply-on', rp.childElementCount > 0 && getComputedStyle(rp).display !== 'none');
+        }
     }
 
     /* 键盘弹起后：壳子缩短，把最新消息顶到输入框上方 */
@@ -709,6 +737,7 @@
         safe(syncDaily);
         safe(inputIcons);
         safe(hookLongPress);
+        safe(hookReplyInside);
     }
 
     /* v92：没有页面打开时基本不干活（省掉每 2.4s 一次的全量标题/昵称扫描） */
