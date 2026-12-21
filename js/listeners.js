@@ -91,11 +91,11 @@ if (target.classList.contains('delete-btn')) {
     return;
 }
                 if (target.classList.contains('recall-btn')) {
-                    // 检查是否在5分钟内
+                    // v98：2 分钟内可撤回，超时不可撤回
                     if (message.timestamp) {
                         var elapsed = Date.now() - new Date(message.timestamp).getTime();
-                        if (elapsed > 5 * 60 * 1000) {
-                            showNotification('该消息已无法撤回', 'info', 2000);
+                        if (elapsed > 2 * 60 * 1000) {
+                            showNotification('超过2分钟，无法撤回', 'info', 2000);
                             return;
                         }
                     }
@@ -117,8 +117,19 @@ if (target.classList.contains('delete-btn')) {
                     }
                     return;
                 }
-                if (target.classList.contains('mention-btn')) {
-                    // @对方：在输入框插入 @昵称
+                if (target.classList.contains('edit-btn')) {
+                    /* v98：2 分钟内可编辑，超时不可编辑 */
+                    if (message.timestamp) {
+                        var eElapsed = Date.now() - new Date(message.timestamp).getTime();
+                        if (eElapsed > 2 * 60 * 1000) {
+                            showNotification('超过2分钟，无法编辑', 'info', 2000);
+                            return;
+                        }
+                    }
+                    if (typeof window.openMessageEditModal === 'function') window.openMessageEditModal(messageId);
+                    return;
+                }
+                if (target.classList.contains('mention-btn')) {                    // @对方：在输入框插入 @昵称
                     // 群聊模式下使用群成员角色名
                     var grpMem = (typeof getGroupMemberForMessage === 'function') ? getGroupMemberForMessage(messageId) : null;
                     var mentionName = grpMem ? (grpMem.name || '对方').trim() : (settings.partnerName || '对方').trim();

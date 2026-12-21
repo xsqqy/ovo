@@ -712,10 +712,12 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
                 const myName = (typeof settings !== 'undefined' && settings.myName) || '我';
                 const partnerName = getName();
                 const rejectLabels = [
-                    `${partnerName} 的来电，${myName}未接听`,
-                    `${myName}拒绝了 ${partnerName} 的通话`,
-                    `错过了 ${partnerName} 的来电`,
-                    `${myName}暂时无法接听 ${partnerName} 的通话`,
+                    /* v98：名字用 {me}/{ta} 占位，渲染时按当前昵称替换——
+                       用户改了「我方名称 / 梦角名称」以后，历史通话记录也跟着一起改 */
+                    '{ta} 的来电，{me}未接听',
+                    '{me}拒绝了 {ta} 的通话',
+                    '错过了 {ta} 的来电',
+                    '{me}暂时无法接听 {ta} 的通话',
                 ];
                 const label = rejectLabels[Math.floor(Math.random() * rejectLabels.length)];
                 sendCallEvent('fa-phone-slash', label, null);
@@ -725,7 +727,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
                 if (!ov.classList.contains('visible')) return;
                 ov.classList.remove('visible');
                 const myName = (typeof settings !== 'undefined' && settings.myName) || '我';
-                sendCallEvent('fa-phone-slash', `${myName}未接听 ${getName()} 的来电`, null);
+                sendCallEvent('fa-phone-slash', '{me}未接听 {ta} 的来电', null);
             }, 22000);
         }
     }

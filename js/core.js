@@ -1739,7 +1739,8 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         const isRejected = icon === 'fa-phone-slash';
         const colorClass = isRejected ? 'call-event-pill--rejected' : 'call-event-pill--ended';
         const detail = msg.callDetail ? `<span class="call-event-detail">${msg.callDetail}</span>` : '';
-        callEvDiv.innerHTML = `<div class="call-event-pill ${colorClass}"><i class="fas ${icon} call-event-icon"></i><span class="call-event-label">${msg.text.replace(/ · .*/, '')}</span>${detail}<button class="call-event-delete" title="删除" onclick="(function(btn){const id=btn.closest('[data-id]').dataset.id;const idx=messages.findIndex(m=>String(m.id)===String(id));if(idx>-1){messages.splice(idx,1);renderMessages();throttledSaveData();}})(this)"><i class="fas fa-times"></i></button></div>`;
+        const callLabel = msg.callTpl ? window.__ovoFillNames(msg.callTpl) : msg.text.replace(/ · .*/, '');
+        callEvDiv.innerHTML = `<div class="call-event-pill ${colorClass}"><i class="fas ${icon} call-event-icon"></i><span class="call-event-label">${callLabel}</span>${detail}<button class="call-event-delete" title="删除" onclick="(function(btn){const id=btn.closest('[data-id]').dataset.id;const idx=messages.findIndex(m=>String(m.id)===String(id));if(idx>-1){messages.splice(idx,1);renderMessages();throttledSaveData();}})(this)"><i class="fas fa-times"></i></button></div>`;
         fragment.appendChild(callEvDiv);
         lastSenderRef.current = 'system';
         return fragment;
@@ -2010,10 +2011,13 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     }
     const starIcon = msg.favorited ? 'fas fa-star' : 'far fa-star';
     actionsHTML += `<button class="meta-action-btn favorite-action-btn ${msg.favorited ? 'favorited' : ''}" title="${msg.favorited ? '取消收藏' : '收藏'}"><i class="${starIcon}"></i></button>`;
-    // 用户发送的消息：5分钟内可撤回
+    // 用户发送的消息：2 分钟内可编辑、可撤回（超过 2 分钟两项都不可用）
     if (msg.sender === 'user' && msg.timestamp) {
         var elapsed = Date.now() - new Date(msg.timestamp).getTime();
-        if (elapsed <= 5 * 60 * 1000) {
+        if (elapsed <= 2 * 60 * 1000) {
+            if (msg.text && msg.type !== 'voice' && msg.type !== 'image' && msg.type !== 'sticker') {
+                actionsHTML += `<button class="meta-action-btn edit-btn" title="编辑"><i class="fas fa-pen"></i></button>`;
+            }
             actionsHTML += `<button class="meta-action-btn recall-btn" title="撤回"><i class="fas fa-undo"></i></button>`;
         }
     }
@@ -2297,16 +2301,38 @@ const addMessage = (message) => {
     }
 };
 
+        /* v98：通话记录里的「我 / 梦角」跟着昵称走。
+           来源优先级：聊天页标题上的名字（用户改备注就改这里）→ settings 里的名字。 */
+        window.__ovoNames = function () {
+            var me = (typeof settings !== 'undefined' && settings.myName) ? String(settings.myName).trim() : '';
+            var ta = (typeof settings !== 'undefined' && settings.partnerName) ? String(settings.partnerName).trim() : '';
+            var pEl = document.getElementById('partner-name');
+            if (pEl) {
+                var t = (pEl.textContent || '').trim();
+                if (t) ta = t;
+            }
+            return { me: me || '我', ta: ta || '梦角' };
+        };
+        window.__ovoFillNames = function (s) {
+            if (!s) return '';
+            var n = window.__ovoNames();
+            return String(s)
+                .replace(/\{me\}/g, n.me)
+                .replace(/\{ta\}/g, n.ta);
+        };
+
         window._addCallEvent = (icon, label, detail) => {
+            var tpl = /\{me\}|\{ta\}/.test(String(label || '')) ? String(label) : null;
             addMessage({
                 id: Date.now() + Math.random(),
                 sender: 'system',
-                text: label + (detail ? ' · ' + detail : ''),
+                text: tpl ? window.__ovoFillNames(tpl) + (detail ? ' · ' + detail : '') : (label + (detail ? ' · ' + detail : '')),
                 timestamp: new Date(),
                 status: 'received',
                 type: 'call-event',
                 callIcon: icon || 'fa-video',
                 callDetail: detail || null,
+                callTpl: tpl,
                 favorited: false,
                 note: null,
             });
@@ -2316,6 +2342,56 @@ const addMessage = (message) => {
         window.__ovoAddMessage = addMessage;
         window.__ovoRender = function (keep) { renderMessages(!!keep); };
         window.__ovoSave = function () { try { throttledSaveData(); } catch (e) {} };
+
+        /* v98：2 分钟内编辑已发送的消息 */
+        window.openMessageEditModal = function (msgId) {
+            let msg = null;
+            try {
+                msg = (typeof messages !== 'undefined' ? messages : []).filter(function (m) { return String(m.id) === String(msgId); })[0] || null;
+            } catch (e) { msg = null; }
+            if (!msg || msg.sender !== 'user') return;
+
+            let mask = document.getElementById('msg-edit-mask');
+            if (!mask) {
+                mask = document.createElement('div');
+                mask.id = 'msg-edit-mask';
+                mask.className = 'msg-edit-mask';
+                mask.innerHTML = '<div class="msg-edit-card" role="dialog" aria-modal="true">' +
+                    '<div class="msg-edit-head"><span class="msg-edit-title">编辑消息</span>' +
+                    '<button type="button" class="msg-edit-close" aria-label="关闭">✕</button></div>' +
+                    '<textarea class="msg-edit-area" maxlength="2000" placeholder="想改成什么"></textarea>' +
+                    '<div class="msg-edit-tip">发送后 2 分钟内可修改</div>' +
+                    '<div class="msg-edit-actions"><button type="button" class="msg-edit-cancel">取消</button>' +
+                    '<button type="button" class="msg-edit-save">保存</button></div></div>';
+                document.body.appendChild(mask);
+                mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+                mask.querySelector('.msg-edit-close').onclick = close;
+                mask.querySelector('.msg-edit-cancel').onclick = close;
+            }
+            const area = mask.querySelector('.msg-edit-area');
+            const saveBtn = mask.querySelector('.msg-edit-save');
+            area.value = msg.text || '';
+            function close() { mask.classList.remove('show'); mask.style.display = 'none'; }
+            function refresh() { saveBtn.disabled = !area.value.trim(); }
+            area.oninput = refresh;
+            refresh();
+            saveBtn.onclick = function () {
+                const v = area.value.trim();
+                if (!v) return;
+                const target = (typeof messages !== 'undefined' ? messages : []).filter(function (m) { return String(m.id) === String(msgId); })[0];
+                if (!target) { close(); return; }
+                target.text = v;
+                target.edited = true;
+                target.editedAt = Date.now();
+                try { throttledSaveData(); } catch (e) { }
+                try { renderMessages(true); } catch (e) { }
+                close();
+                try { showNotification('消息已修改', 'success', 1500); } catch (e) { }
+            };
+            mask.style.display = 'flex';
+            requestAnimationFrame(function () { mask.classList.add('show'); });
+            setTimeout(function () { try { area.focus(); area.setSelectionRange(area.value.length, area.value.length); } catch (e) { } }, 60);
+        };
 
         function optimizeImage(file, maxWidth = 800, quality = 0.7) {
             return new Promise((resolve, reject) => {

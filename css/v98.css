@@ -1,0 +1,379 @@
+/* ============================================================
+   v98 —— 桌面 Dock / 文件夹 / 仿 iOS 时钟 / 2×2 照片组件 /
+          通话记录样式 / 消息编辑弹窗
+   ============================================================ */
+
+/* ---------- 1. 底部 Dock：去毛玻璃，纯白底 + 白色边框，彻底仿 iOS ---------- */
+.home-bottom-nav {
+    padding: 0 10px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    margin-bottom: -2px !important;
+}
+.home-nav-bar {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border: 1px solid #FFFFFF !important;
+    border-radius: 27px !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.07) !important;
+    padding: 7px 6px !important;
+    overflow: visible !important;
+}
+.home-nav-bar::before { display: none !important; content: none !important; }
+.home-nav-item {
+    padding: 5px 4px !important;
+    border-radius: 15px !important;
+    gap: 3px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.home-nav-item.active {
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+.home-nav-icon { font-size: 20px !important; color: #9a9a9a !important; }
+.home-nav-icon i { color: inherit !important; }
+.home-nav-item.active .home-nav-icon { color: #111111 !important; transform: none !important; }
+.home-nav-item.active .home-nav-icon i { transform: none !important; }
+.home-nav-label { font-size: 9.5px !important; font-weight: 500 !important; color: #a8a8a8 !important; letter-spacing: 0.2px; }
+.home-nav-item.active .home-nav-label { color: #111111 !important; font-weight: 600 !important; }
+.home-nav-icon .nav-badge { top: -4px !important; right: -8px !important; }
+
+/* ---------- 2. 应用名称颜色 ---------- */
+.app-name {
+    color: var(--app-name-color, #7a7a7a) !important;
+    text-shadow: none !important;
+}
+.icon-editor-color {
+    width: 40px;
+    height: 26px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    background: #fff;
+    padding: 0 2px;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* ---------- 3. 通话记录：方形微圆角、字大加粗 ---------- */
+.call-event-pill {
+    border-radius: 6px !important;
+    padding: 9px 14px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.15px;
+}
+.call-event-label { max-width: none !important; }
+.call-event-icon { font-size: 13px !important; opacity: 0.8 !important; }
+.call-event-detail { font-size: 12px !important; font-weight: 600 !important; }
+
+/* ---------- 4. 仿 iOS 时钟组件 ---------- */
+.dw-clock {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    box-sizing: border-box;
+    border-radius: 22px;
+    background: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    padding: 12px 13px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #1b1b1d;
+    overflow: hidden;
+}
+.dw-clock-date {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: #6f6f73;
+}
+.dw-clock-time {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -1.2px;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    margin: 2px 0 auto;
+}
+.dw-bars { display: flex; flex-direction: column; gap: 3px; }
+.dw-bar-row { display: flex; align-items: baseline; justify-content: space-between; }
+.dw-bar-label { font-size: 9px; color: #7d7d82; letter-spacing: 0.3px; }
+.dw-bar-val { font-size: 9px; font-weight: 700; color: #1b1b1d; }
+.dw-bar {
+    height: 4px;
+    border-radius: 4px;
+    background: #ECECEE;
+    overflow: hidden;
+}
+.dw-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: #2b2b2e;
+    transition: width 0.4s ease;
+}
+
+/* ---------- 5. 2×2 照片组件 ---------- */
+.desk-photo.is-big { border-radius: 22px; }
+.desk-photo.is-polaroid {
+    border-radius: 10px;
+    background: #fff;
+    padding: 9px 9px 0;
+    box-sizing: border-box;
+    aspect-ratio: 1 / 1.06;
+}
+.desk-photo.is-polaroid img {
+    border-radius: 4px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+}
+.desk-photo.is-polaroid .desk-photo-empty { border-radius: 4px; }
+.desk-photo-cap {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #8a8494;
+    letter-spacing: 0.4px;
+}
+
+/* ---------- 6. 桌面图标文件夹 ---------- */
+.desk-folder {
+    position: absolute;
+    z-index: 1;
+    touch-action: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.desk-folder.desk-dragging { transform: scale(1.06); z-index: 20; }
+.desk-folder-tile {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    box-sizing: border-box;
+    border-radius: 22%;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    padding: 7px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 1fr;
+    gap: 3px;
+    align-content: start;
+}
+.desk-folder-mini {
+    border-radius: 28%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+}
+.desk-folder-mini .app-icon {
+    width: 100% !important;
+    height: 100% !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px !important;
+    background: transparent !important;
+}
+.desk-folder-mini .app-icon i { font-size: 10px !important; color: #2b2b2e !important; }
+.desk-folder-mini .app-icon img { width: 100%; height: 100%; object-fit: cover; }
+.desk-folder-name {
+    margin-top: 5px;
+    font-size: var(--app-name-size, 11px);
+    color: var(--app-name-color, #7a7a7a);
+    text-align: center;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- 7. 文件夹展开面板 ---------- */
+.folder-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+    background: rgba(24, 22, 30, 0.28);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+.folder-mask.show { opacity: 1; }
+.folder-card {
+    width: 100%;
+    max-width: 340px;
+    background: #fff;
+    border-radius: 22px;
+    box-shadow: 0 24px 60px rgba(24, 18, 32, 0.18);
+    padding: 16px 16px 14px;
+    box-sizing: border-box;
+    animation: folderPop 0.24s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+@keyframes folderPop { from { transform: scale(0.94); opacity: 0.6; } to { transform: scale(1); opacity: 1; } }
+.folder-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.folder-name-input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    border: 0;
+    border-bottom: 1px solid #EDEAF1;
+    background: transparent;
+    font-size: 17px;
+    font-weight: 800;
+    color: #1b1b1d;
+    font-family: inherit;
+    outline: none;
+    padding: 0 2px;
+}
+.folder-done {
+    border: 0;
+    background: #F2F1F4;
+    color: #26232C;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+}
+.folder-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px 6px;
+    max-height: 48vh;
+    overflow-y: auto;
+}
+.folder-app { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.folder-app-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.folder-app-icon .app-icon {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+.folder-app-icon .app-icon i { font-size: 20px !important; }
+.folder-app-icon .app-icon img { width: 100%; height: 100%; object-fit: cover; }
+.folder-app-name {
+    font-size: 11px;
+    color: #26232C;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.folder-tip { margin-top: 10px; font-size: 11px; color: #a5a0af; text-align: center; }
+
+/* ---------- 8. 编辑消息弹窗 ---------- */
+.msg-edit-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 99995;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+    background: rgba(24, 22, 30, 0.3);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+.msg-edit-mask.show { opacity: 1; }
+.msg-edit-card {
+    width: 100%;
+    max-width: 360px;
+    background: #fff;
+    border-radius: 22px;
+    padding: 16px 16px 14px;
+    box-sizing: border-box;
+    box-shadow: 0 24px 60px rgba(24, 18, 32, 0.2);
+}
+.msg-edit-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.msg-edit-title { font-size: 16px; font-weight: 800; color: #1b1b1d; }
+.msg-edit-close {
+    width: 30px; height: 30px; border: 0; border-radius: 999px;
+    background: #F2F1F4; color: #5E5769; font-size: 14px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+}
+.msg-edit-area {
+    width: 100%;
+    min-height: 104px;
+    box-sizing: border-box;
+    border: 1px solid #EDEAF1;
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: #26232C;
+    font-family: inherit;
+    resize: none;
+    outline: none;
+    background: #FBFAFC;
+}
+.msg-edit-area:focus { border-color: #C9BCD9; background: #fff; }
+.msg-edit-tip { margin-top: 7px; font-size: 11px; color: #a5a0af; }
+.msg-edit-actions { display: flex; gap: 10px; margin-top: 12px; }
+.msg-edit-cancel, .msg-edit-save {
+    flex: 1;
+    height: 44px;
+    border-radius: 12px;
+    border: 0;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+}
+.msg-edit-cancel { background: #F3F1F6; color: #5E5769; }
+.msg-edit-save { background: #111114; color: #fff; }
+.msg-edit-save:disabled { background: #E9E6EE; color: #A9A3B4; }
+
+/* ---------- 9. 深色模式 ---------- */
+html[data-theme="dark"] .dw-clock,
+html[data-theme="dark"] .desk-folder-tile,
+html[data-theme="dark"] .folder-card,
+html[data-theme="dark"] .msg-edit-card { background: #17161A; border-color: rgba(255, 255, 255, 0.08); }
+html[data-theme="dark"] .dw-clock-time { color: #F4F1FA; }
+html[data-theme="dark"] .dw-clock-date,
+html[data-theme="dark"] .dw-bar-label { color: #8f8a99; }
+html[data-theme="dark"] .dw-bar-val { color: #F4F1FA; }
+html[data-theme="dark"] .dw-bar { background: #2A2830; }
+html[data-theme="dark"] .dw-bar-fill { background: #D9D3E3; }
+html[data-theme="dark"] .desk-photo.is-polaroid { background: #17161A; }
+html[data-theme="dark"] .folder-name-input { color: #F4F1FA; border-bottom-color: #302E36; }
+html[data-theme="dark"] .folder-app-icon { background: #201F25; }
+html[data-theme="dark"] .folder-app-name { color: #E8E4F0; }
+html[data-theme="dark"] .msg-edit-area { background: #201F25; border-color: #302E36; color: #F0EDF7; }
+html[data-theme="dark"] .msg-edit-title { color: #F4F1FA; }

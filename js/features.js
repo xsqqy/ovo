@@ -1666,6 +1666,22 @@ window.updateDynamicNames = function() {
         document.querySelectorAll('[data-edit-partner]').forEach(function(el) {
             el.textContent = '修改' + pName;
         });
+
+        /* v98：改了昵称以后，聊天里的通话记录文案要跟着一起变 */
+        try {
+            if (typeof messages !== 'undefined' && Array.isArray(messages) && typeof window.__ovoFillNames === 'function') {
+                var changed = false;
+                messages.forEach(function (m) {
+                    if (!m || !m.callTpl) return;
+                    var t = window.__ovoFillNames(m.callTpl) + (m.callDetail ? ' · ' + m.callDetail : '');
+                    if (t !== m.text) { m.text = t; changed = true; }
+                });
+                if (changed) {
+                    if (typeof renderMessages === 'function') renderMessages(true);
+                    if (typeof throttledSaveData === 'function') throttledSaveData();
+                }
+            }
+        } catch (e) { }
     } catch(e) { console.warn('updateDynamicNames error:', e); }
 };
 function setDgLabel(id, txt) {

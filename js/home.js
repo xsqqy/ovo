@@ -1148,12 +1148,15 @@
     let customAppNames = {};
     let appIconSize = 52;
     let appNameSize = 11;
+    let appNameColor = '#7a7a7a';
 
     function applyIconMetrics() {
         const pager = document.getElementById('apps-pager');
         if (!pager) return;
         pager.style.setProperty('--app-icon-size', appIconSize + 'px');
         pager.style.setProperty('--app-name-size', appNameSize + 'px');
+        pager.style.setProperty('--app-name-color', appNameColor);
+        document.documentElement.style.setProperty('--app-name-color', appNameColor);
     }
 
     function paintIcon(app) {
@@ -1225,6 +1228,10 @@
         const nVal = document.getElementById('name-size-value');
         if (sEl && sVal) sVal.textContent = sEl.value;
         if (nEl && nVal) nVal.textContent = nEl.value;
+        const cEl = document.getElementById('name-color-input');
+        const cVal = document.getElementById('name-color-value');
+        if (cEl) cEl.value = appNameColor;
+        if (cVal) cVal.textContent = appNameColor;
     };
 
     window.changeIconSize = function (value) {
@@ -1242,6 +1249,15 @@
         appNameSize = Math.min(16, Math.max(9, num));
         applyIconMetrics();
         homeSetItem('home_name_size', String(appNameSize));
+        window.updateIconEditorValues();
+    };
+
+    window.changeNameColor = function (value) {
+        const v = String(value || '').trim();
+        if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) return;
+        appNameColor = v;
+        applyIconMetrics();
+        homeSetItem('home_name_color', v);
         window.updateIconEditorValues();
     };
 
@@ -2212,6 +2228,8 @@
         if (savedIconSize) appIconSize = Math.min(76, Math.max(36, Number(savedIconSize) || 52));
         const savedNameSize = homeGetItem('home_name_size');
         if (savedNameSize) appNameSize = Math.min(16, Math.max(9, Number(savedNameSize) || 11));
+        const savedNameColor = homeGetItem('home_name_color');
+        if (savedNameColor && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(savedNameColor)) appNameColor = savedNameColor;
 
         applyIconMetrics();
         paintAllIcons();
@@ -3014,9 +3032,12 @@
     const DESK_WIDGET_TYPES = [
         { id: 'hero', name: '资料卡', desc: '头像、昵称与签名', w: 0.94 },
         { id: 'clock', name: '时间日期', desc: '大字时间与日期', w: 0.62 },
+        { id: 'iosclock', name: '时钟', desc: '仿 iOS 大字时间，跟随北京时间', w: 0.485 },
         { id: 'note', name: '便签', desc: '随手写一句话', w: 0.94 },
         { id: 'countdown', name: '纪念日', desc: '距离某个日子还有多少天', w: 0.6 },
-        { id: 'photo', name: '照片框', desc: '放一张图，可换圆角或圆形', w: 0.44 }
+        { id: 'photo', name: '照片框', desc: '放一张图，可换圆角或圆形', w: 0.44 },
+        { id: 'photo2', name: '方形照片', desc: '2×2 大图，点一下就能换', w: 0.485 },
+        { id: 'photo3', name: '拍立得', desc: '2×2 白边照片，点一下就能换', w: 0.485 }
     ];
     const DESK_APP_IDS = ['shop', 'chat', 'mailbox', 'moyu', 'call-records', 'diary', 'fortune', 'mood', 'calendar', 'decide', 'gift-cabinet', 'stats', 'accounting', 'pet', 'ta-phone', 'map'];
 
@@ -3029,6 +3050,13 @@
     if (!Array.isArray(deskWidgets) || !deskWidgets.length) deskWidgets = defaultDeskWidgets();
     deskWidgets = deskWidgets.filter(function (w) { return w && typeof w === 'object' && w.id && w.type; });
     if (!deskWidgets.length) deskWidgets = defaultDeskWidgets();
+    /* v98：图标文件夹（桌面图标两两合并成一个文件夹） */
+    let deskFolders = [];
+    try { deskFolders = JSON.parse(homeGetItem('home_desk_folders') || '[]') || []; } catch (e) { deskFolders = []; }
+    if (!Array.isArray(deskFolders)) deskFolders = [];
+    deskFolders = deskFolders.filter(function (f) {
+        return f && typeof f === 'object' && f.id && Array.isArray(f.apps) && f.apps.length;
+    });
     if (!appPositions || typeof appPositions !== 'object' || Array.isArray(appPositions)) appPositions = {};
     Object.keys(appPositions).forEach(function (k) {
         var r = appPositions[k];
@@ -3061,6 +3089,14 @@
         homeSetItem('home_desk_pages', String(deskPages));
         homeSetItem('home_app_positions', JSON.stringify(appPositions));
         try { homeSetItem('home_desk_widgets', JSON.stringify(deskWidgets)); } catch (e) {}
+        try { homeSetItem('home_desk_folders', JSON.stringify(deskFolders)); } catch (e) {}
+    }
+
+    function folderOfApp(app) {
+        for (var i = 0; i < deskFolders.length; i++) {
+            if (deskFolders[i].apps.indexOf(app) > -1) return deskFolders[i];
+        }
+        return null;
     }
 
     function deskDefaultPage(app) {
@@ -3187,7 +3223,8 @@
 
     function buildDeskPhoto(rec) {
         const box = document.createElement('div');
-        box.className = 'desk-photo' + (rec.shape === 'circle' ? ' is-circle' : (rec.shape === 'square' ? ' is-square' : ''));
+        const variant = rec.type === 'photo2' ? ' is-big' : (rec.type === 'photo3' ? ' is-polaroid' : '');
+        box.className = 'desk-photo' + (rec.shape === 'circle' ? ' is-circle' : (rec.shape === 'square' || rec.type === 'photo2' || rec.type === 'photo3' ? ' is-square' : '')) + variant;
         if (rec.img) {
             const img = document.createElement('img');
             img.src = rec.img;
@@ -3196,14 +3233,112 @@
         } else {
             const empty = document.createElement('div');
             empty.className = 'desk-photo-empty';
-            empty.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><span>添加图片</span>';
+            empty.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><span>点一下添加图片</span>';
             box.appendChild(empty);
+        }
+        if (rec.type === 'photo3') {
+            const cap = document.createElement('div');
+            cap.className = 'desk-photo-cap';
+            cap.textContent = rec.caption || '梦角';
+            box.appendChild(cap);
         }
         box.addEventListener('click', function (e) {
             e.stopPropagation();
+            if (deskSuppressClick) return;
             deskPickPhoto(rec.id);
         });
         return box;
+    }
+
+    /* ===== v98：仿 iOS 时钟组件（时间固定跟随北京时间） ===== */
+    function ovoBjParts() {
+        try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Shanghai', hour12: false,
+                month: 'short', day: 'numeric', weekday: 'long',
+                hour: '2-digit', minute: '2-digit'
+            });
+            const parts = {};
+            fmt.formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+            return {
+                month: parts.month || '', day: parts.day || '',
+                week: parts.weekday || '',
+                hh: (parts.hour === '24' ? '00' : parts.hour) || '00',
+                mm: parts.minute || '00'
+            };
+        } catch (e) {
+            const d = new Date();
+            return { month: 'Dec.', day: String(d.getDate()), week: 'Mon', hh: '00', mm: '00' };
+        }
+    }
+    function ovoWeekRemain() {
+        try {
+            const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Shanghai', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+                .formatToParts(new Date());
+            const parts = {};
+            p.forEach(function (x) { parts[x.type] = x.value; });
+            const map = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+            const wi = map[parts.weekday] != null ? map[parts.weekday] : 0;
+            const hoursIn = wi * 24 + Number(parts.hour === '24' ? 0 : parts.hour) + Number(parts.minute) / 60;
+            const left = Math.max(0, Math.min(100, Math.round((1 - hoursIn / 168) * 100)));
+            return left;
+        } catch (e) { return 13; }
+    }
+    let ovoBatteryLevel = null;
+    function ovoBattery() {
+        if (ovoBatteryLevel !== null) return ovoBatteryLevel;
+        try {
+            const saved = Number(homeGetItem('dw_battery_level'));
+            if (saved >= 0 && saved <= 100) ovoBatteryLevel = saved;
+        } catch (e) { }
+        if (ovoBatteryLevel === null) ovoBatteryLevel = 25;
+        try {
+            if (navigator.getBattery) {
+                navigator.getBattery().then(function (b) {
+                    ovoBatteryLevel = Math.round(b.level * 100);
+                    window.__ovoTickIosClock && window.__ovoTickIosClock();
+                }).catch(function () { });
+            }
+        } catch (e) { }
+        return ovoBatteryLevel;
+    }
+    window.__ovoTickIosClock = function () {
+        const bj = ovoBjParts();
+        const weekLeft = ovoWeekRemain();
+        const bat = ovoBattery();
+        document.querySelectorAll('.dw-clock').forEach(function (el) {
+            const d = el.querySelector('.dw-clock-date');
+            const t = el.querySelector('.dw-clock-time');
+            if (d) d.textContent = bj.month + '. ' + bj.day + '  |  ' + bj.week;
+            if (t) t.textContent = bj.hh + ':' + bj.mm;
+            const bars = el.querySelectorAll('.dw-bar-fill');
+            if (bars[0]) bars[0].style.width = bat + '%';
+            if (bars[1]) bars[1].style.width = weekLeft + '%';
+            const vals = el.querySelectorAll('.dw-bar-val');
+            if (vals[0]) vals[0].textContent = bat + '%';
+            if (vals[1]) vals[1].textContent = weekLeft + '%';
+        });
+    };
+
+    function buildDeskIosClock(rec) {
+        const box = document.createElement('div');
+        box.className = 'dw-clock';
+        box.innerHTML =
+            '<div class="dw-clock-date">Dec. 21 · Monday</div>' +
+            '<div class="dw-clock-time">22:03</div>' +
+            '<div class="dw-bars">' +
+            '  <div class="dw-bar-row"><span class="dw-bar-label">Battery</span><span class="dw-bar-val">25%</span></div>' +
+            '  <div class="dw-bar"><i class="dw-bar-fill" style="width:25%"></i></div>' +
+            '  <div class="dw-bar-row"><span class="dw-bar-label">Week Remaining</span><span class="dw-bar-val">13%</span></div>' +
+            '  <div class="dw-bar"><i class="dw-bar-fill" style="width:13%"></i></div>' +
+            '</div>';
+        setTimeout(function () { window.__ovoTickIosClock(); }, 0);
+        return box;
+    }
+    if (!window.__ovoClockTickTimer) {
+        window.__ovoClockTickTimer = setInterval(function () {
+            try { window.__ovoTickIosClock(); } catch (e) { }
+        }, 20000);
     }
 
     function deskPickPhoto(id) {
@@ -3287,7 +3422,8 @@
                 else if (rec.type === 'clock') content = document.querySelector('.standalone-time');
                 else if (rec.type === 'note') content = buildNoteWidget();
                 else if (rec.type === 'countdown') content = buildCountdownWidget();
-                else if (rec.type === 'photo') content = buildDeskPhoto(rec);
+                else if (rec.type === 'iosclock') content = buildDeskIosClock(rec);
+                else if (rec.type === 'photo' || rec.type === 'photo2' || rec.type === 'photo3') content = buildDeskPhoto(rec);
                 if (content) inner.appendChild(content);
                 else wrap.remove();
             }
@@ -3305,6 +3441,7 @@
         if (rec.type === 'note') return 172;
         if (rec.type === 'countdown') return 126;
         if (rec.type === 'photo') return Math.min(W - 8, (rec.w || 0.44) * W);
+        if (rec.type === 'photo2' || rec.type === 'photo3' || rec.type === 'iosclock') return Math.min(W - 8, (rec.w || 0.485) * W);
         return 120;
     }
 
@@ -3328,6 +3465,7 @@
             page.querySelectorAll('.app-item').forEach(function (it) {
                 const app = deskItemApp(it);
                 if (!app) return;
+                if (folderOfApp(app)) return;
                 const rec = appPositions[app];
                 if (rec && typeof rec.x === 'number' && typeof rec.y === 'number') {
                     if (rec.p === pi) flow += 1;
@@ -3385,6 +3523,8 @@
                 if (!app) return;
                 const rec = appPositions[app];
                 it.style.width = cell + 'px';
+                /* 已经收进文件夹的图标不再单独显示 */
+                if (folderOfApp(app)) { it.style.display = 'none'; return; }
                 if (!rec || rec.p !== pi) {
                     // 不属于本页的图标不参与本页布局，交给自己所属页
                     return;
@@ -3392,6 +3532,17 @@
                 it.style.display = '';
                 it.style.left = deskClamp(rec.x * W, 0, Math.max(0, W - cell)) + 'px';
                 it.style.top = deskClamp(rec.y * H, 0, Math.max(0, H - 72)) + 'px';
+            });
+
+            /* 文件夹跟图标一样占一个格子 */
+            page.querySelectorAll('.desk-folder').forEach(function (wrap) {
+                const rec = deskFolders.filter(function (x) { return x.id === wrap.dataset.id; })[0];
+                if (!rec || rec.p !== pi) { wrap.style.display = 'none'; return; }
+                wrap.style.display = 'block';
+                const sz = cell;
+                wrap.style.width = sz + 'px';
+                wrap.style.left = deskClamp((rec.x || 0) * W, 0, Math.max(0, W - sz)) + 'px';
+                wrap.style.top = deskClamp((rec.y || 0) * H, 0, Math.max(0, H - 100)) + 'px';
             });
         });
     }
@@ -3427,6 +3578,7 @@
         });
 
         renderDeskWidgetsIntoPages(pages);
+        renderDeskFoldersIntoPages(pages);
         applyDeskPositions();
         renderDeskDots();
         window.switchAppsPage(deskPageIndex);
@@ -3508,17 +3660,223 @@
             deskWidgets.splice(idx, 1);
         } else {
             const def = DESK_WIDGET_TYPES.filter(function (d) { return d.id === type; })[0] || { id: type, w: 0.6 };
+            /* 新组件不叠在已有卡片上：在空白处找位置（先左右两列，再往下） */
+            const pager = document.getElementById('apps-pager');
+            const PW = (pager && pager.clientWidth) || 390;
+            const PH = (pager && pager.clientHeight) || 700;
+            const ww = (def.w || 0.6) * PW;
+            const wh = deskWidgetApproxHeight({ type: type, w: def.w }, PW);
+            const others = deskWidgets.filter(function (w) { return (w.p || 0) === deskPageIndex; }).map(function (w) {
+                const l = (w.x || 0) * PW, t = (w.y || 0) * PH;
+                return { l: l, t: t, r: l + (w.w || 0.6) * PW, b: t + deskWidgetApproxHeight(w, PW) };
+            });
+            const cols = [6, Math.round(PW * 0.5) + 4];
+            const rows = [10, Math.round(PH * 0.3), Math.round(PH * 0.55), Math.round(PH * 0.78)];
+            let best = { x: 0.04, y: 0.06 };
+            let found = false;
+            for (let r = 0; r < rows.length && !found; r++) {
+                for (let c = 0; c < cols.length && !found; c++) {
+                    const L = cols[c], T = rows[r];
+                    const clash = others.some(function (o) {
+                        const ox = Math.min(L + ww, o.r) - Math.max(L, o.l);
+                        const oy = Math.min(T + wh, o.b) - Math.max(T, o.t);
+                        return ox > 6 && oy > 6;
+                    });
+                    if (!clash) { best = { x: L / PW, y: T / PH }; found = true; }
+                }
+            }
             deskWidgets.push({
                 id: type + '-' + Date.now().toString(36),
                 type: type,
                 p: deskPageIndex,
-                x: 0.04,
-                y: 0.06,
+                x: best.x,
+                y: best.y,
                 w: def.w || 0.6
             });
         }
         saveDeskState();
         renderDesk();
+        /* 组件占位后，本页图标重新让位排整齐，避免压在新组件上 */
+        try { deskReflowApps(deskPageIndex, null, -1, -1); } catch (e) { }
+    };
+
+    /* ===== v98：图标文件夹 ===== */
+    function deskFolderSize(W) {
+        return Math.min(96, Math.floor((W - 12) / 4));
+    }
+
+    function paintFolderName(f) {
+        const wrap = document.querySelector('.desk-folder[data-id="' + f.id + '"]');
+        if (!wrap) return;
+        const nm = wrap.querySelector('.desk-folder-name');
+        if (nm) nm.textContent = f.name || '文件夹';
+    }
+
+    function renderDeskFoldersIntoPages(pages) {
+        Array.prototype.slice.call(document.querySelectorAll('.desk-folder')).forEach(function (wrap) {
+            const alive = deskFolders.some(function (f) { return f.id === wrap.dataset.id; });
+            if (!alive) wrap.remove();
+        });
+        deskFolders.forEach(function (f) {
+            let wrap = document.querySelector('.desk-folder[data-id="' + f.id + '"]');
+            if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.className = 'desk-folder';
+                wrap.dataset.id = f.id;
+                wrap.addEventListener('click', function (e) {
+                    if (deskSuppressClick) return;
+                    e.stopPropagation();
+                    window.openFolderOverlay(f.id);
+                });
+            }
+            wrap.innerHTML = '<div class="desk-folder-tile"></div><div class="desk-folder-name"></div>';
+            const tile = wrap.querySelector('.desk-folder-tile');
+            f.apps.slice(0, 9).forEach(function (app) {
+                const mini = document.createElement('div');
+                mini.className = 'desk-folder-mini';
+                mini.dataset.app = app;
+                const src = document.querySelector('.app-icon[data-app="' + app + '"]');
+                if (src) mini.appendChild(src.cloneNode(true));
+                else mini.innerHTML = '<i class="fas fa-cube"></i>';
+                tile.appendChild(mini);
+            });
+            const nm = wrap.querySelector('.desk-folder-name');
+            nm.textContent = f.name || '文件夹';
+            const p = deskClamp(f.p || 0, 0, pages.length - 1);
+            if (pages[p] && wrap.parentElement !== pages[p]) pages[p].appendChild(wrap);
+        });
+    }
+
+    function deskFolderAt(pi, left, top, w, h, skipId) {
+        const hit = [left, top, left + w, top + h];
+        for (let i = 0; i < deskFolders.length; i++) {
+            const f = deskFolders[i];
+            if (f.p !== pi || f.id === skipId) continue;
+            const sz = deskFolderSize(document.getElementById('apps-pager').clientWidth || 390);
+            const W = document.getElementById('apps-pager').clientWidth || 390;
+            const H = document.getElementById('apps-pager').clientHeight || 700;
+            const fl = (f.x || 0) * W, ft = (f.y || 0) * H;
+            const fh = hit[2], fv = hit[3];
+            const ox = Math.max(0, Math.min(hit[2], fl + sz) - Math.max(hit[0], fl));
+            const oy = Math.max(0, Math.min(hit[3], ft + sz + 18) - Math.max(hit[1], ft));
+            const area = ox * oy;
+            if (area > 0.55 * (w * h)) return f;
+        }
+        return null;
+    }
+
+    function deskAppAt(pi, dragApp, left, top, w, h) {
+        const pageEl = document.querySelector('.apps-page[data-page="' + pi + '"]');
+        if (!pageEl) return null;
+        const cands = Array.prototype.slice.call(pageEl.querySelectorAll('.app-item'));
+        const hit = [left, top, left + w, top + h];
+        for (let i = 0; i < cands.length; i++) {
+            const it = cands[i];
+            const app = deskItemApp(it);
+            if (!app || app === dragApp) continue;
+            if (getComputedStyle(it).display === 'none') continue;
+            const l = parseFloat(it.style.left), t = parseFloat(it.style.top);
+            if (!isFinite(l) || !isFinite(t)) continue;
+            const iw = it.offsetWidth || w, ih = it.offsetHeight || h;
+            const ox = Math.max(0, Math.min(hit[2], l + iw) - Math.max(hit[0], l));
+            const oy = Math.max(0, Math.min(hit[3], t + ih) - Math.max(hit[1], t));
+            if (ox * oy > 0.5 * (w * h)) return { el: it, app: app };
+        }
+        return null;
+    }
+
+    function createFolderAt(pi, apps, left, top) {
+        const pager = document.getElementById('apps-pager');
+        const W = pager ? pager.clientWidth : 390;
+        const H = pager ? pager.clientHeight : 700;
+        const id = 'fd-' + Date.now().toString(36);
+        deskFolders.push({
+            id: id,
+            name: '文件夹',
+            apps: apps.slice(0, 9),
+            p: pi,
+            x: deskClamp(left / W, 0, 0.8),
+            y: deskClamp(top / H, 0, 0.85)
+        });
+    }
+
+    window.openFolderOverlay = function (folderId) {
+        const f = deskFolders.filter(function (x) { return x.id === folderId; })[0];
+        if (!f) return;
+        let mask = document.getElementById('folder-mask');
+        if (!mask) {
+            mask = document.createElement('div');
+            mask.id = 'folder-mask';
+            mask.className = 'folder-mask';
+            mask.innerHTML = '<div class="folder-card">' +
+                '<div class="folder-head">' +
+                '<input class="folder-name-input" maxlength="12" placeholder="文件夹名称">' +
+                '<button type="button" class="folder-done">完成</button>' +
+                '</div><div class="folder-grid"></div>' +
+                '<div class="folder-tip">点图标打开应用 · 长按图标把它移出文件夹</div></div>';
+            document.body.appendChild(mask);
+            mask.addEventListener('click', function (e) {
+                if (e.target === mask) { mask.classList.remove('show'); setTimeout(function () { mask.style.display = 'none'; }, 180); }
+            });
+        }
+        const nameInput = mask.querySelector('.folder-name-input');
+        const grid = mask.querySelector('.folder-grid');
+        const done = mask.querySelector('.folder-done');
+        nameInput.value = f.name || '文件夹';
+        nameInput.oninput = function () {
+            f.name = nameInput.value.trim() || '文件夹';
+            paintFolderName(f);
+            saveDeskState();
+        };
+        done.onclick = function () {
+            mask.classList.remove('show');
+            setTimeout(function () { mask.style.display = 'none'; }, 180);
+        };
+        grid.innerHTML = '';
+        f.apps.forEach(function (app) {
+            const cellEl = document.createElement('div');
+            cellEl.className = 'folder-app';
+            const iconSrc = document.querySelector('.app-icon[data-app="' + app + '"]');
+            const icon = document.createElement('div');
+            icon.className = 'folder-app-icon';
+            if (iconSrc) icon.appendChild(iconSrc.cloneNode(true));
+            const label = document.createElement('div');
+            label.className = 'folder-app-name';
+            label.textContent = (typeof customAppNames !== 'undefined' && customAppNames[app]) || (typeof appNameDefaults !== 'undefined' && appNameDefaults[app]) || app;
+            cellEl.appendChild(icon);
+            cellEl.appendChild(label);
+            let pressTimer = null, moved = false;
+            const startPress = function () {
+                moved = false;
+                pressTimer = setTimeout(function () {
+                    if (moved) return;
+                    f.apps = f.apps.filter(function (a) { return a !== app; });
+                    deskFolders = deskFolders.filter(function (x) { return x.apps.length; });
+                    saveDeskState();
+                    renderDesk();
+                    if (f.apps.length) window.openFolderOverlay(f.id);
+                    else { mask.classList.remove('show'); setTimeout(function () { mask.style.display = 'none'; }, 180); }
+                    try { showNotification('已移出文件夹', 'info', 1400); } catch (e) { }
+                }, 550);
+            };
+            const cancelPress = function () { moved = true; clearTimeout(pressTimer); };
+            cellEl.addEventListener('touchstart', startPress, { passive: true });
+            cellEl.addEventListener('touchend', cancelPress);
+            cellEl.addEventListener('touchmove', cancelPress);
+            cellEl.addEventListener('mousedown', startPress);
+            cellEl.addEventListener('mouseup', cancelPress);
+            cellEl.addEventListener('mouseleave', cancelPress);
+            cellEl.addEventListener('click', function (e) {
+                if (moved) return;
+                e.stopPropagation();
+                mask.classList.remove('show');
+                setTimeout(function () { mask.style.display = 'none'; }, 180);
+                try { if (typeof openApp === 'function') openApp(app); } catch (err) { }
+            });
+            grid.appendChild(cellEl);
+        });
+        mask.style.display = 'flex';
+        requestAnimationFrame(function () { mask.classList.add('show'); });
     };
 
     function deskHitAt(target) {
@@ -3528,9 +3886,11 @@
         if (item) return { el: item, kind: 'app' };
         const wrap = target.closest('.desk-widget');
         if (wrap) {
-            if (target.closest('input,textarea,select,button,[contenteditable="true"],.desk-photo')) return null;
+            if (target.closest('input,textarea,select,button,[contenteditable="true"]')) return null;
             return { el: wrap, kind: 'widget' };
         }
+        const folder = target.closest('.desk-folder');
+        if (folder) return { el: folder, kind: 'folder' };
         return null;
     }
 
@@ -3606,7 +3966,7 @@
         var isApp = d.hit.kind === 'app';
         var TH_X = isApp ? 22 : 14, TH_Y = 16;
         var xT = [], yT = [];
-        var items = page.querySelectorAll('.app-item, .desk-widget');
+        var items = page.querySelectorAll('.app-item, .desk-widget, .desk-folder');
         for (var i = 0; i < items.length; i++) {
             var it = items[i];
             if (it === el) continue;
@@ -3667,7 +4027,7 @@
         let left = deskClamp(x - d.offX - prect.left, 0, Math.max(0, d.pw - w));
         let top = deskClamp(y - d.offY - prect.top, 0, Math.max(0, d.ph - h));
         let gx = null, gy = null;
-        if (d.hit.kind === 'app' || d.hit.kind === 'widget') {
+        if (d.hit.kind === 'app' || d.hit.kind === 'widget' || d.hit.kind === 'folder') {
             const sn = deskSnapRect(d, left, top);
             left = sn.left;
             top = sn.top;
@@ -3697,7 +4057,11 @@
         var rowH = (typeof appIconSize === 'number' ? appIconSize : 56) + 42;
         var padX = 6 + (colW - cell) / 2;
 
-        var items = Array.prototype.slice.call(pageEl.querySelectorAll('.app-item'));
+        var items = Array.prototype.slice.call(pageEl.querySelectorAll('.app-item')).filter(function (it) {
+            var app = deskItemApp(it);
+            if (app && folderOfApp(app)) return false;
+            return true;
+        });
         if (!items.length) return;
 
         /* 行基准：本页最靠上的图标顶部（没有就用 6） */
@@ -3724,7 +4088,7 @@
            不能按行粗算——组件通常就在图标上方，粗算会把整片网格都误判成占用） */
         var blocked = {};
         var maxRows = Math.min(30, Math.ceil((H - row0) / rowH) + 1);
-        pageEl.querySelectorAll('.desk-widget').forEach(function (w) {
+        pageEl.querySelectorAll('.desk-widget, .desk-folder').forEach(function (w) {
             if (getComputedStyle(w).display === 'none') return;
             var wl = parseFloat(w.style.left) || 0;
             var wt = parseFloat(w.style.top) || 0;
@@ -3751,31 +4115,48 @@
             return { it: it, cell: cellOf(l, t).idx };
         }).sort(function (a, b) { return a.cell - b.cell; });
 
-        var dragged = list.filter(function (x) { return x.it === dragEl; })[0];
-        var rest = list.filter(function (x) { return x.it !== dragEl; });
-        var insertAt = 0;
-        rest.forEach(function (x) { if (x.cell < tCell.idx) insertAt++; });
-        if (insertAt > rest.length) insertAt = rest.length;
-        rest.splice(insertAt, 0, { it: dragEl, cell: tCell.idx });
+        if (dragEl) {
+            var rest = list.filter(function (x) { return x.it !== dragEl; });
+            var insertAt = 0;
+            rest.forEach(function (x) { if (x.cell < tCell.idx) insertAt++; });
+            if (insertAt > rest.length) insertAt = rest.length;
+            rest.splice(insertAt, 0, { it: dragEl, cell: tCell.idx });
+            list = rest;
+        }
 
-        /* 顺次填格（行优先，跳过被组件占住的格子） */
+        /* 顺次填格（行优先，跳过被组件/文件夹占住的格子） */
         var slot = 0;
-        rest.forEach(function (rec) {
+        list.forEach(function (rec) {
             while (blocked[slot]) slot++;
             var col = slot % 4;
             var row = Math.floor(slot / 4);
             slot++;
             var left = padX + col * colW;
             var top = row0 + row * rowH;
+            /* 本页确实放不下：像 iOS 那样顺延到下一页，而不是把图标夹成一堆 */
+            if (top + rowH > H - 6) {
+                var np = pi + 1;
+                var tp = pager.querySelector('.apps-page[data-page="' + np + '"]');
+                if (np < deskPages && tp) {
+                    var cnt = tp.querySelectorAll('.app-item').length;
+                    var ncol = cnt % 4, nrow = Math.floor(cnt / 4);
+                    var oapp = deskItemApp(rec.it);
+                    if (oapp) appPositions[oapp] = { p: np, x: (padX + ncol * colW) / W, y: (row0 + nrow * rowH) / H };
+                    tp.appendChild(rec.it);
+                    rec.it.style.display = '';
+                }
+                return;
+            }
             var app = deskItemApp(rec.it);
             if (app) appPositions[app] = { p: pi, x: left / W, y: top / H };
             rec.it.style.transition = 'left .2s cubic-bezier(.2,.8,.2,1), top .2s cubic-bezier(.2,.8,.2,1)';
             rec.it.style.left = left + 'px';
-            rec.it.style.top = deskClamp(top, 0, Math.max(0, H - 72)) + 'px';
+            rec.it.style.top = top + 'px';
             setTimeout(function () { rec.it.style.transition = ''; }, 260);
         });
 
         saveDeskState();
+        try { applyDeskPositions(); } catch (e) { }
     }
 
     function deskFinishDrag() {
@@ -3791,10 +4172,48 @@
         if (d.hit.kind === 'app') {
             const app = deskItemApp(el);
             if (app) {
+                const cellW = el.offsetWidth, cellH = el.offsetHeight;
+                /* 落到已有文件夹上 → 收进文件夹 */
+                const intoFolder = deskFolderAt(pi, d.left, d.top, cellW, cellH, null);
+                if (intoFolder && intoFolder.apps.indexOf(app) < 0 && intoFolder.apps.length < 9) {
+                    intoFolder.apps.push(app);
+                    delete appPositions[app];
+                    saveDeskState();
+                    renderDesk();
+                    applyDeskPositions();
+                    try { deskReflowApps(pi, null, -1, -1); } catch (e) { }
+                    deskSuppressClick = true;
+                    setTimeout(function () { deskSuppressClick = false; }, 400);
+                    try { showNotification('已加入「' + (intoFolder.name || '文件夹') + '」', 'success', 1500); } catch (e) { }
+                    return;
+                }
+                /* 叠到另一个图标上 → 两个图标合成一个文件夹（iOS 那样） */
+                const ontoApp = deskAppAt(pi, app, d.left, d.top, cellW, cellH);
+                if (ontoApp && !folderOfApp(app) && !folderOfApp(ontoApp.app)) {
+                    createFolderAt(pi, [ontoApp.app, app], d.left, d.top);
+                    delete appPositions[app];
+                    delete appPositions[ontoApp.app];
+                    saveDeskState();
+                    renderDesk();
+                    applyDeskPositions();
+                    try { deskReflowApps(pi, null, -1, -1); } catch (e) { }
+                    deskSuppressClick = true;
+                    setTimeout(function () { deskSuppressClick = false; }, 400);
+                    try { showNotification('已创建文件夹', 'success', 1500); } catch (e) { }
+                    return;
+                }
                 appPositions[app] = { p: pi, x: rx, y: ry };
                 /* v97：落到目标格后，其它图标自动让位重排（上下左右都对齐） */
                 try { deskReflowApps(pi, el, d.left, d.top); } catch (e) { }
                 saveDeskState();
+            }
+        } else if (d.hit.kind === 'folder') {
+            const f = deskFolders.filter(function (x) { return x.id === el.dataset.id; })[0];
+            if (f) {
+                f.p = pi; f.x = rx; f.y = ry;
+                saveDeskState();
+                /* 文件夹挪走后，图标重新让位 */
+                try { deskReflowApps(pi, null, -1, -1); } catch (e) { }
             }
         } else {
             const rec = deskWidgets.filter(function (w) { return w.id === el.dataset.id; })[0];
@@ -3803,6 +4222,9 @@
                 rec.x = rx;
                 rec.y = ry;
                 saveDeskState();
+                /* 组件挪走后，图标围绕新位置重新排整齐 */
+                try { deskReflowApps(pi, null, -1, -1); } catch (e) { }
+                applyDeskPositions();
             }
         }
         deskSuppressClick = true;
