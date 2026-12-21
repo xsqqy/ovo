@@ -1822,8 +1822,16 @@ if (_scheduleSendCheckbox && _scheduleTimeContainer) {
             const _statsFuncEl = document.getElementById('stats-function');
             if (_statsFuncEl) _statsFuncEl.addEventListener('click', () => {
                 hideModal(DOMElements.advancedModal.modal);
+                /* 统计页是整页滚动，打开前把其它还开着的面板收掉，
+                   避免有残留面板盖住底部、把内容切一半 */
+                document.querySelectorAll('.modal.show').forEach(function (m) {
+                    if (m.id === 'stats-modal') return;
+                    try { m.style.display = 'none'; m.classList.remove('show'); } catch (e) {}
+                });
                 renderStatsContent();
                 showModal(DOMElements.statsModal.modal);
+                var _sc = DOMElements.statsModal.modal.querySelector('.modal-content');
+                if (_sc) _sc.scrollTop = 0;
             });
 
             const coinFunctionBtn = document.getElementById('coin-function');

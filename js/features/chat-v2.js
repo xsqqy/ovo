@@ -649,7 +649,9 @@
 
         var bw = floatBar.offsetWidth;
         var bh = floatBar.offsetHeight;
-        var left = rect.left + rect.width / 2 - bw / 2;
+        var isSent = !!(wrapper.classList.contains('sent') || bubble.classList.contains('message-sent'));
+        /* 左侧气泡：功能条从气泡左边往右排；右侧气泡：从气泡右边往左排 */
+        var left = isSent ? (rect.right - bw) : rect.left;
         left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
         var top = rect.top - bh - 8;
         if (top < 64) top = Math.min(rect.bottom + 8, window.innerHeight - bh - 8);

@@ -1732,7 +1732,15 @@
             },
             'stats': () => {
                 const modal = document.getElementById('stats-modal');
-                if (modal) homeShowModal(modal);
+                if (!modal) return;
+                if (typeof renderStatsContent === 'function') renderStatsContent();
+                document.querySelectorAll('.modal.show').forEach(function (m) {
+                    if (m.id === 'stats-modal') return;
+                    try { m.style.display = 'none'; m.classList.remove('show'); } catch (e) {}
+                });
+                homeShowModal(modal);
+                const sc = modal.querySelector('.modal-content');
+                if (sc) sc.scrollTop = 0;
             },
             'accounting': () => {
                 if (typeof window.openAccountingModal === 'function') {
@@ -1862,7 +1870,15 @@
             },
             'stats': () => {
                 const modal = document.getElementById('stats-modal');
-                if (modal) homeShowModal(modal);
+                if (!modal) return;
+                if (typeof renderStatsContent === 'function') renderStatsContent();
+                document.querySelectorAll('.modal.show').forEach(function (m) {
+                    if (m.id === 'stats-modal') return;
+                    try { m.style.display = 'none'; m.classList.remove('show'); } catch (e) {}
+                });
+                homeShowModal(modal);
+                const sc = modal.querySelector('.modal-content');
+                if (sc) sc.scrollTop = 0;
             },
             'moments': () => {
                 // 朋友圈 - 打开覆盖式页面

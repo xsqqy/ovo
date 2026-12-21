@@ -1390,3 +1390,74 @@ html body .message-wrapper .timestamp { color: #9C97A6 !important; }
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Segoe UI", Roboto, sans-serif !important;
 }
 
+
+/* ============================================================
+   九、v86：气泡整体放大（正常字重）、浮层贴边、Stats 页完整显示、搜索框避让
+   ============================================================ */
+
+/* 气泡：正文字重 + 整体等比放大（字号与内距同步加大） */
+.message-sent, .message-received,
+.message-sent.rounded, .message-received.rounded,
+html body .message-sent, html body .message-received {
+    font-weight: 400 !important;
+    font-size: 17px !important;
+    line-height: 1.35 !important;
+    padding: 6px 11px !important;
+    border-radius: 9px !important;
+}
+.message-sent, html body .message-sent { border-bottom-right-radius: 9px !important; }
+.message-received, html body .message-received { border-bottom-left-radius: 9px !important; }
+
+/* 长按功能条：不要超出屏幕，宽度自适应 */
+.c2-actionfloat {
+    max-width: calc(100vw - 16px) !important;
+    flex-wrap: nowrap !important;
+}
+
+/* ---------- 消息统计页：整页滚动，内容不再被内部容器裁掉 ---------- */
+html body #stats-modal .modal-content,
+html body .modal.ovo-page#stats-modal > .modal-content {
+    max-height: none !important;
+    height: auto !important;
+    overflow-y: auto !important;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 32px) !important;
+}
+html body #stats-modal #stats-content {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    flex: 0 0 auto !important;
+    margin-bottom: 6px !important;
+    padding-right: 0 !important;
+}
+html body #stats-modal .modal-buttons {
+    position: static !important;
+    margin-top: 12px !important;
+    background: transparent !important;
+}
+/* 统计内容里所有卡片都不要自己裁切 */
+html body #stats-modal .stats-card,
+html body #stats-modal .stats-grid,
+html body #stats-modal .stats-tab-content,
+html body #stats-modal #search-panel,
+html body #stats-modal #stats-panel,
+html body #stats-modal #timeline-panel,
+html body #stats-modal #wordcloud-panel,
+html body #stats-modal #favorites-panel {
+    max-height: none !important;
+    overflow: visible !important;
+}
+/* 搜索结果列表跟随页面滚动 */
+html body #stats-modal #msg-search-results { max-height: none !important; overflow: visible !important; }
+/* 搜索框与图标拉开距离 */
+html body #stats-modal #msg-search-input { padding-left: 40px !important; }
+
+/* 预览区气泡同步新尺寸（id 选择器优先级更高，需显式覆盖） */
+html body #css-live-preview .message-sent,
+html body #css-live-preview .message-received {
+    font-weight: 400 !important;
+    font-size: 17px !important;
+    line-height: 1.35 !important;
+    padding: 6px 11px !important;
+    border-radius: 9px !important;
+}
