@@ -3089,16 +3089,27 @@
         ];
     }
 
+    let oqSaveTimer = null;
     function saveDeskState() {
+        /* 桌面拖动/翻页会高频触发保存，合并成一次写入，避免主线程反复同步写 localStorage */
+        if (oqSaveTimer) return;
+        oqSaveTimer = setTimeout(function () { oqSaveTimer = null; saveDeskStateNow(); }, 220);
+    }
+    function saveDeskStateNow() {
+        if (oqSaveTimer) { clearTimeout(oqSaveTimer); oqSaveTimer = null; }
         if (deskLayout) {
             deskPages = deskLayout.pages.length;
             try { homeSetItem(OQ_LAYOUT_KEY, JSON.stringify({ pages: deskLayout.pages, page: deskLayout.page })); } catch (e) { }
         }
         homeSetItem('home_desk_pages', String(deskPages));
-        homeSetItem('home_app_positions', JSON.stringify(appPositions));
+        try { homeSetItem('home_app_positions', JSON.stringify(appPositions)); } catch (e) { }
         try { homeSetItem('home_desk_widgets', JSON.stringify(deskWidgets)); } catch (e) {}
         try { homeSetItem('home_desk_folders', JSON.stringify(deskFolders)); } catch (e) {}
     }
+    window.addEventListener('pagehide', function () { try { saveDeskStateNow(); } catch (e) { } });
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') { try { saveDeskStateNow(); } catch (e) { } }
+    });
 
     function folderOfApp(app) {
         for (var i = 0; i < deskFolders.length; i++) {
@@ -3141,7 +3152,7 @@
 
     function oqWidgetSpan(type) {
         if (type === 'hero' || type === 'note') return { sc: 4, sr: 2 };
-        if (type === 'clock') return { sc: 4, sr: 1 };
+        if (type === 'clock' || type === 'iosclock' || type === 'time') return { sc: 4, sr: 2 };
         return { sc: 2, sr: 2 };
     }
 
@@ -3153,6 +3164,8 @@
         const sp = oqWidgetSpan(w.type);
         if (typeof w.sc !== 'number' || !w.sc) w.sc = sp.sc;
         if (typeof w.sr !== 'number' || !w.sr) w.sr = sp.sr;
+        /* 老数据里时钟是 4×1，新版时钟需要 4×2 才能放下日期/时间/电量三行 */
+        if ((w.type === 'clock' || w.type === 'iosclock' || w.type === 'time') && w.sr < 2) { w.sr = 2; w.sc = 4; }
         if (typeof w.page !== 'number') w.page = (typeof w.p === 'number' ? w.p : 0);
         if (typeof w.col !== 'number') {
             const x = (typeof w.x === 'number') ? w.x : 0.03;
@@ -3558,31 +3571,163 @@
         return box;
     }
 
+    /* ---------- 时钟组件：完全照参考图（Dec. 21 | Monday / 22:03 / Battery / Week） ---------- */
+    const OQ_PAW_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+        '<ellipse cx="50" cy="66" rx="23" ry="19"/>' +
+        '<ellipse cx="24" cy="40" rx="10" ry="13" transform="rotate(-18 24 40)"/>' +
+        '<ellipse cx="43" cy="26" rx="10" ry="13"/>' +
+        '<ellipse cx="66" cy="26" rx="10" ry="13"/>' +
+        '<ellipse cx="82" cy="42" rx="10" ry="13" transform="rotate(20 82 42)"/></svg>';
+    const OQ_ARC_SVG = '<svg viewBox="0 0 90 60" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path d="M4 56 C 12 20, 58 4, 84 30" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></svg>';
+
+    function oqBatteryPercent() {
+        const v = parseInt(homeGetItem('home_clock_battery'), 10);
+        if (v >= 0 && v <= 100) return v;
+        return 25;
+    }
+
+    function buildDeskIosClockWidget(w) {
+        const card = document.createElement('div');
+        card.className = 'oq-clock-card';
+
+        card.innerHTML =
+            '<div class="oq-clock-deco">' +
+            '<span class="oq-paw-arc oq-arc-l">' + OQ_ARC_SVG + '</span>' +
+            '<span class="oq-paw-arc oq-arc-r">' + OQ_ARC_SVG + '</span>' +
+            '<span class="oq-paw oq-paw-a">' + OQ_PAW_SVG + '</span>' +
+            '<span class="oq-paw oq-paw-b">' + OQ_PAW_SVG + '</span>' +
+            '</div>' +
+            '<div class="oq-clock-date"><span class="oq-cd-en">--.--</span><span class="oq-cd-sep"></span><span class="oq-cd-wk">Monday</span></div>' +
+            '<div class="oq-clock-time">--:--</div>' +
+            '<div class="oq-clock-stats">' +
+            '<div class="oq-clock-stat"><div class="oq-cs-row"><span class="oq-cs-label">Battery</span><span class="oq-cs-val">--%</span></div><div class="oq-cs-bar"><i></i></div></div>' +
+            '<div class="oq-clock-stat"><div class="oq-cs-row"><span class="oq-cs-label">Week Remaining</span><span class="oq-cs-val">--%</span></div><div class="oq-cs-bar"><i></i></div></div>' +
+            '</div>';
+
+        const dateEn = card.querySelector('.oq-cd-en');
+        const dateWk = card.querySelector('.oq-cd-wk');
+        const timeEl = card.querySelector('.oq-clock-time');
+        const battVal = card.querySelectorAll('.oq-cs-val')[0];
+        const weekVal = card.querySelectorAll('.oq-cs-val')[1];
+        const battBar = card.querySelectorAll('.oq-cs-bar i')[0];
+        const weekBar = card.querySelectorAll('.oq-cs-bar i')[1];
+
+        const EN_M = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'Jun.', 'Jul.', 'Aug.', 'Sep.', 'Oct.', 'Nov.', 'Dec.'];
+        const EN_W = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+        function bjNow() {
+            /* 固定北京时间，不跟随系统时区 */
+            const d = new Date(Date.now() + (new Date().getTimezoneOffset() + 480) * 60000);
+            return d;
+        }
+
+        function paint() {
+            const d = bjNow();
+            dateEn.textContent = EN_M[d.getMonth()] + ' ' + d.getDate();
+            dateWk.textContent = EN_W[d.getDay()];
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            timeEl.textContent = hh + ':' + mm;
+            const batt = oqBatteryPercent();
+            battVal.textContent = batt + '%';
+            battBar.style.width = batt + '%';
+            const wk = Math.max(0, Math.round((7 - (d.getDay() || 7)) / 7 * 100));
+            weekVal.textContent = wk + '%';
+            weekBar.style.width = wk + '%';
+        }
+
+        paint();
+        w.__paint = paint;
+        return card;
+    }
+
+    /* ---------- 照片组件（photo / photo2 / photo3） ---------- */
+    function oqPhotoData(w) {
+        return homeGetItem('home_photo_' + w.id) || '';
+    }
+
+    function buildDeskPhotoWidget(w) {
+        const box = document.createElement('div');
+        box.className = 'desk-photo' + (w.type === 'photo3' ? ' is-polaroid' : '');
+        const src = oqPhotoData(w);
+
+        function paint() {
+            const cur = oqPhotoData(w);
+            box.innerHTML = cur
+                ? '<img src="' + cur + '" alt="">'
+                : '<div class="desk-photo-empty">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>' +
+                '<span>点一下放照片</span></div>';
+            if (w.type === 'photo3' && cur) {
+                const cap = document.createElement('div');
+                cap.className = 'desk-photo-cap';
+                cap.textContent = homeGetItem('home_photo_cap_' + w.id) || '';
+                box.appendChild(cap);
+            }
+            box.onclick = function (e) {
+                e.stopPropagation();
+                oqPickDeskPhoto(w);
+            };
+        }
+        paint();
+        w.__paint = paint;
+        return box;
+    }
+
+    function oqPickDeskPhoto(w) {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = 'image/*';
+        inp.style.display = 'none';
+        inp.onchange = function () {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                try {
+                    homeSetItem('home_photo_' + w.id, String(ev.target.result || ''));
+                    if (typeof w.__paint === 'function') w.__paint();
+                    if (typeof renderDesk === 'function') renderDesk();
+                } catch (err) { }
+            };
+            reader.readAsDataURL(f);
+        };
+        document.body.appendChild(inp);
+        inp.click();
+        setTimeout(function () { if (inp.parentNode) inp.parentNode.removeChild(inp); }, 4000);
+    }
+
+    /* 组件内容分发：只允许已实现的类型，未知类型直接跳过，绝不让整页渲染挂掉 */
     function oqWidgetContent(w) {
-        if (w.type === 'hero') {
-            if (!oqHeroNode) {
-                oqHeroNode = document.createElement('div');
-                oqHeroNode.className = 'hero-card';
-                oqHeroNode.innerHTML = '<div class="hero-card-bottom"><div class="hero-content-bottom"><div class="hero-title">我 &amp; 梦角</div><div class="hero-subtitle">两颗缠绕的心 会走同一条路</div></div></div>';
-                oqHeroNode.addEventListener('click', function () { try { openCustomizePanel(); } catch (e) { } });
-            }
-            oqHeroNode.style.display = '';
-            return oqHeroNode;
+        switch (w.type) {
+            case 'hero': return oqHeroContent();
+            case 'clock':
+            case 'iosclock':
+            case 'time': return buildDeskIosClockWidget(w);
+            case 'note': return buildNoteWidget();
+            case 'countdown': return buildCountdownWidget();
+            case 'photo':
+            case 'photo2':
+            case 'photo3': return buildDeskPhotoWidget(w);
+            default: return null;
         }
-        if (w.type === 'clock') {
-            if (!oqTimeNode) {
-                oqTimeNode = document.createElement('div');
-                oqTimeNode.className = 'standalone-time';
-                oqTimeNode.innerHTML = '<div class="time-display" id="home-time-display">--:--</div><div class="date-display" id="home-date-display"></div>';
-            }
-            oqTimeNode.style.display = 'block';
-            setTimeout(function () { try { updateTime(); } catch (e) { } }, 0);
-            return oqTimeNode;
+    }
+
+    function oqHeroContent() {
+        if (!oqHeroNode) {
+            oqHeroNode = document.createElement('div');
+            oqHeroNode.className = 'hero-card';
+            oqHeroNode.innerHTML = '<div class="hero-card-bottom"><div class="hero-content-bottom"><div class="hero-title">我 &amp; 梦角</div><div class="hero-subtitle">两颗缠绕的心 会走同一条路</div></div></div>';
+            oqHeroNode.addEventListener('click', function () { try { openCustomizePanel(); } catch (e) { } });
         }
-        if (w.type === 'note') return buildNoteWidget();
-        if (w.type === 'countdown') return buildCountdownWidget();
-        if (w.type === 'iosclock') return buildDeskIosClock(w);
-        return buildDeskPhoto(w);
+        oqHeroNode.style.display = '';
+        return oqHeroNode;
+    }
+
+    function oqLegacyWidgetContent(w) {
+        /* 保留兼容入口，但所有类型都走新分发，不再引用已删除的旧构建器 */
+        return oqWidgetContent(w);
     }
 
     function oqWidgetName(type) {
@@ -3597,6 +3742,9 @@
         const sp = oqWidgetSpan(w.type);
         const sc = w.sc || sp.sc;
         const sr = w.sr || sp.sr;
+        let content = null;
+        try { content = oqWidgetContent(w); } catch (e) { console.warn('[desk] 组件构建失败：' + w.type, e); }
+        if (!content) return null;
         const box = document.createElement('div');
         box.className = 'oq-widget';
         box.dataset.id = w.id;
@@ -3607,7 +3755,7 @@
         box.style.height = (sr / GRID_ROWS * 100) + '%';
         const inner = document.createElement('div');
         inner.className = 'oq-widget-inner';
-        inner.appendChild(oqWidgetContent(w));
+        inner.appendChild(content);
         box.appendChild(inner);
         if (deskEditing) {
             const badge = document.createElement('button');
@@ -3662,6 +3810,33 @@
     function renderDesk() {
         const pager = oqPager();
         if (!pager) return;
+        try {
+            oqRenderDeskInner(pager);
+        } catch (e) {
+            console.error('[desk] 渲染失败，重建默认桌面', e);
+            oqEmergencyReset();
+            try { oqRenderDeskInner(pager); } catch (e2) { console.error('[desk] 二次渲染仍失败', e2); }
+        }
+    }
+
+    /* 兜底：任何异常都退回“默认桌面”（资料卡 + 全部图标），绝不再出现只剩底栏的白屏 */
+    function oqEmergencyReset() {
+        deskFolders = [];
+        deskLayout = { pages: [oqEmptyPage()], page: 0 };
+        let hero = null;
+        deskWidgets.forEach(function (w) { if (w.type === 'hero') hero = hero || w; });
+        deskWidgets = hero ? [oqNormWidget(hero)] : [];
+        deskWidgets.forEach(function (w) {
+            w.page = 0; w.col = 0; w.row = 0;
+            const sp = oqWidgetSpan(w.type);
+            w.sc = sp.sc; w.sr = sp.sr;
+        });
+        oqRepackWidgets();
+        DESK_APP_IDS.forEach(function (app) { oqPlaceAppAnywhere(app); });
+        try { saveDeskState(); } catch (e) { }
+    }
+
+    function oqRenderDeskInner(pager) {
         if (!deskLayout) oqInitLayout();
         oqCleanupPages();
         let track = pager.querySelector('.oq-track');
@@ -3686,8 +3861,10 @@
                 cell.dataset.cell = String(ci);
                 const val = cells[ci];
                 if (val) {
-                    if (typeof val === 'string' && val.indexOf('f:') === 0) cell.appendChild(oqBuildFolderTile(val.slice(2)));
-                    else cell.appendChild(oqBuildAppTile(val));
+                    try {
+                        if (typeof val === 'string' && val.indexOf('f:') === 0) cell.appendChild(oqBuildFolderTile(val.slice(2)));
+                        else cell.appendChild(oqBuildAppTile(val));
+                    } catch (e) { cell.classList.add('is-empty'); }
                 } else {
                     cell.classList.add('is-empty');
                 }
@@ -3698,7 +3875,8 @@
             layer.className = 'oq-wlayer';
             deskWidgets.forEach(function (w) {
                 if (oqWidgetPage(w) !== pi) return;
-                layer.appendChild(oqBuildWidgetBox(w));
+                const box = oqBuildWidgetBox(w);
+                if (box) layer.appendChild(box);
             });
             page.appendChild(layer);
             track.appendChild(page);
@@ -3708,6 +3886,34 @@
         oqApplyTransform(false);
         oqRenderDots();
         currentAppsPage = deskLayout.page;
+
+        /* 自检：桌面必须至少有图标；万一为空就重建默认布局，绝不再只剩底栏 */
+        if (!pager.querySelector('.oq-app') && DESK_APP_IDS.length && !oqSelfHealing) {
+            oqSelfHealing = true;
+            console.warn('[desk] 桌面为空，自动重建默认布局');
+            oqEmergencyReset();
+            oqRenderDeskInner(pager);
+            oqSelfHealing = false;
+        }
+        oqStartWidgetTicker();
+    }
+
+    let oqSelfHealing = false;
+    let oqWidgetTicker = null;
+
+    /* 组件里的活数据（时间/电量）统一用一个 20s 定时器刷新，避免每个组件各起一个 timer */
+    function oqStartWidgetTicker() {
+        if (oqWidgetTicker) return;
+        oqWidgetTicker = setInterval(function () {
+            try {
+                deskWidgets.forEach(function (w) {
+                    if (typeof w.__paint === 'function') {
+                        const el = document.querySelector('.oq-widget[data-id="' + w.id + '"]');
+                        if (el && el.offsetParent) w.__paint();
+                    }
+                });
+            } catch (e) { }
+        }, 20000);
     }
 
     function applyDeskPositions() {
@@ -3728,6 +3934,10 @@
     }
 
     window.switchAppsPage = function (pageIndex) { oqGotoPage(pageIndex, true); };
+
+    /* 性能观测用：手动触发一次整页重绘 / 立即落盘，便于量化耗时 */
+    window.__oqRenderDesk = function () { renderDesk(); };
+    window.__oqSaveNow = function () { saveDeskStateNow(); };
 
     window.addDeskPage = function () {
         if (!deskLayout) oqInitLayout();
@@ -3954,7 +4164,29 @@
         deskEditing = !!on;
         const pager = oqPager();
         if (pager) pager.classList.toggle('is-editing', deskEditing);
-        renderDesk();
+        oqSyncWidgetBadges();
+    }
+
+    /* 只增删删除角标，不为“进入/退出编辑态”整页重绘（重绘 16 图标 + 组件很贵） */
+    function oqSyncWidgetBadges() {
+        const pager = oqPager();
+        if (!pager) return;
+        Array.prototype.slice.call(pager.querySelectorAll('.oq-w-badge')).forEach(function (b) { b.remove(); });
+        if (!deskEditing) return;
+        Array.prototype.slice.call(pager.querySelectorAll('.oq-widget')).forEach(function (box) {
+            const w = deskWidgets.filter(function (x) { return x.id === box.dataset.id; })[0];
+            if (!w) return;
+            const badge = document.createElement('button');
+            badge.type = 'button';
+            badge.className = 'oq-w-badge' + ((w.col === 0 || w.row === 0) ? ' is-inset' : '');
+            badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+            badge.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                oqRemoveWidget(w.id);
+            });
+            box.appendChild(badge);
+        });
     }
 
     /* ---------- 命中测试 ---------- */
@@ -4281,8 +4513,22 @@
 
     let oqTapEmpty = false;
 
+    let oqMoveRAF = 0;
+    let oqMoveLast = null;
+
     function oqOnMove(e) {
         if (!deskLayout) return;
+        oqMoveLast = e;
+        if (oqMoveRAF) return;                 // 每帧只处理一次 move，避免 120Hz 触控把主线程打满
+        oqMoveRAF = requestAnimationFrame(function () {
+            oqMoveRAF = 0;
+            const ev = oqMoveLast;
+            oqMoveLast = null;
+            if (ev) { try { oqMoveApply(ev); } catch (err) { } }
+        });
+    }
+
+    function oqMoveApply(e) {
         const x = e.clientX;
         const y = e.clientY;
         if (oqPress && (Math.abs(x - oqPress.x) > 10 || Math.abs(y - oqPress.y) > 10)) {

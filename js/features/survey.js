@@ -216,6 +216,9 @@
                     note: null
                 });
             });
+            /* 刚发出问卷，立刻拉起 1s 结算轮询（不必等 5s 兜底探测） */
+            setTimeout(tick, 400);
+            try { if (typeof window.__svEnsureWatcher === 'function') window.__svEnsureWatcher(); } catch (e) { }
         };
         sheet.appendChild(send);
 
@@ -266,6 +269,36 @@
     else boot();
     setTimeout(boot, 800);
     setTimeout(boot, 2000);
-    setInterval(tick, 1000);
-    setInterval(injectEntry, 3000);
+
+    /* 性能：不再永远每秒全表扫描。只在“确实有未结算问卷”时才跑 1s 轮询，
+       没有问卷就整段静默；顺带避免后台标签页空转 */
+    var watchTimer = null;
+    function hasLiveSurvey() {
+        var list = msgs();
+        for (var i = 0; i < list.length; i++) {
+            var m = list[i];
+            if (m && m.type === 'survey' && m.survey && (m.survey.answer == null || m.survey.answer === '')) return true;
+        }
+        return false;
+    }
+    function ensureWatcher() {
+        if (watchTimer || !hasLiveSurvey()) return;
+        tick();
+        watchTimer = setInterval(function () {
+            if (document.visibilityState === 'hidden') return;   // 后台不跑
+            tick();
+            if (!hasLiveSurvey()) { clearInterval(watchTimer); watchTimer = null; }
+        }, 1000);
+    }
+    setInterval(ensureWatcher, 5000);
+    setTimeout(ensureWatcher, 800);
+    window.__svEnsureWatcher = ensureWatcher;
+
+    /* 入口按钮不再每 3s 全页扫描：头 6 次探测后交给低频兜底 */
+    var injectTries = 0;
+    var injectTimer = setInterval(function () {
+        injectTries++;
+        try { injectEntry(); } catch (e) { }
+        if (injectTries >= 6) { clearInterval(injectTimer); injectTimer = null; }
+    }, 1500);
 })();
