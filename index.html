@@ -389,7 +389,7 @@
 
     <title>传讯</title>
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261221b3">
+    <link rel="stylesheet" href="css/shop.css?v=20261221b4">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M18 24h28v18a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V24zm0 0l14 10 14-10' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="assets/avatar-me.jpg">
     <link rel="manifest" href="manifest.webmanifest">
@@ -405,24 +405,24 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261221b3">
-    <link rel="stylesheet" href="css/diary.css?v=20261221b3">
-    <link rel="stylesheet" href="css/home.css?v=20261221b3">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261221b3">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221b3">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261221b3">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221b3">
-    <link rel="stylesheet" href="css/moments.css?v=20261221b3">
-    <link rel="stylesheet" href="css/map.css?v=20261221b3">
-    <link rel="stylesheet" href="css/spark.css?v=20261221b3">
-    <link rel="stylesheet" href="css/call-records.css?v=20261221b3">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261221b3">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261221b3">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261221b3">
-    <link rel="stylesheet" href="css/polish.css?v=20261221b3">
-<link rel="stylesheet" href="css/chat-v2.css?v=20261221b3">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261221b3">
-    <link rel="stylesheet" href="css/perf.css?v=20261221b3">
+    <link rel="stylesheet" href="css/styles.css?v=20261221b4">
+    <link rel="stylesheet" href="css/diary.css?v=20261221b4">
+    <link rel="stylesheet" href="css/home.css?v=20261221b4">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261221b4">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221b4">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261221b4">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221b4">
+    <link rel="stylesheet" href="css/moments.css?v=20261221b4">
+    <link rel="stylesheet" href="css/map.css?v=20261221b4">
+    <link rel="stylesheet" href="css/spark.css?v=20261221b4">
+    <link rel="stylesheet" href="css/call-records.css?v=20261221b4">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261221b4">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261221b4">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261221b4">
+    <link rel="stylesheet" href="css/polish.css?v=20261221b4">
+<link rel="stylesheet" href="css/chat-v2.css?v=20261221b4">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261221b4">
+    <link rel="stylesheet" href="css/perf.css?v=20261221b4">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3045,7 +3045,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221b3 · 聊天 v92</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221b4 · v93</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -3586,44 +3586,53 @@
                 </summary>
                 <div class="cz-doc-body">
                     <div class="cz-doc-label">结构</div>
-                    <pre class="cz-doc-pre">.header             顶栏容器        .header-inner      顶栏内层
-.user-info          头像与昵称组    .username          昵称
-.avatar-container   头像外框        .avatar            头像
-.status             在线状态        .header-actions    右侧按钮组
-.action-btn         单个按钮
+                    <pre class="cz-doc-pre">.header             顶栏容器        .header.c2-on      聊天顶栏（v2 结构）
+.c2-top             顶栏内层        .c2-name           聊天标题
+.c2-btn             顶栏按钮        #c2-back / #c2-more 返回 / 设置
 
-.main-chat-area     聊天主区域      .chat-container    消息列表
-.message-wrapper    一条消息        .message-wrapper.sent / .received
-.message-avatar     消息头像        .message-content-wrapper
+.main-chat-area     聊天主区域      #chat-container    消息列表（.chat-container）
+.date-divider       日期分隔        .date-divider span 日期胶囊
+.message-wrapper    一条消息        .sent / .received  我方 / 对方
+.message-avatar     消息头像        .shape-circle / .shape-square
+.message-content-wrapper            气泡 + 时间的外层
 .message            气泡本体        .message.message-sent / .message-received
-.message-meta       时间与已读      .message-meta-actions
-.message-image-only 纯图片气泡
+                                    （可叠加 .rounded / .image-only）
+.message-meta       时间与已读      .timestamp / .read-receipt
+.message-meta-actions               快捷按钮组      .meta-action-btn
 
-.typing-indicator   正在输入        .typing-dots / .typing-dot
-.input-area-wrapper 输入区外层      .input-area
-.message-input      输入框          .send-btn
-.input-btn          输入行小按钮</pre>
+.typing-indicator   正在输入        #typing-indicator-wrapper
+.input-area-wrapper 输入区外层      .input-area        输入行
+.message-input      输入框                .send-btn          发送键
+.input-btn          输入行小按钮    .collapse-hideable 收纳后可隐藏的按钮
+#collapse-expand-btn 收纳/展开按钮  #collapsed-extras-panel  收纳面板
+.wx-extras-grid     收纳图标格      .wx-extra-item / .wx-extra-icon / .wx-extra-label</pre>
                     <div class="cz-doc-label">变量</div>
                     <pre class="cz-doc-pre">配色  --accent-color  --accent-color-rgb  --accent-color-dark
       --primary-bg  --secondary-bg  --header-bg  --input-area-bg
       --text-primary  --text-secondary  --border-color
+
+聊天页 --c2-page（聊天底）  --c2-bubble（气泡底）  --c2-bubble-text（气泡字）
+      --c2-pill（日期胶囊底）  --c2-hair（顶栏/输入栏细线）
 
 气泡  --message-sent-bg  --message-sent-text
       --message-received-bg  --message-received-text
       --message-line-height  --message-font-family  --message-font-weight
       --in-chat-avatar-size  --avatar-align
 
+气泡面板（可调层）  --bz-sent-bg  --bz-recv-bg  --bz-sent-border  --bz-recv-border
+      --bz-pad-y  --bz-size  --bz-weight  --bz-r-sent  --bz-r-recv
+
 尺寸  --radius  --radius-sm  --radius-xs  --shadow
       --font-family  --font-size  --transition</pre>
                     <div class="cz-doc-label">示例</div>
-                    <pre class="cz-doc-pre">.message-sent {
-    border-radius: 18px 18px 4px 18px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+                    <pre class="cz-doc-pre">html body .main-chat-area .message.message-sent {
+    border-radius: 6px !important;
+    background: #95EC69 !important;
 }
-.message-received {
-    border: 1px solid var(--border-color);
+html body .main-chat-area .message.message-received {
+    border: 1px solid var(--border-color) !important;
 }
-.chat-container {
+html body #chat-container {
     gap: 6px;
     padding: 28px 18px;
 }
@@ -5359,7 +5368,7 @@
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261221b3';
+                    el.src = f + '?v=20261221b4';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5399,7 +5408,7 @@
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261221b3';
+    var BUILD = '20261221b4';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

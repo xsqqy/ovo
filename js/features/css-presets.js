@@ -94,14 +94,15 @@
         }
 
         listEl.innerHTML = items.slice().reverse().map(function (item) {
-            return '<div class="cz-item" data-id="' + esc(item.id) + '">' +
+            var builtin = !!item.builtin;
+            return '<div class="cz-item' + (builtin ? ' is-builtin' : '') + '" data-id="' + esc(item.id) + '">' +
                 '<div class="cz-item-main">' +
-                '<div class="cz-item-name">' + esc(item.name || '未命名') + '</div>' +
+                '<div class="cz-item-name">' + esc(item.name || '未命名') + (builtin ? '<span class="cz-tag">内置</span>' : '') + '</div>' +
                 '<div class="cz-item-meta">' + esc(item.time || '') + '</div>' +
                 '</div>' +
                 '<div class="cz-item-actions">' +
                 '<button type="button" class="cz-mini" data-act="apply">应用</button>' +
-                '<button type="button" class="cz-mini cz-mini-danger" data-act="del">删除</button>' +
+                (builtin ? '' : '<button type="button" class="cz-mini cz-mini-danger" data-act="del">删除</button>') +
                 '</div>' +
                 '</div>';
         }).join('');
@@ -188,29 +189,225 @@
         renderList($('chat-ui-preset-list'), $('chat-ui-preset-count'), chatItems(), 'chat');
     }
 
-    var CHAT_BUILTIN = {
-        id: 'pbuiltin-old-card',
-        name: '经典字卡（旧版）',
-        time: '内置',
-        css: [
-            "/* 经典字卡（旧版聊天界面） */",
-            ".main-chat-area, .message-input, .message-text, .message, .header, .chat-container { font-family: 'Noto Serif SC', serif !important; }",
-            ".message-received { background: #f0f0f0 !important; border-radius: 18px 18px 18px 6px !important; }",
-            ".message-sent { background: #333333 !important; border-radius: 18px 18px 6px 18px !important; }",
-            ".message { box-shadow: 0 6px 18px rgba(0,0,0,0.05) !important; }",
-            ".message-input { background: #ffffff !important; border: 1px solid #ebebeb !important; }",
-            ".input-area { padding: 10px 12px !important; }",
-            ".message-meta { opacity: 0.8 !important; font-size: 11px !important; }"
-        ].join('\n')
-    };
+    /* ---------------- 内置聊天界面预设（v93） ----------------
+       类名全部对齐当前 DOM：.message-wrapper(.sent/.received) > .message-avatar +
+       .message-content-wrapper > .message.message-sent/.message-received
+       内置项不可删除，只能「应用」；是否生效完全看用户点没点应用，绝不默认套用。 */
 
-    /* 只在「一份预设都没有且从未种过」时补一条内置的，用户删空后不会再冒出来 */
+    /* 经典字卡（旧版）：把旧选择器（.message-received / .message-text 一类）更新到现在的结构 */
+    var OLD_CARD_CSS = [
+        '/* 经典字卡（旧版聊天界面）· 旧版内置，类名已对齐当前 DOM */',
+        'html body .main-chat-area, html body .main-chat-area .message, html body .main-chat-area .message div, html body #message-input, html body .header.c2-on .c2-name, html body #chat-container { font-family: Noto Serif SC, Songti SC, SimSun, serif !important; }',
+        '/* 对方：浅灰气泡 深字 */',
+        'html body .main-chat-area .message.message-received { background: #f0f0f0 !important; background-color: #f0f0f0 !important; border-color: #e6e6e6 !important; color: #1f1f1f !important; border-radius: 18px 18px 18px 6px !important; }',
+        '/* 我方：炭黑气泡 白字 */',
+        'html body .main-chat-area .message.message-sent { background: #333333 !important; background-color: #333333 !important; border-color: #333333 !important; color: #f7f7f7 !important; border-radius: 18px 18px 6px 18px !important; }',
+        'html body .main-chat-area .message > div { color: inherit !important; }',
+        'html body .main-chat-area .message { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06) !important; }',
+        '/* 输入区：白底细描边 */',
+        'html body .input-area { background: #ffffff !important; border: 1px solid #ebebeb !important; padding: 10px 12px !important; }',
+        'html body .input-area #message-input { background: transparent !important; color: #1f1f1f !important; }',
+        'html body .main-chat-area .message-meta { opacity: 0.8 !important; font-size: 11px !important; }'
+    ].join('\n');
+
+    /* 仿微信：浅灰底 + 我方微信绿 / 对方纯白气泡 + 小三角尾巴 + 绿发送键 */
+    var WECHAT_CSS = [
+        '/* 仿微信 · 聊天界面（内置预设，不默认生效，点「应用」后才套用） */',
+        '/* 1. 聊天底：#EDEDED */',
+        'html body #chat-container,',
+        'html body .chat-container,',
+        'html body .main-chat-area,',
+        'html body:not(.home-active),',
+        'html body:not(.home-active) .main-chat-area,',
+        'html body:not(.home-active) #chat-container {',
+        '    background: #EDEDED !important;',
+        '    background-color: #EDEDED !important;',
+        '    background-image: none !important;',
+        '}',
+        '/* 2. 顶栏：#EDEDED + 细分隔线，标题 17px */',
+        'html body .header.c2-on,',
+        'html body .header.c2-on .c2-top {',
+        '    background: #EDEDED !important;',
+        '    background-color: #EDEDED !important;',
+        '    background-image: none !important;',
+        '    border-bottom: 0.5px solid #DADADA !important;',
+        '    box-shadow: none !important;',
+        '}',
+        'html body .header.c2-on .c2-name {',
+        '    color: #191919 !important;',
+        '    font-size: 17px !important;',
+        '    font-weight: 600 !important;',
+        '    letter-spacing: 0 !important;',
+        '}',
+        'html body .header.c2-on .c2-btn { color: #191919 !important; }',
+        '/* 3. 字体：微信系统无衬线 */',
+        'html body .main-chat-area,',
+        'html body .main-chat-area .message,',
+        'html body .main-chat-area .message div,',
+        'html body .header.c2-on .c2-name,',
+        'html body #message-input,',
+        'html body .main-chat-area .date-divider span {',
+        '    font-family: -apple-system, BlinkMacSystemFont, PingFang SC, Helvetica Neue, Microsoft YaHei, sans-serif !important;',
+        '}',
+        '/* 4. 日期：居中一行灰字，不要胶囊底 */',
+        'html body .main-chat-area .date-divider span {',
+        '    background: transparent !important;',
+        '    background-color: transparent !important;',
+        '    color: #B2B2B2 !important;',
+        '    font-size: 12px !important;',
+        '    font-weight: 400 !important;',
+        '    padding: 0 !important;',
+        '    border-radius: 0 !important;',
+        '    letter-spacing: 0.2px !important;',
+        '}',
+        '/* 5. 气泡：我方 #95EC69，对方 #FFFFFF，6px 圆角 + 小三角尾巴 */',
+        'html body .main-chat-area .message.message-sent,',
+        'html body .main-chat-area .message.message-sent.rounded {',
+        '    background: #95EC69 !important;',
+        '    background-color: #95EC69 !important;',
+        '    background-image: none !important;',
+        '    border: 1px solid #95EC69 !important;',
+        '    box-shadow: none !important;',
+        '    color: #191919 !important;',
+        '    padding: 9px 12px !important;',
+        '    border-radius: 6px !important;',
+        '    font-size: 17px !important;',
+        '    font-weight: 400 !important;',
+        '    line-height: 1.4 !important;',
+        '    position: relative !important;',
+        '    overflow: visible !important;',
+        '}',
+        'html body .main-chat-area .message.message-received,',
+        'html body .main-chat-area .message.message-received.rounded {',
+        '    background: #FFFFFF !important;',
+        '    background-color: #FFFFFF !important;',
+        '    background-image: none !important;',
+        '    border: 1px solid #FFFFFF !important;',
+        '    box-shadow: none !important;',
+        '    color: #191919 !important;',
+        '    padding: 9px 12px !important;',
+        '    border-radius: 6px !important;',
+        '    font-size: 17px !important;',
+        '    font-weight: 400 !important;',
+        '    line-height: 1.4 !important;',
+        '    position: relative !important;',
+        '    overflow: visible !important;',
+        '}',
+        'html body .main-chat-area .message.message-sent > div,',
+        'html body .main-chat-area .message.message-received > div { color: #191919 !important; }',
+        'html body .main-chat-area .message.message-sent::after {',
+        '    content: "" !important;',
+        '    position: absolute !important;',
+        '    top: 12px !important;',
+        '    right: -5px !important;',
+        '    width: 0 !important;',
+        '    height: 0 !important;',
+        '    border-top: 5px solid transparent !important;',
+        '    border-bottom: 5px solid transparent !important;',
+        '    border-left: 6px solid #95EC69 !important;',
+        '}',
+        'html body .main-chat-area .message.message-received::after {',
+        '    content: "" !important;',
+        '    position: absolute !important;',
+        '    top: 12px !important;',
+        '    left: -5px !important;',
+        '    width: 0 !important;',
+        '    height: 0 !important;',
+        '    border-top: 5px solid transparent !important;',
+        '    border-bottom: 5px solid transparent !important;',
+        '    border-right: 6px solid #FFFFFF !important;',
+        '}',
+        'html body .main-chat-area .message.message-image-only { padding: 0 !important; }',
+        'html body .main-chat-area .message.message-image-only::after { display: none !important; }',
+        '/* 6. 头像：40px 小圆角方形，贴气泡顶部 */',
+        'html body .main-chat-area .message-wrapper,',
+        'html body .main-chat-area .message-wrapper.sent,',
+        'html body .main-chat-area .message-wrapper.received { align-items: flex-start !important; }',
+        'html body .main-chat-area .message-avatar,',
+        'html body .main-chat-area .message-avatar.shape-circle {',
+        '    width: 40px !important;',
+        '    height: 40px !important;',
+        '    border-radius: 4px !important;',
+        '    align-self: flex-start !important;',
+        '    margin-top: 2px !important;',
+        '    margin-bottom: 0 !important;',
+        '}',
+        '/* 7. 微信不显示气泡旁的时间、已读回执与快捷小按钮 */',
+        'html body .main-chat-area .message-wrapper .message-meta,',
+        'html body .main-chat-area .message-wrapper .message-meta-actions { display: none !important; }',
+        '/* 8. 输入栏：#F7F7F7 底 + 细线，白底输入框，发送键微信绿 #07C160 */',
+        'html body .input-area-wrapper {',
+        '    background: #F7F7F7 !important;',
+        '    background-color: #F7F7F7 !important;',
+        '    border-top: 0.5px solid #DADADA !important;',
+        '    box-shadow: none !important;',
+        '}',
+        'html body .input-area {',
+        '    background: #F7F7F7 !important;',
+        '    background-color: #F7F7F7 !important;',
+        '    border: 0 !important;',
+        '    border-radius: 0 !important;',
+        '    box-shadow: none !important;',
+        '}',
+        'html body #message-input,',
+        'html body .input-area #message-input {',
+        '    background: #FFFFFF !important;',
+        '    background-color: #FFFFFF !important;',
+        '    border: 1px solid #E5E5E5 !important;',
+        '    border-radius: 6px !important;',
+        '    box-shadow: none !important;',
+        '    color: #191919 !important;',
+        '    font-size: 17px !important;',
+        '    padding: 6px 10px !important;',
+        '}',
+        'html body #message-input::placeholder { color: #B2B2B2 !important; font-size: 16px !important; }',
+        'html body #send-btn {',
+        '    background: #07C160 !important;',
+        '    background-color: #07C160 !important;',
+        '    border: 0 !important;',
+        '    border-radius: 6px !important;',
+        '    color: #FFFFFF !important;',
+        '    box-shadow: none !important;',
+        '}',
+        'html body #send-btn svg { stroke: #FFFFFF !important; }',
+        'html body #collapse-expand-btn,',
+        'html body .input-area .input-btn { color: #191919 !important; }',
+        'html body #collapse-expand-btn { background: transparent !important; }',
+        'html body #collapse-expand-btn svg { stroke: #191919 !important; }',
+        '/* 9. 正在输入：白底灰字 */',
+        'html body .typing-indicator {',
+        '    background: #FFFFFF !important;',
+        '    color: #8C8C8C !important;',
+        '    border-radius: 6px !important;',
+        '    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;',
+        '}'
+    ].join('\n');
+
+    var CHAT_BUILTINS = [
+        { id: 'pbuiltin-old-card', name: '经典字卡（旧版）', time: '内置 · 点「应用」启用', builtin: true, css: OLD_CARD_CSS },
+        { id: 'pbuiltin-wechat', name: '仿微信', time: '内置 · 不默认生效，点「应用」后使用', builtin: true, css: WECHAT_CSS }
+    ];
+
+    /* 内置补齐：每个内置只种一次（记在 settings.__chatBuiltinSeeded），
+       老用户下次打开外观页会自动多出新的内置项；已有的同 id / 同名内置原地升级，不丢用户自己的预设 */
     function ensureChatSeeded() {
         var s = (typeof settings !== 'undefined') ? settings : null;
-        if (s && s.__chatUiSeeded) return;
-        if (!chatItems().length) chatItems().push(CHAT_BUILTIN);
-        if (s) { try { s.__chatUiSeeded = true; } catch (e) { } }
-        persist();
+        var list = chatItems();
+        var seeded = (s && Array.isArray(s.__chatBuiltinSeeded)) ? s.__chatBuiltinSeeded.slice() : [];
+        var changed = false;
+        CHAT_BUILTINS.forEach(function (b) {
+            if (seeded.indexOf(b.id) !== -1) return;
+            var old = list.filter(function (x) { return x && (x.id === b.id || (x.name === b.name && x.time === '内置')); })[0];
+            if (old) {
+                old.id = b.id; old.name = b.name; old.time = b.time; old.css = b.css; old.builtin = true;
+            } else {
+                list.push({ id: b.id, name: b.name, time: b.time, builtin: true, css: b.css });
+            }
+            seeded.push(b.id);
+            changed = true;
+        });
+        if (s) { try { s.__chatBuiltinSeeded = seeded; s.__chatUiSeeded = true; } catch (e) { } }
+        if (changed) { MIRROR[CHAT_KEY] = list; persist(); }
     }
 
     function saveChatPreset() {
@@ -256,6 +453,7 @@
         var item = list.filter(function (x) { return x.id === id; })[0];
         if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
         if (!item) return;
+        if (item.builtin) { toast('内置预设不可删除', 'info'); return; }
         if (!window.confirm('删除聊天界面预设「' + item.name + '」？')) return;
         list.splice(list.indexOf(item), 1);
         persist();

@@ -1854,7 +1854,10 @@
 
         const navActions = {
             'appearance': () => {
-                window.openCustomizePanel();
+                /* v93：底栏「外观设置」打开真正的 Appearance 页（以前错开成「自定义主页」面板）；
+                   自定义主页仍然可以从首页卡片进入 */
+                if (typeof window.openAppearancePage === 'function') window.openAppearancePage();
+                else window.openCustomizePanel();
             },
             'cards': () => {
                 const modal = document.getElementById('custom-replies-modal');
@@ -1864,9 +1867,12 @@
                 }
             },
             'chat': () => {
-                // 聊天设置 - 直接打开聊天设置弹窗
+                // 聊天设置 - 先同步开关/滑块状态再打开（v93：以前从底栏进不同步，开关是错的、滑块显示 NaNs）
                 const modal = document.getElementById('chat-modal');
-                if (modal) homeShowModal(modal);
+                if (!modal) return;
+                if (typeof window.syncChatSettingsUI === 'function') window.syncChatSettingsUI();
+                homeShowModal(modal);
+                if (typeof updatePinyinCardUI === 'function') { try { updatePinyinCardUI(); } catch (e) {} }
             },
             'stats': () => {
                 const modal = document.getElementById('stats-modal');

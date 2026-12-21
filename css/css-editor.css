@@ -220,6 +220,25 @@
     text-overflow: ellipsis;
 }
 
+/* v93：内置预设的小标签（仿微信 / 经典字卡） */
+.cz-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(var(--accent-color-rgb), 0.10);
+    color: var(--accent-color);
+    font-size: 10px;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    vertical-align: 1px;
+}
+html[data-theme="dark"] .cz-tag {
+    background: rgba(255, 255, 255, 0.10);
+    color: rgba(255, 255, 255, 0.86);
+}
+.cz-item.is-builtin .cz-item-name { font-weight: 600; }
+
 .cz-item-meta {
     margin-top: 2px;
     font-size: 10px;

@@ -482,11 +482,13 @@ window.setReadReceiptStyle = function(style) {
     showNotification('已读回执样式已更新', 'success');
 };
 
-const _chatSettingsEl = document.getElementById('chat-settings');
-if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
-    hideModal(DOMElements.settingsModal.modal);
-    
+/* v93：聊天设置的「状态同步」抽成独立函数。
+   以前只有「设置 → 聊天设置」这一条路会同步；从首页底栏点「聊天设置」直接开弹窗，
+   开关停在 HTML 初始值、回复速度显示 NaNs、滑块 min 被写成 undefined。 */
+window.syncChatSettingsUI = function() {
+    if (!settings || typeof settings !== 'object') return;
     const toggleSyncMap = {
+        '#pinyin-card-toggle': { prop: 'pinyinCardEnabled', name: '拼字卡' },
         '#reply-toggle': { prop: 'replyEnabled', name: '引用回复' },
         '#sound-toggle': { prop: 'soundEnabled', name: '音效' },
         '#read-receipts-toggle': { prop: 'readReceiptsEnabled', name: '已读回执' },
@@ -566,10 +568,18 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
     const rrTextBtn = document.getElementById('rr-style-text');
     if (rrIconBtn) { rrIconBtn.className = rrStyle === 'icon' ? 'modal-btn modal-btn-primary' : 'modal-btn modal-btn-secondary'; rrIconBtn.style.cssText = 'padding:5px 12px;font-size:12px;'; }
     if (rrTextBtn) { rrTextBtn.className = rrStyle === 'text' ? 'modal-btn modal-btn-primary' : 'modal-btn modal-btn-secondary'; rrTextBtn.style.cssText = 'padding:5px 12px;font-size:12px;'; }
-    
+    if (typeof updatePinyinCardUI === 'function') { try { updatePinyinCardUI(); } catch (e) {} }
+};
+
+/* 打开聊天设置页：无论从设置里进还是从首页底栏进，都先同步一遍 UI */
+window.openChatSettingsPage = function(fromSettings) {
+    if (fromSettings) hideModal(DOMElements.settingsModal.modal);
+    window.syncChatSettingsUI();
     showModal(DOMElements.chatModal.modal);
-    setupAvatarFrameSettings();
-});
+    try { if (typeof setupAvatarFrameSettings === 'function') setupAvatarFrameSettings(); } catch (e) {}
+};
+const _chatSettingsEl = document.getElementById('chat-settings');
+if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => window.openChatSettingsPage(true));
             const _advancedEl = document.getElementById('advanced-settings');
             if (_advancedEl) _advancedEl.addEventListener('click', () => {
                 hideModal(DOMElements.settingsModal.modal);
@@ -1110,13 +1120,20 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
             };
 
             function updateDelayUI() {
-                minDelaySlider.value = settings.replyDelayMin;
-                const minSec = settings.replyDelayMin / 1000;
+                /* v93：settings 还没从 IndexedDB 读出来时（初始化阶段）不能把 undefined 塞进滑块，
+                   否则 min="undefined"、文字显示 NaNs */
+                const _min = Number(settings && settings.replyDelayMin);
+                const _max = Number(settings && settings.replyDelayMax);
+                const safeMin = isFinite(_min) && _min > 0 ? _min : 3000;
+                const safeMax = isFinite(_max) && _max > 0 ? _max : 7000;
+                minDelaySlider.min = 1000;
+                minDelaySlider.value = safeMin;
+                const minSec = safeMin / 1000;
                 minDelayValue.textContent = minSec >= 60 ? `${(minSec/60).toFixed(1)}分钟` : `${minSec.toFixed(0)}s`;
-                maxDelaySlider.value = settings.replyDelayMax;
-                const maxSec = settings.replyDelayMax / 1000;
+                maxDelaySlider.min = safeMin;
+                maxDelaySlider.value = Math.max(safeMax, safeMin);
+                const maxSec = Math.max(safeMax, safeMin) / 1000;
                 maxDelayValue.textContent = maxSec >= 60 ? `${(maxSec/60).toFixed(1)}分钟` : `${maxSec.toFixed(0)}s`;
-                maxDelaySlider.min = settings.replyDelayMin; 
             }
             updateDelayUI();
 
@@ -1295,9 +1312,10 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
             });
 
 
-            const _appearanceEl = document.getElementById('appearance-settings');
-            if (_appearanceEl) _appearanceEl.addEventListener('click', () => {
-                hideModal(DOMElements.settingsModal.modal);
+            /* v93：外观设置页统一入口。首页底栏「外观设置」和「设置 → 外观设置」走同一套同步逻辑 */
+            window.openAppearancePage = function(opts) {
+                opts = opts || {};
+                if (opts.fromSettings) hideModal(DOMElements.settingsModal.modal);
                 window.hideAppearancePanel && window.hideAppearancePanel();
                 try { renderBackgroundGallery(); } catch(e) { console.error('[appearance] renderBackgroundGallery出错:', e); }
                 try { renderThemeSchemesList(); } catch(e) { console.error('[appearance] renderThemeSchemesList出错:', e); }
@@ -1324,13 +1342,18 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                 });
                 
                 showModal(DOMElements.appearanceModal.modal);
+                /* 回到外观首页：子页收起来、滚动回顶（避免上次停在某个子页/半截位置） */
                 setTimeout(() => { 
+                    const _ac = document.querySelector('#appearance-modal .modal-content');
+                    if (_ac) _ac.scrollTop = 0;
                     updateAvatarSettingsUI && updateAvatarSettingsUI(); 
                     setupAppearancePanelFrameSettings && setupAppearancePanelFrameSettings();
                     // 更新主页绑定会话开关UI
                     if (typeof updateHomeSessionBindUI === 'function') updateHomeSessionBindUI();
                 }, 100);
-            });
+            };
+            const _appearanceEl = document.getElementById('appearance-settings');
+            if (_appearanceEl) _appearanceEl.addEventListener('click', () => window.openAppearancePage({ fromSettings: true }));
             DOMElements.appearanceModal.closeBtn.addEventListener('click', () => {
                     hideModal(DOMElements.appearanceModal.modal);
                 });
