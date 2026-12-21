@@ -47,96 +47,79 @@
         return TITLE_FALLBACK[modal.id] || '';
     }
 
-    /* ---------- 页面栈：显式数组，返回永远退回上一页，绝不互指打转 ---------- */
+    /* ---------- 页面链：每一页记住「我是从哪一页进的」，返回就回那一页 ---------- */
     var stack = [];
+    var lastHidden = null;
 
     function isShown(m) {
         return !!(m && m.isConnected && getComputedStyle(m).display !== 'none');
     }
 
+    function topVisible(except) {
+        for (var i = stack.length - 1; i >= 0; i--) {
+            var m = stack[i];
+            if (m !== except && isShown(m)) return m;
+        }
+        return null;
+    }
+
     function noteShown(modal) {
         if (!modal) return;
-        var now = Date.now();
         var idx = stack.indexOf(modal);
-        if (idx >= 0) {
-            /* 重新显示一个已经在栈里的页面（通常是「上一页被还原」）：留在原位置 */
-            modal.__ovoShownAt = now;
-            modal.__ovoKept = false;
-            if (idx !== stack.length - 1) {
-                stack.splice(idx, 1);
-                stack.push(modal);
-            }
+        /* 被返回键还原的上一页：保留原来的「上一页」，不能反过来记成子页 */
+        if (modal.__ovoRestore) {
+            modal.__ovoRestore = false;
+            if (idx === -1) stack.push(modal);
             return;
         }
-        /* 新开一页：记住它是在谁之后打开的，方便判断「先关旧页再开新页」的跳转 */
-        var prev = stack.length ? stack[stack.length - 1] : null;
-        if (prev && prev !== modal && prev.__ovoClosingAt) {
-            prev.__ovoChildShownAt = now;
+        if (idx >= 0) {
+            stack.splice(idx, 1);
+            stack.push(modal);
+            return;
         }
-        modal.__ovoShownAt = now;
-        modal.__ovoKept = false;
+        /* 新开一页：以当前看得见的那一页为上一页；
+           若是「先关旧页、立刻开新页」的跳转，则取刚关掉的那一页 */
+        var parent = topVisible(modal);
+        if (!parent && lastHidden && lastHidden.el !== modal && Date.now() - lastHidden.at < 600) {
+            parent = lastHidden.el;
+        }
+        modal.__ovoParent = parent || null;
         stack.push(modal);
     }
 
     function noteHidden(modal) {
         if (!modal) return;
         var idx = stack.indexOf(modal);
-        if (idx === -1) return;
-        if (idx < stack.length - 1) {
-            /* 上面还压着别的页面：只有「先关它、再开上面那页」的跳转才把它留作上一页 */
-            var above = stack[idx + 1];
-            var isNav = modal.__ovoClosingAt && above && above.__ovoShownAt &&
-                modal.__ovoClosingAt <= above.__ovoShownAt + 80;
-            if (isNav) {
-                modal.__ovoKept = true;
-                return;
-            }
-            stack.splice(idx, 1);
-            return;
-        }
-        stack.pop();
-        restoreTop();
-    }
-
-    /* 从栈顶往下找：遇到被「跳转」顶掉而隐藏的上一页就还原它，其他隐藏的旧页直接丢弃 */
-    function restoreTop() {
-        while (stack.length) {
-            var top = stack[stack.length - 1];
-            if (isShown(top)) return;
-            var closingAt = top.__ovoClosingAt || 0;
-            var childAt = top.__ovoChildShownAt || 0;
-            if (top.__ovoKept && closingAt && childAt && closingAt <= childAt + 80) {
-                top.__ovoKept = false;
-                reopen(top);
-                return;
-            }
-            stack.pop();
-        }
+        if (idx >= 0) stack.splice(idx, 1);
+        lastHidden = { el: modal, at: Date.now() };
     }
 
     function reopen(modal) {
         if (!modal) return;
+        modal.__ovoRestore = true;
         if (typeof window.showModal === 'function') {
-            try { window.showModal(modal); return; } catch (e) { }
+            try { window.showModal(modal); } catch (e) { modal.style.display = 'flex'; }
+        } else {
+            modal.style.display = 'flex';
+            document.body.classList.add('modal-open');
         }
-        modal.style.display = 'flex';
-        document.body.classList.add('modal-open');
+        setTimeout(function () { modal.__ovoRestore = false; }, 1200);
     }
 
-    /* 拦截 hideModal：记下「谁在什么时候主动关」，供上面的跳转判断使用 */
+    /* 拦截 hideModal：记下谁被关掉（用于判断「上一页」） */
     if (typeof window.hideModal === 'function' && !window.hideModal.__ovoWrapped) {
         var origHideModal = window.hideModal;
         var wrappedHide = function (modalElement) {
-            if (modalElement && modalElement.id && PAGE_IDS.indexOf(modalElement.id) !== -1) {
-                modalElement.__ovoClosingAt = Date.now();
-            }
             return origHideModal.apply(this, arguments);
         };
         wrappedHide.__ovoWrapped = true;
         window.hideModal = wrappedHide;
     }
 
+    /* 返回：先关自己，再把「上一页」原样还原出来 */
     function closePage(modal) {
+        if (!modal) return;
+        var parent = modal.__ovoParent || null;
         var idx = stack.indexOf(modal);
         try {
             if (typeof window.hideModal === 'function') window.hideModal(modal);
@@ -147,12 +130,13 @@
         } catch (e) {
             modal.style.display = 'none';
         }
-        if (idx !== -1) {
-            modal.__ovoKept = false;
-            stack.splice(idx, 1);
+        if (idx !== -1) stack.splice(idx, 1);
+        if (parent && parent !== modal && !isShown(parent)) {
+            reopen(parent);
+        } else if (parent && parent !== modal && isShown(parent)) {
+            /* 上一页本来就露在下面，把焦点还给它即可 */
+            lastHidden = { el: modal, at: Date.now() };
         }
-        /* 上一页如果被跳转顶掉了，立刻还原出来，不等 300ms 退场动画 */
-        restoreTop();
     }
 
     /* 删掉自带的「返回 / 关闭」按钮，保留保存、确定这类真正有功能的主按钮 */
@@ -335,6 +319,7 @@
         watch();
         syncAppH();
         syncSafeTop();
+        hookPanelHistory();
         hookAppearancePanel();
     }
 
@@ -373,8 +358,40 @@
         }
     }
 
+    /* 子面板也记一条来路：主题 → 背景字体 → …，返回键永远回上一级 */
+    function hookPanelHistory() {
+        if (window.__ovoPanelTrailHooked) return;
+        if (typeof window.showAppearancePanel !== 'function' || typeof window.hideAppearancePanel !== 'function') return;
+        window.__ovoPanelTrailHooked = true;
+        var rawShow = window.showAppearancePanel;
+        var rawHide = window.hideAppearancePanel;
+        var trail = [];
+        window.__ovoPanelTrail = trail;
+        window.showAppearancePanel = function (p) {
+            if (trail[trail.length - 1] !== p) trail.push(p);
+            return rawShow.apply(this, arguments);
+        };
+        window.hideAppearancePanel = function () {
+            trail.length = 0;
+            return rawHide.apply(this, arguments);
+        };
+        window.ovAppearanceBack = function () {
+            var t = window.__ovoPanelTrail || [];
+            if (t.length > 1) {
+                t.pop();
+                var prev = t[t.length - 1];
+                rawShow.call(window, prev);
+                return true;
+            }
+            rawHide.call(window);
+            t.length = 0;
+            return true;
+        };
+    }
+
     /* ---------- 外观页的子面板：复用统一顶栏，不再出现文字「← 返回」 ---------- */
     function hookAppearancePanel() {
+        hookPanelHistory();
         var modal = document.getElementById('appearance-modal');
         if (!modal || modal.dataset.ovoPanelHooked === '1') return;
         modal.dataset.ovoPanelHooked = '1';
@@ -400,6 +417,11 @@
         if (sub) {
             new MutationObserver(refreshTitle).observe(sub, { childList: true, characterData: true, subtree: true });
         }
+        /* 页面重新显示时也校正一次标题，避免被英文标题逻辑盖回去 */
+        if (modal && window.MutationObserver) {
+            new MutationObserver(function () { setTimeout(refreshTitle, 0); })
+                .observe(modal, { attributes: true, attributeFilter: ['style', 'class'] });
+        }
 
         var origShow = window.showAppearancePanel;
         if (typeof origShow === 'function') {
@@ -418,13 +440,14 @@
             };
         }
 
-        /* 顶栏返回：子面板里先回到外观首页，再退回上一级 */
+        /* 顶栏返回：子面板先回上一级面板，再退回上一页 */
         if (backBtn) {
             backBtn.addEventListener('click', function (e) {
                 if (!subOpen()) return;
                 e.preventDefault();
                 e.stopImmediatePropagation();
-                if (typeof window.hideAppearancePanel === 'function') window.hideAppearancePanel();
+                if (typeof window.ovAppearanceBack === 'function') window.ovAppearanceBack();
+                else if (typeof window.hideAppearancePanel === 'function') window.hideAppearancePanel();
                 setTimeout(refreshTitle, 0);
             }, true);
         }

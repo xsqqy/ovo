@@ -74,6 +74,40 @@
         if (o.touched) r.setAttribute('data-bz', '1');
     }
 
+    function syncPreview() {
+        var p = rules();
+        var map = {
+            partner: { row: 'bz-prev-recv-row', av: 'bz-prev-recv-avatar' },
+            me: { row: 'bz-prev-sent-row', av: 'bz-prev-sent-avatar' }
+        };
+        Object.keys(map).forEach(function (side) {
+            var row = document.getElementById(map[side].row);
+            var av = document.getElementById(map[side].av);
+            if (row) row.style.alignItems = ALIGN[p[side].pos] || 'center';
+            if (av) av.style.display = '';
+        });
+    }
+
+    /* 旧的「每条消息都显示头像」会压过首/末条规则：动新开关时就把它关掉 */
+    function relaxLegacyEach() {
+        var s = S();
+        if (!s.alwaysShowAvatar) return;
+        s.alwaysShowAvatar = false;
+        document.body.classList.remove('always-show-avatar');
+        var pill = document.getElementById('always-avatar-pill');
+        var knob = document.getElementById('always-avatar-knob');
+        var status = document.getElementById('always-avatar-status');
+        if (pill) pill.style.background = 'var(--border-color)';
+        if (knob) knob.style.right = '23px';
+        if (status) status.textContent = '已关闭 — 仅首条消息显示';
+    }
+
+    function rerenderChat() {
+        if (typeof window.renderMessages === 'function') {
+            try { window.renderMessages(true); } catch (e) { }
+        }
+    }
+
     function applyAvatars() {
         var r = rules();
         var root = document.documentElement;
@@ -81,6 +115,7 @@
         root.style.setProperty('--avatar-align-me', ALIGN[r.me.pos] || 'center');
         root.setAttribute('data-avatar-mode-partner', r.partner.mode || 'first');
         root.setAttribute('data-avatar-mode-me', r.me.mode || 'first');
+        syncPreview();
     }
 
     function applyAll() {
@@ -220,6 +255,7 @@
                 r[side].pos = posBtn.dataset.pos;
                 applyAvatars();
                 paintAvatarUI();
+                rerenderChat();
                 save();
                 return;
             }
@@ -229,8 +265,10 @@
                 var r2 = rules();
                 var mode = row.dataset.mode;
                 r2[side2].mode = (r2[side2].mode === mode) ? 'each' : mode;
+                relaxLegacyEach();
                 applyAvatars();
                 paintAvatarUI();
+                rerenderChat();
                 save();
                 return;
             }

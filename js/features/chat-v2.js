@@ -340,15 +340,25 @@
         Object.keys(TITLES).forEach(function (id) {
             var m = document.getElementById(id);
             if (!m) return;
+            /* 外观子页沿用子页标题，别被定时器改回 Appearance */
+            var pageName = TITLES[id];
+            if (id === 'appearance-modal') {
+                var box = document.getElementById('appearance-panel-container');
+                if (box && getComputedStyle(box).display !== 'none') {
+                    var subEl = document.getElementById('appearance-panel-title');
+                    var subTxt = subEl ? (subEl.textContent || '').trim() : '';
+                    if (subTxt) pageName = subTxt;
+                }
+            }
             var s = m.querySelector('.modal-title span');
-            if (s) s.textContent = TITLES[id];
+            if (s) s.textContent = pageName;
             var tw = m.querySelector('.modal-title');
             if (tw) tw.style.display = 'none';
             if (!m.querySelector(':scope > .ovo-topbar') && window.OVOPageMode && window.OVOPageMode.decorate) {
                 try { window.OVOPageMode.decorate(m); } catch (e) {}
             }
             var ot = m.querySelector(':scope > .ovo-topbar .ovo-title');
-            if (ot && ot.textContent !== TITLES[id]) ot.textContent = TITLES[id];
+            if (ot && ot.textContent !== pageName) ot.textContent = pageName;
 
             /* 内容里自带的标题也一起英文化 */
             var csTitle = m.querySelector('.cs-header-title');
@@ -407,8 +417,8 @@
             'appearance-panel-css': 'CSS'
         };
         var tEl = document.getElementById('appearance-panel-title');
+        var opened = null;
         if (subOpen) {
-            var opened = null;
             Object.keys(SUB_NAME).forEach(function (pid) {
                 var p = document.getElementById(pid);
                 /* 只认真正的子面板；聊天头像已并入气泡页收纳，不参与标题判定 */
@@ -417,6 +427,11 @@
             if (opened && tEl && (tEl.textContent || '').trim() !== SUB_NAME[opened]) {
                 tEl.textContent = SUB_NAME[opened];
             }
+        }
+        var barTitle = modal.querySelector(':scope > .ovo-topbar .ovo-title');
+        if (barTitle) {
+            var nm = opened ? SUB_NAME[opened] : 'Appearance';
+            if (barTitle.textContent !== nm) barTitle.textContent = nm;
         }
 
         titled(modal);

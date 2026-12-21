@@ -760,6 +760,11 @@ function populateThemeSelector() {
         e.preventDefault();
         e.stopImmediatePropagation();
         var editor = document.getElementById('theme-editor-modal');
+        var nav = window.OVOPageMode;
+        if (nav && typeof nav.closePage === 'function') {
+            nav.closePage(editor);
+            return;
+        }
         try { hideModal(editor); } catch (err) { if (editor) editor.style.display = 'none'; }
         var app = document.getElementById('appearance-modal');
         if (app) {

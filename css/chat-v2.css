@@ -643,7 +643,7 @@ html body .modal.ovo-page > .modal-content {
 #chat-container,
 .chat-container { background: var(--c2-page) !important; }
 
-.message-avatar { display: none !important; }
+/* 头像由「外观 → 气泡和 CSS」控制：开启时正常显示，关闭时由 JS 隐藏 */
 
 .message-wrapper { margin-bottom: 8px !important; }
 .message-wrapper.sent { margin-bottom: 8px !important; }
