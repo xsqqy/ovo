@@ -1461,3 +1461,122 @@ html body #css-live-preview .message-received {
     padding: 6px 11px !important;
     border-radius: 9px !important;
 }
+
+/* ============================================================
+   十、v87：键盘弹起不再顶掉输入框/顶栏；聊天配色对齐 FBFAFE / F7F4FB / D9CEE5
+   ============================================================ */
+
+/* 配色 */
+:root {
+    --c2-page: #F7F4FB;
+    --c2-bubble: #D9CEE5;
+}
+
+/* 顶栏：纯色 FBFAFE */
+html body .header.c2-on {
+    background: #FBFAFE !important;
+    background-color: #FBFAFE !important;
+    background-image: none !important;
+    border-bottom: 1px solid rgba(60, 45, 80, 0.06) !important;
+    box-shadow: none !important;
+}
+
+html body:not(.home-active),
+html body:not(.home-active) .main-chat-area,
+html body:not(.home-active) #chat-container,
+html body #chat-container,
+html body .chat-container {
+    background-color: #F7F4FB !important;
+}
+
+/* 双方气泡：背景与边框同色 D9CEE5 */
+html body .message-sent,
+html body .message-received,
+html body .message-sent.rounded,
+html body .message-received.rounded {
+    background: #D9CEE5 !important;
+    background-color: #D9CEE5 !important;
+    border: 1px solid #D9CEE5 !important;
+}
+
+/* 中间日期胶囊 */
+html body .date-divider span,
+html body .date-divider .date-text,
+html body .day-divider span,
+html body .chat-date-divider span,
+html body .date-separator span {
+    background: #F2F2F4 !important;
+    background-color: #F2F2F4 !important;
+    color: #626264 !important;
+}
+
+/* 气泡旁边的时间 */
+html body .message-wrapper .message-meta,
+html body .message-wrapper .message-meta .timestamp,
+html body .message-wrapper .message-time,
+html body .message-wrapper .time-stamp {
+    color: #89868D !important;
+}
+
+/* 输入条：底色与描边 F5F5F7 */
+html body .input-area-wrapper {
+    background: transparent !important;
+    border-top: 0 !important;
+}
+html body .input-area {
+    background: #F5F5F7 !important;
+    background-color: #F5F5F7 !important;
+    border: 1px solid #F5F5F7 !important;
+}
+html body .input-area #message-input,
+html body #message-input {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+/* 左侧收纳按钮、右侧图片按钮：666666 */
+html body #collapse-expand-btn,
+html body #attachment-btn {
+    color: #666666 !important;
+    background: transparent !important;
+    border: 0 !important;
+}
+html body #collapse-expand-btn svg,
+html body #attachment-btn svg { stroke: #666666 !important; }
+
+/* 发送按钮：底 E8E8E8，箭头 CECED0 */
+html body #send-btn {
+    background: #E8E8E8 !important;
+    background-color: #E8E8E8 !important;
+    color: #CECED0 !important;
+}
+html body #send-btn svg { stroke: #CECED0 !important; }
+
+/* ---------- 键盘弹起：整壳收缩到可视区，顶栏和输入框都留在屏幕内 ---------- */
+html[data-kb="open"] body {
+    bottom: auto !important;
+    height: var(--app-height, 100vh) !important;
+    min-height: 0 !important;
+    max-height: var(--app-height, 100vh) !important;
+    overflow: hidden !important;
+}
+html[data-kb="open"] .header {
+    flex: 0 0 auto !important;
+}
+html[data-kb="open"] .main-chat-area {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html[data-kb="open"] .input-area-wrapper {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    padding-bottom: 4px !important;
+}
+html[data-kb="open"] #chat-container {
+    padding-bottom: 8px !important;
+}
+

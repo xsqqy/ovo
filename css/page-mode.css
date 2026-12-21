@@ -1353,3 +1353,36 @@ html[data-theme="dark"] #mood-modal .mood-sheet .calendar-day.empty { background
     font-family: "SF Mono", Menlo, monospace;
     padding: 0 10px;
 }
+/* ============================================================
+   v87 兜底（必须放在最后）：键盘弹起时整壳收缩 + 聊天底色
+   —— page-mode 里的 body 规则优先级最高，这些必须写在这里才压得住
+   ============================================================ */
+body:not(.home-active) {
+    background-color: #F7F4FB !important;
+}
+
+html[data-kb="open"] body {
+    bottom: auto !important;
+    top: 0 !important;
+    height: var(--app-height, 100vh) !important;
+    min-height: 0 !important;
+    max-height: var(--app-height, 100vh) !important;
+    overflow: hidden !important;
+}
+
+html[data-kb="open"] .header {
+    flex: 0 0 auto !important;
+}
+
+html[data-kb="open"] .main-chat-area {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+html[data-kb="open"] .input-area-wrapper {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+}

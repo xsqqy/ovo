@@ -601,18 +601,18 @@
             collapseBtn.style.setProperty('display', 'inline-flex', 'important');
         }
 
-        var gray = '#8B8595';
-        if (collapseBtn && !collapseBtn.dataset.c2svg) {
-            collapseBtn.dataset.c2svg = '1';
+        var gray = '#666666';
+        if (collapseBtn && collapseBtn.dataset.c2svg !== 'v87') {
+            collapseBtn.dataset.c2svg = 'v87';
             collapseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M6 18L18 6"/></svg>';
         }
-        if (attach && !attach.dataset.c2svg) {
-            attach.dataset.c2svg = '1';
+        if (attach && attach.dataset.c2svg !== 'v87') {
+            attach.dataset.c2svg = 'v87';
             attach.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.4"/><circle cx="8.6" cy="9.4" r="1.6"/><path d="M4.2 17.4l4.6-4.2a2.2 2.2 0 0 1 3 0l3.4 3.1"/><path d="M13.4 15.2l2.2-2a2.2 2.2 0 0 1 3 0l1.2 1.1"/></svg>';
         }
-        if (send && !send.dataset.c2svg) {
-            send.dataset.c2svg = '1';
-            send.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#59525F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6.4 11.2L12 5.6l5.6 5.6"/></svg>';
+        if (send && send.dataset.c2svg !== 'v87') {
+            send.dataset.c2svg = 'v87';
+            send.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#CECED0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6.4 11.2L12 5.6l5.6 5.6"/></svg>';
         }
 
         /* 输入框里那行提示文字去掉 */
@@ -687,9 +687,26 @@
         container.addEventListener('scroll', closeFloat, { passive: true });
     }
 
+    /* 键盘弹起后：壳子缩短，把最新消息顶到输入框上方 */
+    function hookKeyboard() {
+        if (window.__c2KbHooked) return;
+        window.__c2KbHooked = true;
+        if (!window.visualViewport) return;
+        var t = null;
+        window.visualViewport.addEventListener('resize', function () {
+            clearTimeout(t);
+            t = setTimeout(function () {
+                if (document.documentElement.getAttribute('data-kb') !== 'open') return;
+                try { window.scrollTo(0, 0); } catch (e) {}
+                var c = document.getElementById('chat-container');
+                if (c) c.scrollTop = c.scrollHeight;
+            }, 140);
+        });
+    }
+
     function boot() {
-        safe(buildTopBar);
-        safe(buildHub);
+        safe(hookKeyboard);
+        safe(buildTopBar);        safe(buildHub);
         safe(buildAppearance);
         safe(englishTitles);
         safe(hookAppearance);
