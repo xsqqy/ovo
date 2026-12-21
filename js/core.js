@@ -3149,18 +3149,32 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             const area = DOMElements.chatContainer;
             if (!area) return;
             let lastTap = 0, lastX = -1, lastY = -1;
-            const skipSel = 'button, a, input, textarea, [contenteditable="true"], .message-meta-actions, .msg-actions, .bubble-actions, .input-area-wrapper, .chat-header, .header, .typing-indicator-wrapper';
+            const skipSel = 'button, a, input, textarea, [contenteditable="true"], .message-meta-actions, .msg-actions, .bubble-actions, .input-area-wrapper, .chat-header, .header, .typing-indicator-wrapper, .sv-card, .red-packet-card, .message-image';
             area.addEventListener('click', function(e) {
                 const t = e.target;
                 if (t && t.closest && t.closest(skipSel)) return;
                 const x = (typeof e.clientX === 'number') ? e.clientX : -1;
                 const y = (typeof e.clientY === 'number') ? e.clientY : -1;
                 const now = Date.now();
-                const near = (Math.abs(x - lastX) < 40 && Math.abs(y - lastY) < 40);
-                if (now - lastTap < 350 && near) {
+                const near = (Math.abs(x - lastX) < 32 && Math.abs(y - lastY) < 32);
+                if (now - lastTap < 340 && near) {
                     lastTap = 0;
-                    if (window._pendingReplyTimer) window._stopPartnerReply();
-                    else window._triggerPartnerReply();
+                    /* 正在「对方正在输入 / 等待回复」时，双击不再打断这条回复，
+                       避免手滑连点直接掐掉发送过程；只有空闲时双击才手动触发回复 */
+                    if (window._pendingReplyTimer) return;
+                    /* 刚发完消息的 600ms 内也不触发，防止发送动画被抢 */
+                    let justSent = false;
+                    try {
+                        for (let i = 0; i < messages.length; i++) {
+                            const m = messages[i];
+                            if (!m || m.sender !== 'user') continue;
+                            const at = m.timestamp ? new Date(m.timestamp).getTime() : 0;
+                            if (at && now - at < 600) justSent = true;
+                            break;
+                        }
+                    } catch (err) { }
+                    if (justSent) return;
+                    window._triggerPartnerReply();
                 } else {
                     lastTap = now; lastX = x; lastY = y;
                 }

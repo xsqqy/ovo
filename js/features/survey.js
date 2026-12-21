@@ -29,7 +29,14 @@
         });
         return out;
     }
-    function msgs() { return Array.isArray(window.messages) ? window.messages : []; }
+    function msgs() {
+        /* messages 是 state.js 里的顶层 let 绑定，window.messages 只是旧快照，
+           必须读活的绑定，否则到点结算永远找不到消息 */
+        try {
+            if (typeof messages !== 'undefined' && Array.isArray(messages)) return messages;
+        } catch (e) { }
+        return Array.isArray(window.messages) ? window.messages : [];
+    }
 
     /* ---------- 卡片 ---------- */
     function cardHTML(msg) {
@@ -55,13 +62,24 @@
 
     /* ---------- 倒计时 & 结算 ---------- */
     function tick() {
+        var now = Date.now();
         var nodes = document.querySelectorAll('.sv-foot.waiting');
         var due = false;
         for (var i = 0; i < nodes.length; i++) {
-            var left = Number(nodes[i].dataset.deadline || 0) - Date.now();
+            var left = Number(nodes[i].dataset.deadline || 0) - now;
             var cd = nodes[i].querySelector('.sv-cd');
             if (cd) cd.textContent = cdText(left);
             if (left <= 0) due = true;
+        }
+        /* 卡片不在可视区（没在聊天页）也要照常到点结算 */
+        if (!due) {
+            var list = msgs();
+            for (var k = 0; k < list.length; k++) {
+                var m = list[k];
+                if (!m || m.type !== 'survey' || !m.survey) continue;
+                if (m.survey.answer != null && m.survey.answer !== '') continue;
+                if ((m.survey.deadline || 0) <= now) { due = true; break; }
+            }
         }
         if (due) resolveDue();
     }
@@ -231,6 +249,18 @@
 
     function boot() {
         try { injectEntry(); } catch (e) { }
+        /* 冷启动时消息可能在 survey.js 载入前就渲染过一遍，
+           那一版没有问卷卡；这里补一次重渲染，避免刷新后卡片变回普通气泡 */
+        try {
+            var need = false;
+            var list = msgs();
+            for (var i = 0; i < list.length; i++) {
+                if (list[i] && list[i].type === 'survey') { need = true; break; }
+            }
+            if (need && !document.querySelector('.sv-card') && typeof window.__ovoRender === 'function') {
+                window.__ovoRender(true);
+            }
+        } catch (e) { }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
