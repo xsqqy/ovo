@@ -7,10 +7,12 @@
      3. HTML / JS / CSS 一律 network-first + no-store，内容永远最新
      4. 新 SW 排队等待，等所有页面关闭后自然接管
    ============================================================ */
-var SW_VERSION = '2026-12-22.54';
+var SW_VERSION = '2026-12-22.55';
 var CACHE = 'chuanxun-shell-' + SW_VERSION;
 var PRECACHE = [
   './', './index.html', './manifest.webmanifest', './lockscreen.html',
+  './assets/icon-love-192.png', './assets/icon-love-512.png',
+  './assets/apple-touch-icon.png', './assets/favicon-love-32.png', './assets/favicon-love-64.png',
   './vendor/fontawesome/css/all.min.css',
   './vendor/fontawesome/webfonts/fa-solid-900.woff2',
   './vendor/fontawesome/webfonts/fa-regular-400.woff2',
