@@ -416,6 +416,12 @@ async function exportAllData() {
             const fileName = `chatapp-backup-${dateStr}.json`;
             const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
             downloadFileFallback(blob, fileName);
+            try {
+                const now = String(Date.now());
+                AppStore.setItem('lastFullBackupAt', now);
+                AppStore.setItem('exportReminderLastShown', now);
+                window.dispatchEvent(new CustomEvent('ovo-backup-completed'));
+            } catch (e) {}
             if (typeof showNotification === 'function') showNotification('已导出 JSON 备份', 'success');
         } else {
             showNotification('备份模块或函数未加载，请刷新页面', 'error');

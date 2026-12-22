@@ -132,9 +132,17 @@
 
 (function() {
     var PLEDGE_KEY = 'splashPledgeSigned_v3';
+    var PLEDGE_MIRROR_KEY = '__ovo_splashSigned_v3';
     var TOTAL = 7;
     var PLEDGE_TEXT = '我绝不盈利、造谣、污蔑或嘲讽，并对自己的使用行为负完全责任';
     var cur = 0;
+
+    function markSplashSigned() {
+        try {
+            if (window.__ovoRawLS) window.__ovoRawLS.setItem(PLEDGE_MIRROR_KEY, '1');
+        } catch (e) {}
+        try { document.documentElement.setAttribute('data-splash-signed', '1'); } catch (e) {}
+    }
 
     function initSplash() {
         var splash = document.getElementById('splash-declaration');
@@ -154,9 +162,11 @@
         }
 
         if (AppStore.getItem(PLEDGE_KEY) === 'true') {
+            markSplashSigned();
             splash.style.display = 'none';
             return;
         }
+        try { document.documentElement.removeAttribute('data-splash-signed'); } catch (e) {}
 
         var starsEl = document.getElementById('splash-stars');
         if (starsEl) {
@@ -287,6 +297,7 @@
 
     function enterSite() {
         AppStore.setItem(PLEDGE_KEY, 'true');
+        markSplashSigned();
         var splash = document.getElementById('splash-declaration');
         if (splash) {
             splash.classList.add('splash-fade-out');

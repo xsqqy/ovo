@@ -1461,25 +1461,13 @@
       }
     }
 
-    // 自动点赞（概率可在「个性化设置」里调，默认 80%）
+    // 自动点赞：只由聊天里的对方点赞，概率在「个性化设置」里调，默认 80%
     let didLike = false;
     if (Math.random() * 100 < msNum('moments_like_my_prob', 80)) {
-      if (isFriendLikeEnabled()) {
-        // 开启好友点赞：从好友列表中每个好友独立判断（50%概率）
-        if (momentsFriends.length === 0) await loadMomentsFriends();
-        momentsFriends.forEach(function(friend) {
-          if (Math.random() < 0.5 && !m.likes.includes(friend.name)) {
-            m.likes.push(friend.name);
-          }
-        });
+      const currentName = getPartnerName();
+      if (!m.likes.includes(currentName)) {
+        m.likes.push(currentName);
         didLike = true;
-      } else {
-        // 关闭好友点赞：只有当前会话伴侣点赞
-        const currentName = getPartnerName();
-        if (!m.likes.includes(currentName)) {
-          m.likes.push(currentName);
-          didLike = true;
-        }
       }
     }
 

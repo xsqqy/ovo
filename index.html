@@ -3,6 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <script src="js/store.js"></script>
+    <script>
+        /* v123：签名状态同步镜像。首帧先读原生 localStorage，已签名就直接隐藏开屏，
+           不再等 IndexedDB 水合完成，避免第二次、第三次进入时开屏声明一闪而过。 */
+        (function () {
+            try {
+                var raw = window.__ovoRawLS;
+                if (raw && raw.getItem('__ovo_splashSigned_v3') === '1') {
+                    document.documentElement.setAttribute('data-splash-signed', '1');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <style>
+        html[data-splash-signed="1"] #splash-declaration { display: none !important; }
+    </style>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -389,7 +404,7 @@
     <title>Love</title>
     <meta name="application-name" content="Love">
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261222v122c">
+    <link rel="stylesheet" href="css/shop.css?v=20261222v123">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-love-32.png">
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-love-64.png">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
@@ -406,39 +421,40 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/diary.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/home.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/moments.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/map.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/spark.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/call-records.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/polish.css?v=20261222v122c">
-<link rel="stylesheet" href="css/chat-v2.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/perf.css?v=20261222v122c">
-<link rel="stylesheet" href="css/v98.css?v=20261222v122c">
-<link rel="stylesheet" href="css/v99.css?v=20261222v122c">
-<link rel="stylesheet" href="css/v100.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/v102.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/v103.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/v106.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/v107.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/v109.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/v110.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/chat-skin.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/v112.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/v113.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/v121.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/v122.css?v=20261222v122c">
-    <link rel="stylesheet" href="css/cloud-push.css?v=20261222v122c">
+    <link rel="stylesheet" href="css/styles.css?v=20261222v123">
+    <link rel="stylesheet" href="css/diary.css?v=20261222v123">
+    <link rel="stylesheet" href="css/home.css?v=20261222v123">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261222v123">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261222v123">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261222v123">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261222v123">
+    <link rel="stylesheet" href="css/moments.css?v=20261222v123">
+    <link rel="stylesheet" href="css/map.css?v=20261222v123">
+    <link rel="stylesheet" href="css/spark.css?v=20261222v123">
+    <link rel="stylesheet" href="css/call-records.css?v=20261222v123">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261222v123">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261222v123">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261222v123">
+    <link rel="stylesheet" href="css/polish.css?v=20261222v123">
+<link rel="stylesheet" href="css/chat-v2.css?v=20261222v123">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261222v123">
+    <link rel="stylesheet" href="css/perf.css?v=20261222v123">
+<link rel="stylesheet" href="css/v98.css?v=20261222v123">
+<link rel="stylesheet" href="css/v99.css?v=20261222v123">
+<link rel="stylesheet" href="css/v100.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v102.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v103.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v106.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v107.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v109.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v110.css?v=20261222v123">
+    <link rel="stylesheet" href="css/chat-skin.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v112.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v113.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v121.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v122.css?v=20261222v123">
+    <link rel="stylesheet" href="css/cloud-push.css?v=20261222v123">
+    <link rel="stylesheet" href="css/v123.css?v=20261222v123">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -2302,6 +2318,7 @@
 
                 <div class="mo-set-group">
                     <div class="mo-set-label">点赞概率</div>
+                    <div class="mo-set-hint">只由聊天里的对方和你自己点赞，不再引入额外好友。</div>
                     <div class="mo-set-row">
                         <span>他给我点赞</span>
                         <input type="number" min="0" max="100" step="1" id="bf-like-my-prob" value="80">
@@ -2336,19 +2353,6 @@
                     <div class="mo-media-lib" id="bf-live-grid"></div>
                 </div>
 
-                <div class="mo-set-group">
-                    <div class="mo-set-label">好友列表</div>
-                    <div class="mo-set-hint">用于自动点赞的预设好友，默认包含伴侣。</div>
-                    <div class="mo-set-row">
-                        <span>好友点赞</span>
-                        <div class="toggle-switch" id="toggleFriendLike" onclick="MomentsApp.toggleFriendLikeSwitch()"><div class="toggle-knob"></div></div>
-                    </div>
-                    <div class="beautify-friends-list" id="beautifyFriendsList"></div>
-                    <div class="mo-friend-add">
-                        <input type="text" id="beautifyFriendName" placeholder="好友昵称">
-                        <button type="button" onclick="MomentsApp.addFriend()">添加</button>
-                    </div>
-                </div>
 
             </div>
         </div>
@@ -3193,7 +3197,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261222v121 · v103</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261222v123 · v103</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -4070,35 +4074,6 @@ html body #chat-container {
                             <span class="cs-slider-unit">条</span>
                         </div>
                         <div class="cs-hint" style="padding:0 14px 10px;">一次回复的条数会在区间内随机；「最多」可以直接输入任意数字。</div>
-                    </div>
-
-                    <p class="cs-group-label" style="margin-top:4px;">主动发送</p>
-                    <div class="cs-card">
-                        <div class="setting-pill-row" id="auto-send-toggle">
-                            <span class="setting-pill-icon"><i class="fas fa-paper-plane"></i></span>
-                            <span class="setting-pill-label">主动发消息给我</span>
-                            <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
-                        </div>
-                        <div id="auto-send-control" style="display:none;">
-                            <div class="cs-slider-row">
-                                <span class="cs-slider-label">最短</span>
-                                <input type="range" min="1" max="720" step="1" value="5" class="font-size-slider" id="auto-send-min-slider">
-                                <input type="number" min="1" step="1" value="5" inputmode="numeric" class="cs-num" id="auto-send-min-num">
-                                <span class="cs-slider-unit">分钟</span>
-                            </div>
-                            <div class="cs-slider-row">
-                                <span class="cs-slider-label">最长</span>
-                                <input type="range" min="1" max="720" step="1" value="5" class="font-size-slider" id="auto-send-max-slider">
-                                <input type="number" min="1" step="1" value="5" inputmode="numeric" class="cs-num" id="auto-send-max-num">
-                                <span class="cs-slider-unit">分钟</span>
-                            </div>
-                            <div class="cs-slider-row">
-                                <span class="cs-slider-label">不发送</span>
-                                <input type="range" min="0" max="100" step="1" value="0" class="font-size-slider" id="auto-send-skip-slider">
-                                <span class="cs-slider-val" id="auto-send-skip-value">0%</span>
-                            </div>
-                            <div class="cs-hint" style="padding:0 14px 10px;">每次主动发送后重新计时；到时间也有「不发送」的概率，跳过则再重新计时。</div>
-                        </div>
                     </div>
 
                     <p class="cs-group-label" style="margin-top:4px;">拼字卡</p>
@@ -5126,9 +5101,8 @@ html body #chat-container {
             <div class="cr-phone-head">
                 <div>
                     <div class="cr-eyebrow">Calls</div>
-                    <h1 class="cr-page-title">最近通话</h1>
+                    <h1 class="cr-page-title" id="call-records-back" role="button" tabindex="0" aria-label="返回" onclick="window.CallRecords && CallRecords.closeCallRecordsModal()">最近通话</h1>
                 </div>
-                <button class="cr-close" id="close-call-records-modal" type="button">完成</button>
             </div>
 
             <div class="cr-toolbar">
@@ -5646,6 +5620,7 @@ html body #chat-container {
     <link rel="preload" as="script" href="js/data.js">
     <link rel="preload" as="script" href="js/onboarding.js">
     <link rel="preload" as="script" href="js/basic-tutorial.js">
+    <link rel="preload" as="script" href="js/backup-reminder.js">
     <link rel="preload" as="script" href="js/listeners.js">
     <link rel="preload" as="script" href="js/app.js">
     <link rel="preload" as="script" href="js/pet-game.js">
@@ -5665,7 +5640,7 @@ html body #chat-container {
     </div>
     <script>
         (function () {
-            var files = ["js/features/perf-guard.js","js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/basic-tutorial.js","js/listeners.js","js/app.js","js/pet-game.js","js/pet-pixel.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/page-mode.js","js/features/keepalive.js","js/features/notify.js","js/features/cloud-push.js","js/features/chat-v2.js","js/features/bubble-style.js","js/features/survey.js","js/features/chat-theme-editor.js","js/features/avatar-note.js","js/features/v107.js","js/features/v110.js"];
+            var files = ["js/features/perf-guard.js","js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/basic-tutorial.js","js/backup-reminder.js","js/listeners.js","js/app.js","js/pet-game.js","js/pet-pixel.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/page-mode.js","js/features/keepalive.js","js/features/notify.js","js/features/cloud-push.js","js/features/chat-v2.js","js/features/bubble-style.js","js/features/survey.js","js/features/chat-theme-editor.js","js/features/avatar-note.js","js/features/v107.js","js/features/v110.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5677,7 +5652,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261222v122c';
+                    el.src = f + '?v=20261222v123';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5717,7 +5692,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261222v122c';
+    var BUILD = '20261222v123';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

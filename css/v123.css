@@ -1,0 +1,139 @@
+/* v123
+   1. 开屏声明只保留首帧同步隐藏能力，签名后不再闪
+   2. 朋友圈标题与返回键、图标同一行，整体左移 5px
+   3. 第一条朋友圈与顶栏分割线再拉开一些
+   4. 通话记录标题可点击返回
+   5. 备份提醒弹窗
+*/
+
+/* ---------- 开屏：已签名时首帧就不出现 ---------- */
+html[data-splash-signed="1"] #splash-declaration {
+    display: none !important;
+}
+
+/* ---------- 朋友圈顶栏 ---------- */
+#moments-container .mo-title {
+    transform: translate(calc(-50% + 13px), calc(-50% + 2px)) !important;
+}
+
+/* 第一条卡片再往下一点，避免贴住分割线 */
+#moments-container .moments-list {
+    padding-top: 28px !important;
+}
+#moments-container .moments-list > .moment-card:first-child {
+    margin-top: 6px !important;
+}
+
+/* ---------- 通话记录：标题即返回 ---------- */
+html body .cr-page-title {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+html body .cr-page-title:active {
+    opacity: .55;
+}
+
+/* ---------- 备份提醒 ---------- */
+#backup-reminder-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000020;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+    background: rgba(10, 10, 12, .34);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity .22s ease;
+}
+#backup-reminder-overlay.show {
+    opacity: 1;
+}
+#backup-reminder-overlay .br-card {
+    width: 100%;
+    max-width: 320px;
+    padding: 24px 20px 18px;
+    box-sizing: border-box;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .18);
+    transform: translateY(8px) scale(.985);
+    transition: transform .24s cubic-bezier(.2, .8, .2, 1);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+#backup-reminder-overlay.show .br-card {
+    transform: translateY(0) scale(1);
+}
+#backup-reminder-overlay .br-kicker {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.6px;
+    color: #9a9a9a;
+    text-transform: uppercase;
+}
+#backup-reminder-overlay .br-title {
+    margin: 8px 0 0;
+    font-size: 20px;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -.3px;
+    color: #111;
+}
+#backup-reminder-overlay .br-desc {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #666;
+}
+#backup-reminder-overlay .br-actions {
+    display: flex;
+    gap: 9px;
+    margin-top: 22px;
+}
+#backup-reminder-overlay .br-btn {
+    flex: 1;
+    height: 42px;
+    border: 0;
+    border-radius: 13px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+#backup-reminder-overlay .br-btn-ghost {
+    background: #f3f3f4;
+    color: #555;
+}
+#backup-reminder-overlay .br-btn-primary {
+    background: #111;
+    color: #fff;
+}
+#backup-reminder-overlay .br-btn:active {
+    opacity: .72;
+}
+
+html[data-theme="dark"] #backup-reminder-overlay .br-card {
+    background: #1c1c1e;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .5);
+}
+html[data-theme="dark"] #backup-reminder-overlay .br-kicker {
+    color: #8e8e93;
+}
+html[data-theme="dark"] #backup-reminder-overlay .br-title {
+    color: #f2f2f2;
+}
+html[data-theme="dark"] #backup-reminder-overlay .br-desc {
+    color: #aaa;
+}
+html[data-theme="dark"] #backup-reminder-overlay .br-btn-ghost {
+    background: #2c2c2e;
+    color: #d1d1d6;
+}
+html[data-theme="dark"] #backup-reminder-overlay .br-btn-primary {
+    background: #f2f2f2;
+    color: #111;
+}

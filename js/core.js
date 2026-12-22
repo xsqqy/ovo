@@ -441,6 +441,24 @@ const loadData = async () => {
         if (savedSettings) Object.assign(settings, savedSettings);
         window.settings = settings; // 暴露到 window，供 home.js 等模块读取
 
+        /* v123：主动消息统一交给 Cloudflare 后台保活，避免 App 内定时器和 Worker 同时发两遍。
+           设置页里的「主动发消息给我」已经移除。这里不只关掉内存状态，也把存量的 true 写回，
+           否则用户直接关页面、saveData 还没跑，下次又会被历史设置重新打开。 */
+        try {
+            var autoSendRetiredDirty = false;
+            if (settings.autoSendEnabled) {
+                settings.autoSendEnabled = false;
+                autoSendRetiredDirty = true;
+            }
+            if (AppStore.getItem('localAutoSendRetiredV123') !== '1') {
+                AppStore.setItem('localAutoSendRetiredV123', '1');
+                autoSendRetiredDirty = true;
+            }
+            if (autoSendRetiredDirty && window.localforage) {
+                localforage.setItem(getStorageKey('chatSettings'), settings).catch(function() {});
+            }
+        } catch (e) {}
+
         // v97 迁移：老的「主动发送间隔」是单值，升级成 min=max 的区间
         if (savedSettings && savedSettings.autoSendMinInterval === undefined) {
             var legacyInterval = Number(savedSettings.autoSendInterval);

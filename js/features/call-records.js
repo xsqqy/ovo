@@ -367,6 +367,15 @@
     if (closeBtn) {
       closeBtn.addEventListener('click', closeCallRecordsModal);
     }
+    const backTitle = document.getElementById('call-records-back');
+    if (backTitle) {
+      backTitle.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          closeCallRecordsModal();
+        }
+      });
+    }
     const closeBtn2 = document.getElementById('close-call-records-modal-2');
     if (closeBtn2) {
       closeBtn2.addEventListener('click', closeCallRecordsModal);

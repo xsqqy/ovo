@@ -160,17 +160,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             saveData().catch(e => console.warn('[autoBackup] 定时保存失败:', e));
         }, 3 * 60 * 1000);
 
-        (() => {
-            const REMIND_KEY = 'exportReminderLastShown';
-            const last = parseInt(AppStore.getItem(REMIND_KEY) || '0', 10);
-            const daysSince = (Date.now() - last) / (1000 * 60 * 60 * 24);
-            if (daysSince >= 7) {
-                setTimeout(() => {
-                    showNotification('建议定期导出备份，防止数据意外丢失', 'info', 7000);
-                    AppStore.setItem(REMIND_KEY, String(Date.now()));
-                }, 8000);
-            }
-        })();
+        /* v123：备份提醒已改为可交互弹窗，见 js/backup-reminder.js。
+           这里不再用 8 秒 toast，避免同一件事提醒两遍。 */
 
         setTimeout(async () => {
             if ('Notification' in window && Notification.permission === 'default') {

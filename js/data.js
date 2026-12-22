@@ -366,6 +366,9 @@
             window._skipBackup = true;
             var doReset = function () {
                 AppStore.clear();
+                /* v123：同步镜像不在 AppStore 里，重置后必须一起清掉，
+                   否则开屏声明会在首帧被镜像隐藏，过一会儿又重新冒出来。 */
+                try { if (window.__ovoRawLS) window.__ovoRawLS.removeItem('__ovo_splashSigned_v3'); } catch (e) {}
                 if (typeof showNotification === 'function') showNotification('所有数据已清空，即将刷新…', 'info', 2000);
                 setTimeout(function () {
                     if (window.ovoReload) window.ovoReload('?reset=' + Date.now(), 'reset-storage');
