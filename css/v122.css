@@ -1,0 +1,214 @@
+/* v122
+   1. 启动即桌面，避免聊天界面闪一下
+   2. 朋友圈评论栏 / Sent / 表情面板空白退出 / 标题右移 / 评论时间右下角
+   3. 图片、实况条数范围输入
+   4. 基础教程静态页
+*/
+
+/* ---------- 启动：桌面从第一帧就在，聊天页不再先闪现 ---------- */
+html body.boot-home #home-container {
+    display: flex !important;
+}
+html body.boot-home #home-page-bg {
+    display: block !important;
+}
+html body.boot-home .main-chat-area,
+html body.boot-home .header,
+html body.boot-home .input-area-wrapper {
+    display: none !important;
+}
+
+/* ---------- 朋友圈：顶部标题向右一点，不压着正中 ---------- */
+#moments-container .mo-title {
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(calc(-50% + 18px), -50%) !important;
+    margin-left: 0 !important;
+}
+#moments-container .mo-topbar .mo-tools {
+    grid-column: 3 !important;
+    justify-self: end !important;
+}
+
+/* ---------- 朋友圈：评论输入栏上下留白 + 英文 Sent ---------- */
+#moments-container .comment-popup.active {
+    padding-top: 14px !important;
+    padding-bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))) !important;
+    gap: 10px !important;
+    align-items: center !important;
+}
+#moments-container .comment-popup #commentInput {
+    height: 42px !important;
+    box-sizing: border-box !important;
+    padding: 10px 14px !important;
+    line-height: 20px !important;
+}
+#moments-container .comment-popup .emoji-toggle-btn {
+    align-self: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    justify-content: center !important;
+}
+#moments-container .comment-popup .send-btn {
+    align-self: center !important;
+    min-width: 58px !important;
+    height: 38px !important;
+    padding: 0 15px !important;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    letter-spacing: .2px !important;
+}
+
+/* 表情面板打开时，点面板外的任何空白都收起并回到输入框 */
+#moments-container .comment-emoji-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 419;
+    display: none;
+    background: transparent;
+}
+#moments-container .comment-emoji-mask.active {
+    display: block;
+}
+
+/* 评论时间移到每条评论框内部右下角 */
+#moments-container .mo-comment-time {
+    display: block !important;
+    text-align: right !important;
+    margin-top: 5px !important;
+    padding-right: 2px !important;
+}
+
+/* 第一条朋友圈与顶栏分割线留出呼吸空间 */
+#moments-container .moments-list {
+    padding-top: 20px !important;
+}
+
+/* ---------- 朋友圈：条数范围输入 ---------- */
+#moments-container .mo-range-row {
+    gap: 6px !important;
+}
+#moments-container .mo-range-row input {
+    width: 50px !important;
+    min-width: 50px !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    text-align: center !important;
+}
+#moments-container .mo-range-tilde {
+    color: #8a8a8a;
+    font-style: normal;
+    font-size: 12px;
+    flex: 0 0 auto;
+}
+
+/* ---------- 基础教程（旧新手引导位置） ---------- */
+#tour-overlay.basic-tutorial-overlay {
+    z-index: 1000010 !important;
+    background: rgba(12, 12, 12, .45);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    padding: calc(max(var(--sat, 0px), 20px) + 18px) 18px calc(max(var(--sab, 0px), 16px) + 18px);
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+}
+#tour-overlay.basic-tutorial-overlay.active {
+    display: flex;
+}
+.basic-tutorial-card {
+    width: min(100%, 380px);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid #ececec;
+    border-radius: 22px;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .18);
+    overflow: hidden;
+    animation: basicTutorialIn .26s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes basicTutorialIn {
+    from { opacity: 0; transform: translateY(10px) scale(.985); }
+    to { opacity: 1; transform: none; }
+}
+.basic-tutorial-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 22px 14px;
+}
+.basic-tutorial-title {
+    font-size: 18px;
+    font-weight: 650;
+    color: #111111;
+    letter-spacing: .2px;
+}
+.basic-tutorial-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: #f4f4f4;
+    color: #777777;
+    font-size: 18px;
+    line-height: 30px;
+    cursor: pointer;
+}
+.basic-tutorial-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 22px 10px;
+    -webkit-overflow-scrolling: touch;
+}
+.basic-tutorial-lead {
+    margin: 0 0 16px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #8a8a8a;
+}
+.basic-tutorial-item {
+    padding: 13px 0;
+    border-top: 1px solid #f2f2f2;
+}
+.basic-tutorial-item b {
+    display: block;
+    margin-bottom: 5px;
+    color: #111111;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .2px;
+}
+.basic-tutorial-item p {
+    margin: 0;
+    color: #666666;
+    font-size: 12.5px;
+    line-height: 1.75;
+}
+.basic-tutorial-foot {
+    padding: 12px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.basic-tutorial-done {
+    width: 100%;
+    height: 46px;
+    border: 0;
+    border-radius: 14px;
+    background: #111111;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .3px;
+    cursor: pointer;
+}
+html[data-theme="dark"] .basic-tutorial-card {
+    background: #161616;
+    border-color: #2a2a2a;
+}
+html[data-theme="dark"] .basic-tutorial-title { color: #f2f2f2; }
+html[data-theme="dark"] .basic-tutorial-item { border-top-color: #242424; }
+html[data-theme="dark"] .basic-tutorial-item b { color: #f2f2f2; }
+html[data-theme="dark"] .basic-tutorial-item p { color: #b8b8b8; }
+html[data-theme="dark"] .basic-tutorial-close { background: #242424; color: #c8c8c8; }

@@ -236,6 +236,7 @@
 
         // 允许 body 滚动
         document.body.classList.add('home-active');
+        document.body.classList.remove('boot-home');
 
         if (homeContainer) {
             homeContainer.classList.add('active');

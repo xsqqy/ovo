@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     acceptDisclaimerBtn.addEventListener('click', () => {
                         hideModal(disclaimerModal);
                         localforage?.setItem(APP_PREFIX + 'tour_seen', true).catch(() => {});
-                        startTour?.();
+                        /* v122：不再自动弹多步新手引导，基础教程只在数据管理里手动查看 */
                     }, { once: true });
                 }
             }

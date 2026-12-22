@@ -13,6 +13,15 @@
     coverImage: 'https://picsum.photos/seed/cover123/800/400'
   };
 
+  // 聊天设置可能挂在 window.settings，也可能是 core.js 里的全局 settings；
+  // 两种都读，避免某些启动顺序下读不到，导致昵称/头像不同步。
+  function getChatSettings() {
+    let s = null;
+    try { if (typeof settings !== 'undefined' && settings) s = settings; } catch (e) {}
+    if (!s) { try { if (typeof window !== 'undefined' && window.settings) s = window.settings; } catch (e) {} }
+    return s || {};
+  }
+
   // ========== 读取表情包库（与自定义回复库同步） ==========
   async function getStickerLibrary() {
     // 优先从 window 全局变量读取（core.js 初始化时设置）
@@ -89,8 +98,12 @@
       } catch(e) {}
     }
 
-    // 更新用户配置 - 与 Home 页保持同步
-    // 只有当获取到新值时才更新，否则保持现有值（避免覆盖个性化设置）
+    // 聊天设置是最终数据源：聊天界面改了昵称/头像，朋友圈必须立刻跟随
+    const cs = getChatSettings();
+    if (cs.myAvatar) avatarUrl = cs.myAvatar;
+    if (cs.myName) userName = cs.myName;
+
+    // 更新用户配置 - 与聊天界面保持同步
     if (avatarUrl) {
       userConfig.avatar = avatarUrl;
     }
@@ -148,28 +161,37 @@
     });
   }
 
-  async function saveVideoToIDB(momentId, videoBase64) {
+  async function saveVideoToIDB(momentId, videoBase64, videoIndex) {
     try {
       const db = await openMomentsDB();
       const tx = db.transaction('videos', 'readwrite');
+      const idx = videoIndex || 0;
+      const key = 'vid_' + momentId + (idx ? '_' + idx : '');
       await new Promise((resolve, reject) => {
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
-        tx.objectStore('videos').put(videoBase64, 'vid_' + momentId);
+        tx.objectStore('videos').put(videoBase64, key);
       });
-      console.log('[Moments] IDB 视频保存成功:', momentId);
+      console.log('[Moments] IDB 视频保存成功:', key);
     } catch(e) { console.warn('[Moments] 视频存储失败:', e); }
   }
-  async function getVideoFromIDB(momentId) {
+  async function getVideoFromIDB(momentId, videoIndex) {
     try {
       const db = await openMomentsDB();
       return new Promise(resolve => {
         const tx = db.transaction('videos', 'readonly');
-        const req = tx.objectStore('videos').get('vid_' + momentId);
+        const idx = videoIndex || 0;
+        const key = 'vid_' + momentId + (idx ? '_' + idx : '');
+        const req = tx.objectStore('videos').get(key);
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => resolve(null);
       });
     } catch(e) { return null; }
+  }
+  function idbVideoParts(url) {
+    const match = String(url || '').match(/^__IDB__(\d+)(?:_(\d+))?$/);
+    if (!match) return null;
+    return { id: parseInt(match[1], 10), index: match[2] ? parseInt(match[2], 10) : 0 };
   }
 
   // 图片存入 IndexedDB（key 格式: img_{momentId}_{imageIndex}）
@@ -269,7 +291,17 @@
             }
           }
           if (saved.video && saved.video.url && saved.video.url.length > 1000 && !saved.video.url.startsWith('__IDB__')) {
+            saveVideoToIDB(m.id, saved.video.url, 0);
             saved.video = { ...saved.video, url: '__IDB__' + m.id };
+          }
+          if (Array.isArray(saved.videos)) {
+            saved.videos = saved.videos.map(function (v, vi) {
+              if (v && v.url && v.url.length > 1000 && !v.url.startsWith('__IDB__')) {
+                saveVideoToIDB(m.id, v.url, vi);
+                return { ...v, url: '__IDB__' + m.id + (vi ? '_' + vi : '') };
+              }
+              return v;
+            });
           }
           return saved;
         });
@@ -288,11 +320,21 @@
       for (let mi = 0; mi < momentsData.length; mi++) {
         const m = momentsData[mi];
         const saved = { ...m, images: [...m.images] };
+        if (Array.isArray(m.videos)) saved.videos = m.videos.map(function (v) { return { ...v }; });
 
         // 视频处理：大视频存 IndexedDB
         if (saved.video && saved.video.url && saved.video.url.length > 1000) {
-          saveVideoToIDB(m.id, saved.video.url);
+          saveVideoToIDB(m.id, saved.video.url, 0);
           saved.video = { ...saved.video, url: '__IDB__' + m.id };
+        }
+        if (Array.isArray(saved.videos)) {
+          for (let vi = 0; vi < saved.videos.length; vi++) {
+            const v = saved.videos[vi];
+            if (v && v.url && v.url.length > 1000 && !v.url.startsWith('__IDB__')) {
+              saveVideoToIDB(m.id, v.url, vi);
+              v.url = '__IDB__' + m.id + (vi ? '_' + vi : '');
+            }
+          }
         }
 
         // 图片处理：大图片压缩后存 IndexedDB，AppStore 只保留引用
@@ -337,7 +379,7 @@
     let partnerAvatar = 'assets/avatar-partner.jpg';
 
     try {
-      // 1. 从 settings 获取（最低优先级）
+      // 1. 从 settings 获取（先做兜底，最后会被聊天设置再次覆盖）
       if (window.settings) {
         if (window.settings.partnerName) partnerName = window.settings.partnerName;
         if (window.settings.partnerAvatar) partnerAvatar = window.settings.partnerAvatar;
@@ -376,6 +418,10 @@
           if (profile.avatar) partnerAvatar = profile.avatar;
         }
       }
+      // 5. 聊天设置是最终数据源（聊天界面修改昵称/头像后立即跟随）
+      const cs = getChatSettings();
+      if (cs.partnerName) partnerName = cs.partnerName;
+      if (cs.partnerAvatar) partnerAvatar = cs.partnerAvatar;
     } catch(e) {}
 
     cachedPartnerName = partnerName;
@@ -384,6 +430,16 @@
 
   function getPartnerName() { return cachedPartnerName; }
   function getPartnerAvatar() { return cachedPartnerAvatar; }
+
+  // 当前「我」的昵称/头像始终以聊天设置为准
+  function getMyName() {
+    const cs = getChatSettings();
+    return cs.myName || userConfig.name || '我';
+  }
+  function getMyAvatar() {
+    const cs = getChatSettings();
+    return cs.myAvatar || userConfig.avatar || 'assets/avatar-me.jpg';
+  }
 
   async function initFriendList() {
     friendList.length = 0;
@@ -431,8 +487,9 @@
     const container = document.getElementById('moments-container');
     if (!container) return;
 
-    // 每次渲染前同步最新头像（确保与 Home 页保持一致）
+    // 每次渲染前同步最新头像（确保与聊天界面保持一致）
     await syncAvatarFromHome();
+    await loadPartnerInfo();
     const avatarEl = container.querySelector('#userAvatar');
     const nameEl = container.querySelector('#userName');
     if (avatarEl) avatarEl.src = userConfig.avatar;
@@ -488,10 +545,24 @@
       }
       // 恢复视频
       if (m.video && m.video.url && m.video.url.startsWith('__IDB__')) {
-        const momentId = parseInt(m.video.url.replace('__IDB__', ''));
-        const data = await getVideoFromIDB(momentId);
-        if (data) {
-          m.video.url = data; // 恢复到内存
+        const parts = idbVideoParts(m.video.url);
+        if (parts) {
+          const data = await getVideoFromIDB(parts.id, parts.index);
+          if (data) {
+            m.video.url = data; // 恢复到内存
+          }
+        }
+      }
+      if (Array.isArray(m.videos)) {
+        for (let vi = 0; vi < m.videos.length; vi++) {
+          const video = m.videos[vi];
+          if (video && video.url && video.url.startsWith('__IDB__')) {
+            const parts = idbVideoParts(video.url);
+            if (parts) {
+              const data = await getVideoFromIDB(parts.id, parts.index);
+              if (data) video.url = data;
+            }
+          }
         }
       }
     }
@@ -527,6 +598,43 @@
     return `${month}月${day}日`;
   }
 
+  // 朋友圈里的「我 / 梦角」统一按聊天界面的实时昵称和头像显示
+  function resolveMomentAuthor(m) {
+    const partnerName = getPartnerName();
+    const partnerAvatar = getPartnerAvatar();
+    let author = m.author;
+    if (!author) {
+      if (m.nickname === getMyName() || m.nickname === '我' || (m.avatar && m.avatar === getMyAvatar())) author = 'me';
+      else if (m.nickname === partnerName || m.nickname === '梦角' || (m.avatar && m.avatar === partnerAvatar)) author = 'partner';
+      else author = 'partner';
+    }
+    if (author === 'me') {
+      return { name: getMyName(), avatar: getMyAvatar(), author: 'me' };
+    }
+    return { name: partnerName, avatar: partnerAvatar, author: 'partner' };
+  }
+
+  function resolveCommentAuthor(c, m, friendList) {
+    const partnerName = getPartnerName();
+    const partnerAvatar = getPartnerAvatar();
+    let author = c.author;
+    if (!author) {
+      if (c.name === getMyName() || c.name === '我') author = 'me';
+      else if (c.name === partnerName || c.name === '梦角') author = 'partner';
+    }
+    if (author === 'me') {
+      return { name: getMyName(), avatar: getMyAvatar() };
+    }
+    if (author === 'partner') {
+      return { name: partnerName, avatar: partnerAvatar };
+    }
+    const friend = (friendList || []).find(f => f && f.name === c.name);
+    return {
+      name: c.name || '',
+      avatar: c.avatar || (friend && friend.avatar) || m.avatar || 'assets/avatar-partner.jpg'
+    };
+  }
+
   function renderMomentCard(m) {
     const text = String(m.text || '');
     const mediaItems = [];
@@ -535,12 +643,17 @@
         mediaItems.push({ type: 'image', src: img, index: i });
       }
     });
-    if (m.video) mediaItems.push({ type: 'video', src: m.video.cover, url: m.video.url, duration: m.video.duration, id: m.id });
+    const videos = (Array.isArray(m.videos) && m.videos.length) ? m.videos : (m.video ? [m.video] : []);
+    videos.forEach((video, i) => {
+      if (video && video.cover) {
+        mediaItems.push({ type: 'video', src: video.cover, url: video.url, duration: video.duration, id: m.id, index: i });
+      }
+    });
 
     const mediaHtml = mediaItems.length ? `
       <div class="mo-media-row">
         ${mediaItems.map(item => item.type === 'video' ? `
-          <div class="grid-item video-item mo-media-cell live" onclick="MomentsApp.playVideo(${m.id})">
+          <div class="grid-item video-item mo-media-cell live" onclick="MomentsApp.playVideo(${m.id}, ${item.index})">
             <img src="${item.src}" alt="实况" loading="lazy">
             <span class="mo-live-mark">实况</span>
             <span class="video-duration">${item.duration || ''}</span>
@@ -562,24 +675,25 @@
     const likesHtml = likeNames.length ? `<div class="mo-likes"><b>点赞</b><span>${likeNames.join('、')}</span></div>` : '';
 
     const comments = Array.isArray(m.comments) ? m.comments : [];
+    const friendList = (typeof momentsFriends !== 'undefined' ? momentsFriends : []);
     const commentsHtml = comments.length ? `
       <div class="mo-comments">
         ${comments.map((c, idx) => {
-          const friend = (typeof momentsFriends !== 'undefined' ? momentsFriends : []).find(f => f && f.name === c.name);
-          const cAvatar = c.avatar || (friend && friend.avatar) || m.avatar || (c.name === userConfig.name ? 'assets/avatar-me.jpg' : 'assets/avatar-partner.jpg');
+          const cInfo = resolveCommentAuthor(c, m, friendList);
           const cTime = c.time ? formatMomentTime(c.time) : (c.timeText || '');
           return `
-          <div class="mo-comment" onclick="MomentsApp.replyToComment(${m.id}, ${idx}, '${String(c.name || '').replace(/'/g, "\\'")}')">
-            <img class="mo-comment-avatar" src="${cAvatar}" alt="">
+          <div class="mo-comment" onclick="MomentsApp.replyToComment(${m.id}, ${idx}, '${String(cInfo.name || '').replace(/'/g, "\\'")}')">
+            <img class="mo-comment-avatar" src="${cInfo.avatar}" alt="">
             <div class="mo-comment-body">
-              <div class="mo-comment-top"><span class="mo-comment-name">${c.name || ''}</span>${c.replyTo ? `<i>回复</i><em>${c.replyTo}</em>` : ''}${c.score !== undefined ? `<b class="mo-score">${c.score}分</b>` : ''}</div>
-              ${cTime ? `<div class="mo-comment-time">${cTime}</div>` : ''}
+              <div class="mo-comment-top"><span class="mo-comment-name">${cInfo.name || ''}</span>${c.replyTo ? `<i>回复</i><em>${c.replyTo}</em>` : ''}${c.score !== undefined ? `<b class="mo-score">${c.score}分</b>` : ''}</div>
               <div class="mo-comment-text">${c.text || ''}${c.sticker ? `<img class="mo-comment-sticker" src="${c.sticker}" alt="表情包">` : ''}</div>
+              ${cTime ? `<div class="mo-comment-time">${cTime}</div>` : ''}
             </div>
           </div>`;
         }).join('')}
       </div>` : '';
 
+    const authorInfo = resolveMomentAuthor(m);
     return `
       <div class="moment-card mo-card" data-moment-id="${m.id}">
         <div class="moment-notification" id="momentNotification-${m.id}" style="display:none;">
@@ -589,9 +703,9 @@
           </div>
         </div>
         <div class="mo-card-head">
-          <img class="moment-avatar mo-avatar" src="${m.avatar || (m.nickname === userConfig.name ? 'assets/avatar-me.jpg' : 'assets/avatar-partner.jpg')}" alt="${m.nickname || ''}">
+          <img class="moment-avatar mo-avatar" src="${authorInfo.avatar}" alt="${authorInfo.name || ''}">
           <div class="mo-card-meta">
-            <div class="moment-nickname">${m.nickname || ''}</div>
+            <div class="moment-nickname">${authorInfo.name || ''}</div>
             <div class="moment-time">${formatMomentTime(m.time)}</div>
           </div>
         </div>
@@ -1300,6 +1414,7 @@
         if (sendSticker) {
           const sticker = stickerLibraryFiltered[Math.floor(Math.random() * stickerLibraryFiltered.length)];
           m.comments.push({
+            author: plan.name === getPartnerName() ? 'partner' : undefined,
             name: plan.name,
             text: '',
             sticker: sticker,
@@ -1336,6 +1451,7 @@
         }
 
         m.comments.push({
+          author: plan.name === getPartnerName() ? 'partner' : undefined,
           name: plan.name,
           text: replyText,
           avatar: plan.avatar,
@@ -1915,18 +2031,19 @@
     const toggleBtn = container.querySelector('.emoji-toggle-btn');
     
     commentEmojiPanelOpen = !commentEmojiPanelOpen;
+    const mask = container.querySelector('#commentEmojiMask');
     if (commentEmojiPanelOpen) {
       panel.classList.add('active');
       toggleBtn.classList.add('active');
+      if (mask) mask.classList.add('active');
       renderCommentEmojiContent();
-      // 延迟调整评论输入框位置（等面板渲染完成）
-      requestAnimationFrame(() => {
-        const popup = container.querySelector('#commentPopup');
-        if (popup) popup.style.bottom = panel.offsetHeight + 'px';
-      });
+      // 等面板拿到高度后直接把输入框顶到面板上方
+      const popup = container.querySelector('#commentPopup');
+      if (popup) popup.style.bottom = panel.offsetHeight + 'px';
     } else {
       panel.classList.remove('active');
       toggleBtn.classList.remove('active');
+      if (mask) mask.classList.remove('active');
       const popup = container.querySelector('#commentPopup');
       if (popup) popup.style.bottom = '0';
     }
@@ -1937,11 +2054,21 @@
     const container = document.getElementById('moments-container');
     if (container) {
       container.querySelector('#commentEmojiPanel').classList.remove('active');
+      const mask = container.querySelector('#commentEmojiMask');
+      if (mask) mask.classList.remove('active');
       const toggleBtn = container.querySelector('.emoji-toggle-btn');
       if (toggleBtn) toggleBtn.classList.remove('active');
       const popup = container.querySelector('#commentPopup');
       if (popup) popup.style.bottom = '0';
     }
+  }
+
+  // 点表情面板外的空白区域：收起面板，回到评论输入框
+  function dismissCommentEmojiPanel() {
+    closeCommentEmojiPanel();
+    const container = document.getElementById('moments-container');
+    const input = container && container.querySelector('#commentInput');
+    if (input) setTimeout(function () { input.focus(); }, 60);
   }
 
   function switchCommentEmojiTab(tab) {
@@ -2156,6 +2283,8 @@
     }
     // 关闭表情面板
     container.querySelector('#commentEmojiPanel').classList.remove('active');
+    const emojiMask = container.querySelector('#commentEmojiMask');
+    if (emojiMask) emojiMask.classList.remove('active');
     const toggleBtn = container.querySelector('.emoji-toggle-btn');
     if (toggleBtn) toggleBtn.classList.remove('active');
   }
@@ -2169,7 +2298,9 @@
     
     const popup = container.querySelector('#commentPopup');
     const input = container.querySelector('#commentInput');
+    popup.style.bottom = '0';
     popup.classList.add('active');
+    closeCommentEmojiPanel();
     input.value = '';
     input.placeholder = `回复 ${name}：`;
     input.focus();
@@ -2190,18 +2321,19 @@
     if (m) {
       // 支持文字+表情包同时发送
       m.comments.push({
-        name: userConfig.name,
+        author: 'me',
+        name: getMyName(),
         text: text,
         sticker: pendingCommentSticker || undefined,
         replyTo: replyToName || undefined,
-        avatar: userConfig.avatar,
+        avatar: getMyAvatar(),
         time: Date.now()
       });
       pendingCommentSticker = null;
       saveMomentsToStorageSync();
       renderMoments();
       /* 评论对方动态，或在自己动态里回复对方评论，都会继续触发对方回复；直到用户停止回复 */
-      if ((m.nickname && m.nickname !== userConfig.name) || (replyToName && replyToName !== userConfig.name)) {
+      if (resolveMomentAuthor(m).author === 'partner' || (replyToName && replyToName !== getMyName())) {
         scheduleReplyToMyComment(m.id);
       }
     }
@@ -2356,11 +2488,12 @@
 
   function renderSearchResultItem(m, keyword) {
     const text = keyword ? highlightKeyword(m.text, keyword) : m.text;
-    const name = keyword ? highlightKeyword(m.nickname, keyword) : m.nickname;
+    const authorInfo = resolveMomentAuthor(m);
+    const name = keyword ? highlightKeyword(authorInfo.name, keyword) : authorInfo.name;
     return `
       <div class="search-result-item" onclick="MomentsApp.scrollToMoment(${m.id})">
         <div class="moment-header">
-          <img class="moment-avatar" src="${m.avatar}" alt="${m.nickname}">
+          <img class="moment-avatar" src="${authorInfo.avatar}" alt="${authorInfo.name}">
           <div class="moment-meta">
             <div class="moment-nickname">${name}</div>
             <div class="moment-time">${formatMomentTime(m.time)}</div>
@@ -2498,13 +2631,14 @@
       ` : '';
       const locationHtml = m.location ? `<div class="moment-location">📍 ${m.location}</div>` : '';
       const mentionsHtml = m.mentions && m.mentions.length > 0 ? `<div class="moment-mentions">提到了：${m.mentions.join('、')}</div>` : '';
+      const authorInfo = resolveMomentAuthor(m);
 
       return `
         <div class="collection-item">
           <div class="moment-header">
-            <img class="moment-avatar" src="${m.avatar}" alt="${m.nickname}">
+            <img class="moment-avatar" src="${authorInfo.avatar}" alt="${authorInfo.name}">
             <div class="moment-meta">
-              <div class="moment-nickname">${m.nickname}</div>
+              <div class="moment-nickname">${authorInfo.name}</div>
               <div class="moment-time">${formatMomentTime(m.time)}</div>
             </div>
           </div>
@@ -2971,7 +3105,7 @@
     let videoData = null;
     if (publishVideo) {
       if (publishVideo.url && publishVideo.url.length > 1000) {
-        saveVideoToIDB(momentId, publishVideo.url);
+        saveVideoToIDB(momentId, publishVideo.url, 0);
         videoData = { cover: publishVideo.cover, url: '__IDB__' + momentId, duration: publishVideo.duration };
       } else {
         videoData = { ...publishVideo };
@@ -2980,8 +3114,9 @@
 
     const newMoment = {
       id: momentId,
-      avatar: userConfig.avatar,
-      nickname: userConfig.name,
+      author: 'me',
+      avatar: getMyAvatar(),
+      nickname: getMyName(),
       time: Date.now(),
       text: text,
       images: images,
@@ -3090,9 +3225,12 @@
   // ========== Video Play ==========
   let videoPlaying = false;
 
-  async function playVideo(momentId) {
+  async function playVideo(momentId, videoIndex) {
     const m = momentsData.find(x => x.id === momentId);
-    if (!m || !m.video) return;
+    if (!m) return;
+    const videos = (Array.isArray(m.videos) && m.videos.length) ? m.videos : (m.video ? [m.video] : []);
+    const video = videos[videoIndex || 0] || videos[0];
+    if (!video) return;
 
     previewData = { momentId, images: m.images, index: 0 };
 
@@ -3102,17 +3240,18 @@
     // 显示视频播放器
     container.querySelector('#previewContainer').style.display = 'none';
     container.querySelector('#previewVideoContainer').style.display = 'flex';
-    container.querySelector('#previewVideoCover').src = m.video.cover;
+    container.querySelector('#previewVideoCover').src = video.cover;
     container.querySelector('#previewVideoCover').style.display = 'block';
     const videoPlayer = container.querySelector('#previewVideoPlayer');
     if (videoPlayer) {
       // 从 IndexedDB 加载视频数据
-      let videoUrl = m.video.url;
+      let videoUrl = video.url;
       if (videoUrl && videoUrl.startsWith('__IDB__')) {
-        const data = await getVideoFromIDB(momentId);
+        const parts = idbVideoParts(videoUrl);
+        const data = await getVideoFromIDB(parts ? parts.id : momentId, parts ? parts.index : (videoIndex || 0));
         if (data) {
           videoUrl = data;
-          m.video.url = data; // 缓存到内存
+          video.url = data; // 缓存到内存
         }
       }
       videoPlayer.src = videoUrl;
@@ -3121,7 +3260,7 @@
       videoPlayer.currentTime = 0;
     }
     container.querySelector('#previewCounter').style.display = 'none';
-    container.querySelector('#previewVideoInfo').textContent = '点击播放 · ' + (m.video.duration || '');
+    container.querySelector('#previewVideoInfo').textContent = '点击播放 · ' + (video.duration || '');
     videoPlaying = false;
     container.querySelector('.preview-video-play').classList.remove('playing');
     container.querySelector('.preview-video-play svg').innerHTML = '<path d="M8 5v14l11-7z"/>';
@@ -3203,6 +3342,8 @@
     container.querySelector('#publishPanel').classList.remove('active');
     container.querySelector('#commentPopup').classList.remove('active');
     container.querySelector('#commentEmojiPanel').classList.remove('active');
+    const emojiMask = container.querySelector('#commentEmojiMask');
+    if (emojiMask) emojiMask.classList.remove('active');
     container.querySelector('#publishStickerPanel').classList.remove('active');
     container.querySelector('#customPanel').classList.remove('active');
     container.querySelector('#mentionPanel').classList.remove('active');
@@ -3817,6 +3958,16 @@
     if (max < min) { var t = min; min = max; max = t; }
     return Math.floor(Math.random() * (max - min + 1)) + min;
   }
+  // 条数范围：优先读取新的 min/max，旧版的单值设置会自动兼容成 1~旧值
+  function msRange(minKey, maxKey, legacyKey, defMin, defMax) {
+    var legacy = msNum(legacyKey, defMax);
+    var lo = msNum(minKey, defMin);
+    var hi = msNum(maxKey, legacy);
+    lo = Math.max(0, Math.floor(lo));
+    hi = Math.max(0, Math.floor(hi));
+    if (hi < lo) { var t = lo; lo = hi; hi = t; }
+    return { min: lo, max: hi };
+  }
   function msPartner() {
     var name = (typeof getPartnerName === 'function' ? getPartnerName() : '') || '梦角';
     var avatar = (typeof getPartnerAvatar === 'function' ? getPartnerAvatar() : '') || 'assets/avatar-partner.jpg';
@@ -3843,14 +3994,12 @@
       if (!arr.length && typeof _customReplies !== 'undefined' && Array.isArray(_customReplies)) arr = _customReplies.slice();
     } catch (e) {}
     arr = arr.map(function (x) { return String(x || '').trim(); }).filter(Boolean);
-    if (!arr.length) {
-      arr = ['今天天气很好。', '路过一家店，想起了你。', '慢慢走，也是在向前。', '今天也很安静。'];
-    }
+    // 不再内置兜底文案：朋友圈文字只从「自定义回复」字卡库取，没有就留空
     return arr;
   }
   function msPickText() {
     var arr = msReplyTexts();
-    return arr[Math.floor(Math.random() * arr.length)];
+    return arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
   }
   function msPickImages(count) {
     var lib = msMediaImages();
@@ -3861,6 +4010,18 @@
       out.push(typeof it === 'string' ? it : (it && (it.src || it.url)) || '');
     }
     return out.filter(Boolean);
+  }
+  function msPickLives(count) {
+    var lib = msMediaLives();
+    if (!lib.length) return [];
+    var out = [];
+    for (var i = 0; i < count && i < 9; i++) {
+      var it = lib[Math.floor(Math.random() * lib.length)];
+      if (!it) continue;
+      if (typeof it === 'string') out.push({ cover: it, url: it, duration: '0:15' });
+      else out.push({ cover: it.cover || '', url: it.url || '', duration: it.duration || '0:15' });
+    }
+    return out.filter(function (x) { return x && (x.cover || x.url); });
   }
   function msPickLive() {
     var lib = msMediaLives();
@@ -3894,23 +4055,40 @@
       var text = msPickText();
       var images = [];
       if (Math.random() * 100 < msNum('moments_image_prob', 40)) {
-        images = msPickImages(msRand(1, msNum('moments_image_count', 3)));
+        var imageRange = msRange('moments_image_count_min', 'moments_image_count_max', 'moments_image_count', 1, 3);
+        images = msPickImages(msRand(imageRange.min, imageRange.max));
       }
-      var live = null;
-      if (Math.random() * 100 < msNum('moments_live_prob', 20)) live = msPickLive();
+      var lives = [];
+      if (Math.random() * 100 < msNum('moments_live_prob', 20)) {
+        var liveRange = msRange('moments_live_count_min', 'moments_live_count_max', 'moments_live_count', 1, 1);
+        lives = msPickLives(msRand(liveRange.min, liveRange.max));
+      }
       var sticker = '';
       if (Math.random() * 100 < msNum('moments_sticker_prob', 30)) sticker = msPickSticker();
 
+      // 没有文字字卡、也没有任何图片/实况/表情包时，不发空动态
+      if (!text && !images.length && !lives.length && !sticker) return;
+
       var selfLike = Math.random() * 100 < msNum('moments_like_self_prob', 60);
+      var momentId = Date.now() + Math.floor(Math.random() * 999);
+      // 多条实况的视频体积可能很大：逐条放 IndexedDB，朋友圈数据只留引用，避免撑爆存储
+      lives.forEach(function (v, vi) {
+        if (v && v.url && v.url.length > 1000 && !v.url.startsWith('__IDB__')) {
+          saveVideoToIDB(momentId, v.url, vi);
+          v.url = '__IDB__' + momentId + (vi ? '_' + vi : '');
+        }
+      });
       var newMoment = {
-        id: Date.now() + Math.floor(Math.random() * 999),
+        id: momentId,
+        author: 'partner',
         avatar: partner.avatar,
         nickname: partner.name,
         time: Date.now(),
         text: text,
         images: images,
         sticker: sticker || null,
-        video: live,
+        video: lives[0] || null,
+        videos: lives,
         likes: selfLike ? [partner.name] : [],
         likedByMe: false,
         collected: false,
@@ -3932,11 +4110,12 @@
       var partner = msPartner();
       var text = msPickText();
       m.comments.push({
+        author: 'partner',
         name: partner.name,
         text: text,
         avatar: partner.avatar,
         time: Date.now(),
-        replyTo: userConfig.name
+        replyTo: getMyName()
       });
       saveMomentsToStorageSync();
       renderMoments();
@@ -3954,9 +4133,7 @@
       ['bf-sticker-prob', 'moments_sticker_prob', 30],
       ['bf-sticker-count', 'moments_sticker_count', 1],
       ['bf-image-prob', 'moments_image_prob', 40],
-      ['bf-image-count', 'moments_image_count', 3],
       ['bf-live-prob', 'moments_live_prob', 20],
-      ['bf-live-count', 'moments_live_count', 1],
       ['bf-like-my-prob', 'moments_like_my_prob', 80],
       ['bf-like-self-prob', 'moments_like_self_prob', 60]
     ];
@@ -3964,6 +4141,16 @@
       var el = document.getElementById(p[0]);
       if (el) el.value = msNum(p[1], p[2]);
     });
+    var imageRange = msRange('moments_image_count_min', 'moments_image_count_max', 'moments_image_count', 1, 3);
+    var liveRange = msRange('moments_live_count_min', 'moments_live_count_max', 'moments_live_count', 1, 1);
+    var imgMinEl = document.getElementById('bf-image-count-min');
+    var imgMaxEl = document.getElementById('bf-image-count-max');
+    var liveMinEl = document.getElementById('bf-live-count-min');
+    var liveMaxEl = document.getElementById('bf-live-count-max');
+    if (imgMinEl) imgMinEl.value = imageRange.min;
+    if (imgMaxEl) imgMaxEl.value = imageRange.max;
+    if (liveMinEl) liveMinEl.value = liveRange.min;
+    if (liveMaxEl) liveMaxEl.value = liveRange.max;
     renderMediaLibraries();
   }
   function saveV107Settings() {
@@ -3977,9 +4164,11 @@
       ['bf-sticker-prob', 'moments_sticker_prob', 30],
       ['bf-sticker-count', 'moments_sticker_count', 1],
       ['bf-image-prob', 'moments_image_prob', 40],
-      ['bf-image-count', 'moments_image_count', 3],
+      ['bf-image-count-min', 'moments_image_count_min', 1],
+      ['bf-image-count-max', 'moments_image_count_max', 3],
       ['bf-live-prob', 'moments_live_prob', 20],
-      ['bf-live-count', 'moments_live_count', 1],
+      ['bf-live-count-min', 'moments_live_count_min', 1],
+      ['bf-live-count-max', 'moments_live_count_max', 1],
       ['bf-like-my-prob', 'moments_like_my_prob', 80],
       ['bf-like-self-prob', 'moments_like_self_prob', 60]
     ];
@@ -4000,6 +4189,12 @@
     if (maxC < minC) msSet('moments_comment_delay_max', String(minC));
     var minR = msNum('moments_reply_delay_min', 30), maxR = msNum('moments_reply_delay_max', 60);
     if (maxR < minR) msSet('moments_reply_delay_max', String(minR));
+    var minImg = msNum('moments_image_count_min', 1), maxImg = msNum('moments_image_count_max', 3);
+    if (maxImg < minImg) msSet('moments_image_count_max', String(minImg));
+    msSet('moments_image_count', String(msNum('moments_image_count_max', 3)));
+    var minLive = msNum('moments_live_count_min', 1), maxLive = msNum('moments_live_count_max', 1);
+    if (maxLive < minLive) msSet('moments_live_count_max', String(minLive));
+    msSet('moments_live_count', String(msNum('moments_live_count_max', 1)));
   }
 
   function renderMediaLibraries() {
@@ -4204,6 +4399,7 @@
     submitComment,
     toggleCommentEmojiPanel,
     closeCommentEmojiPanel,
+    dismissCommentEmojiPanel,
     switchCommentEmojiTab,
     insertCommentEmoji,
     selectCommentSticker,
