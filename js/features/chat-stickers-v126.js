@@ -429,6 +429,11 @@
         try { currentReplyTo = null; if (typeof updateReplyPreview === 'function') updateReplyPreview(); } catch (e) {}
         if (typeof simulateReply === 'function') {
             var s = settingsRef();
+            if (s && s.waitUntilDoneEnabled && typeof window._scheduleIdleReply === 'function') {
+                if (typeof window._stopPartnerReply === 'function') window._stopPartnerReply();
+                window._scheduleIdleReply();
+                return;
+            }
             var min = s && s.replyDelayMin ? s.replyDelayMin : 1000;
             var max = s && s.replyDelayMax ? s.replyDelayMax : 3000;
             var delay = min + Math.random() * Math.max(0, max - min);

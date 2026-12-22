@@ -14,6 +14,7 @@
   var K_MAX = 'cfPushMaxInterval';
   var K_QS = 'cfPushQuietStart';
   var K_QE = 'cfPushQuietEnd';
+  var K_MIN_MIG = 'cfPushMinFloorV127';
 
   var DEFAULT_MIN = 120;
   var DEFAULT_MAX = 300;
@@ -126,6 +127,13 @@
   }
 
   function setFields() {
+    /* v127：把原来被卡在 15 分钟的最短间隔一次性改成 5 分钟 */
+    try {
+      if (!storeGet(K_MIN_MIG, '')) {
+        if (Number(storeGet(K_MIN, '')) === 15) storeSet(K_MIN, '5');
+        storeSet(K_MIN_MIG, '1');
+      }
+    } catch (e) {}
     var urlEl = document.getElementById('cfp-url');
     var tokenEl = document.getElementById('cfp-token');
     var minEl = document.getElementById('cfp-min');
@@ -153,8 +161,10 @@
     if (!token) throw new Error('请填写访问令牌');
     var min = Number(minEl && minEl.value || DEFAULT_MIN);
     var max = Number(maxEl && maxEl.value || DEFAULT_MAX);
-    if (!Number.isFinite(min) || min < 15) min = DEFAULT_MIN;
-    if (!Number.isFinite(max) || max <= min) max = Math.max(min + 30, DEFAULT_MAX);
+    if (!Number.isFinite(min)) min = DEFAULT_MIN;
+    if (min < 5) min = 5;
+    if (!Number.isFinite(max)) max = DEFAULT_MAX;
+    if (max <= min) max = Math.min(1440, min + 5);
     var qs = String(qsEl && qsEl.value || DEFAULT_QS);
     var qe = String(qeEl && qeEl.value || DEFAULT_QE);
     storeSet(K_URL, url);
@@ -181,8 +191,8 @@
         catch (e) { return 'Asia/Shanghai'; }
       })(),
       appUrl: location.origin + location.pathname,
-      minInterval: Number(storeGet(K_MIN, DEFAULT_MIN)),
-      maxInterval: Number(storeGet(K_MAX, DEFAULT_MAX)),
+      minInterval: Number(storeGet(K_MIN, DEFAULT_MIN)) * 60,
+      maxInterval: Number(storeGet(K_MAX, DEFAULT_MAX)) * 60,
       quietStart: storeGet(K_QS, DEFAULT_QS),
       quietEnd: storeGet(K_QE, DEFAULT_QE),
       enabled: true
@@ -329,12 +339,19 @@
     }
   }
 
+  function intervalText(minutes) {
+    var n = Math.max(1, Math.round(Number(minutes) || 0));
+    if (n < 60) return n + ' 分钟';
+    if (n % 60 === 0) return (n / 60) + ' 小时';
+    return (n / 60).toFixed(1) + ' 小时';
+  }
+
   function describe() {
     var on = storeGet(K_ON, '0') === '1';
     var url = storeGet(K_URL, '');
     if (!on || !url) return '未连接 · 锁屏也能收到主动消息';
-    return '已连接 · 每 ' + Math.round(Number(storeGet(K_MIN, 120)) / 60) + '–' +
-      Math.round(Number(storeGet(K_MAX, 300)) / 60) + ' 小时 · ' +
+    return '已连接 · 每 ' + intervalText(storeGet(K_MIN, 120)) + '–' +
+      intervalText(storeGet(K_MAX, 300)) + ' · ' +
       storeGet(K_QS, '23:00') + ' 至 ' + storeGet(K_QE, '08:00') + ' 免打扰';
   }
 

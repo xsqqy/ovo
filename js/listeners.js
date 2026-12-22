@@ -1186,6 +1186,27 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
             });
             maxDelaySlider.addEventListener('change', throttledSaveData);
 
+            /* v127：等我说完再回复 —— X 秒静默后才触发回复 */
+            const waitDoneSlider = document.getElementById('wait-until-done-seconds-slider');
+            const waitDoneValue = document.getElementById('wait-until-done-seconds-value');
+            const waitDoneSettings = document.getElementById('wait-until-done-settings');
+            function updateWaitUntilDoneUI() {
+                const sec = Math.max(1, Math.min(60, Number(settings && settings.waitUntilDoneSeconds) || 5));
+                if (waitDoneSlider) waitDoneSlider.value = sec;
+                if (waitDoneValue) waitDoneValue.textContent = sec + 's';
+                if (waitDoneSettings) waitDoneSettings.style.display = settings && settings.waitUntilDoneEnabled ? 'block' : 'none';
+                const toggle = document.querySelector('#wait-until-done-toggle');
+                if (toggle) toggle.classList.toggle('active', !!(settings && settings.waitUntilDoneEnabled));
+            }
+            updateWaitUntilDoneUI();
+            if (waitDoneSlider) {
+                waitDoneSlider.addEventListener('input', (e) => {
+                    settings.waitUntilDoneSeconds = Math.max(1, Math.min(60, parseInt(e.target.value, 10) || 5));
+                    if (waitDoneValue) waitDoneValue.textContent = settings.waitUntilDoneSeconds + 's';
+                });
+                waitDoneSlider.addEventListener('change', throttledSaveData);
+            }
+
             const settingToggles = {
                 '#reply-toggle': {
                     prop: 'replyEnabled', name: '引用回复'
@@ -1202,7 +1223,8 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                     '#emoji-mix-toggle': { prop: 'emojiMixEnabled', name: '表情混入消息' },
                     '#kaomoji-mix-toggle': { prop: 'kaomojiMixEnabled', name: '颜文字混入消息' },
                     '#enter-key-send-toggle': { prop: 'enterKeySendEnabled', name: '回车键发送' },
-                    '#pinyin-card-toggle': { prop: 'pinyinCardEnabled', name: '拼字卡' }
+                    '#pinyin-card-toggle': { prop: 'pinyinCardEnabled', name: '拼字卡' },
+                    '#wait-until-done-toggle': { prop: 'waitUntilDoneEnabled', name: '等我说完再回复' }
 };
 
             // 以下开关已有独立的 click 处理器，只需在初始化时同步 UI 状态
@@ -1238,6 +1260,7 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                     showNotification(`${name}已${settings[prop] ? '开启': '关闭'}`, 'success');
                     // 拼字卡开关时展开/收起设置面板
                     if (prop === 'pinyinCardEnabled') updatePinyinCardUI();
+                    if (prop === 'waitUntilDoneEnabled') updateWaitUntilDoneUI();
                 });
             }
 

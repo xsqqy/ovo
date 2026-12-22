@@ -159,6 +159,8 @@ function loadMoreHistory() {
                 messageLineHeight: 1.5,
                 replyDelayMin: 3000,
                 replyDelayMax: 7000,
+                waitUntilDoneEnabled: false,
+                waitUntilDoneSeconds: 5,
                 inChatAvatarEnabled: true,
                 inChatAvatarSize: 36,
                 inChatAvatarPosition: 'center',
@@ -2748,6 +2750,12 @@ const addMessage = (message) => {
                 currentReplyTo = null;
                 updateReplyPreview();
 
+                /* v127：等我说完再回复 —— 每条新消息都重置静默倒计时 */
+                if (type !== 'system' && settings && settings.waitUntilDoneEnabled && typeof window._scheduleIdleReply === 'function') {
+                    if (typeof window._stopPartnerReply === 'function') window._stopPartnerReply();
+                    window._scheduleIdleReply();
+                }
+
                 // TA的手机：实时收藏用户发送的消息
                 if (text && (type === 'normal' || type === 'share')) {
                     const doCollect = () => {
@@ -2909,6 +2917,10 @@ const addMessage = (message) => {
         })();
 
         window.simulateReply = function() {
+            /* v127：回复会话令牌；双击阻断时令牌失效，后续定时器不再补发消息 */
+            const __replyEpoch = (window._partnerReplyEpoch || 0) + 1;
+            window._partnerReplyEpoch = __replyEpoch;
+            window._partnerReplyActive = true;
             /* v97：概率类设置的统一读取（0-100，缺省用原先写死的值） */
             function pctSetting(key, fb) {
                 var v = Number(settings[key]);
@@ -2999,6 +3011,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     const delayRange = settings.replyDelayMax - settings.replyDelayMin;
                     const delay = settings.replyDelayMin + Math.random() * delayRange;
                     setTimeout(() => {
+                        if (window._partnerReplyEpoch !== __replyEpoch) return;
                         addMessage({
                             id: Date.now(),
                             sender: settings.partnerName || '对方',
@@ -3013,6 +3026,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         if (typeof window._sendPartnerNotification === 'function') {
                             window._sendPartnerNotification(settings.partnerName || '对方', mergedText);
                         }
+                        window._partnerReplyActive = false;
                     }, delay);
                     return;
                 }
@@ -3021,6 +3035,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             const replyCount = pickCount();
             if (!customReplies || customReplies.length === 0) {
                 showNotification('回复库为空，请先到「自定义回复」中添加内容', 'info', 3500);
+                window._partnerReplyActive = false;
                 return;
             }
             const disabledItemsOnce = (() => {
@@ -3039,6 +3054,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 .filter(Boolean);
             if (!replyPoolOnce.length) {
                 showNotification('回复库可用内容为空（可能被分组禁用或屏蔽），请到「自定义回复」中调整', 'info', 4000);
+                window._partnerReplyActive = false;
                 return;
             }
 
@@ -3052,6 +3068,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 const delayRange = settings.replyDelayMax - settings.replyDelayMin;
                 delay += settings.replyDelayMin + Math.random() * delayRange;
                 setTimeout(() => {
+                    if (window._partnerReplyEpoch !== __replyEpoch) return;
                     try {
                     const replyPool = replyPoolOnce;
                     // 被屏蔽或无效项直接换下一个，尽量保证每次都产出可用回复
@@ -3148,6 +3165,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     if (shouldSendSticker) {
                         const randomSticker = partnerStickerPool[Math.floor(Math.random() * partnerStickerPool.length)];
                         setTimeout(() => {
+                            if (window._partnerReplyEpoch !== __replyEpoch) return;
                             addMessage({
                                 id: Date.now() + i + 2000,
                                 sender: settings.partnerName || '对方',
@@ -3168,6 +3186,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
 
                     if (separateEmoji) {
                         setTimeout(() => {
+                            if (window._partnerReplyEpoch !== __replyEpoch) return;
                             addMessage({
                                 id: Date.now() + i + 1000,
                                 sender: settings.partnerName || '对方',
@@ -3184,6 +3203,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
 
                     if (separateKaomoji) {
                         setTimeout(() => {
+                            if (window._partnerReplyEpoch !== __replyEpoch) return;
                             addMessage({
                                 id: Date.now() + i + 1200,
                                 sender: settings.partnerName || '对方',
@@ -3204,6 +3224,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     if (shouldSendVoice) {
                         const randomVoice = voicePool[Math.floor(Math.random() * voicePool.length)];
                         setTimeout(() => {
+                            if (window._partnerReplyEpoch !== __replyEpoch) return;
                             const voiceMsg = {
                                 id: Date.now() + i + 3000,
                                 sender: settings.partnerName || '对方',
@@ -3222,17 +3243,19 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                                 try {
                                     const tmpA = new Audio(randomVoice.audioUrl);
                                     tmpA.addEventListener('loadedmetadata', () => {
+                                        if (window._partnerReplyEpoch !== __replyEpoch) return;
                                         voiceMsg.voiceDuration = Math.round(tmpA.duration) || 0;
                                         addMessage(voiceMsg);
                                         playSound('message');
                                     });
                                     tmpA.addEventListener('canplaythrough', () => {
+                                        if (window._partnerReplyEpoch !== __replyEpoch) return;
                                         voiceMsg.voiceDuration = Math.round(tmpA.duration) || 0;
                                         addMessage(voiceMsg);
                                         playSound('message');
                                     });
-                                    tmpA.addEventListener('error', () => { addMessage(voiceMsg); playSound('message'); });
-                                    setTimeout(() => { addMessage(voiceMsg); playSound('message'); }, 2000);
+                                    tmpA.addEventListener('error', () => { if (window._partnerReplyEpoch !== __replyEpoch) return; addMessage(voiceMsg); playSound('message'); });
+                                    setTimeout(() => { if (window._partnerReplyEpoch !== __replyEpoch) return; addMessage(voiceMsg); playSound('message'); }, 2000);
                                 } catch(e) { addMessage(voiceMsg); playSound('message'); }
                             } else {
                                 addMessage(voiceMsg);
@@ -3242,6 +3265,11 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     }
 
                     if (i === replyCount - 1) {
+                        setTimeout(function() {
+                            if (window._partnerReplyEpoch === __replyEpoch && !window._pendingReplyTimer && !window._pendingReplyReadTimer) {
+                                window._partnerReplyActive = false;
+                            }
+                        }, 2600);
                         (function() {
                             try {
                                 if (window._typingIndicatorAutoHideTimer) {
@@ -3291,16 +3319,36 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             }
         }
 
+        // ── v127：等我说完 X 秒再自动回复；期间再来消息就重新计时 ──
+        window._scheduleIdleReply = function() {
+            if (!settings || !settings.waitUntilDoneEnabled) return;
+            if (window._idleReplyTimer) {
+                clearTimeout(window._idleReplyTimer);
+                window._idleReplyTimer = null;
+            }
+            const sec = Math.max(1, Math.min(60, Number(settings.waitUntilDoneSeconds) || 5));
+            window._idleReplyTimer = setTimeout(function() {
+                window._idleReplyTimer = null;
+                if (window._pendingReplyTimer || window._pendingReplyReadTimer || window._partnerReplyActive) return;
+                if (typeof window._triggerPartnerReply === 'function') window._triggerPartnerReply(true);
+            }, sec * 1000);
+        };
+
         // ── 双击聊天区：触发 / 停止「对方正在输入」 ──
-        window._triggerPartnerReply = function() {
-            if (window._pendingReplyTimer) return;
+        window._triggerPartnerReply = function(fromIdle) {
+            if (window._pendingReplyTimer || window._pendingReplyReadTimer || window._partnerReplyActive) return;
+            window._partnerReplyActive = true;
+            const replyEpoch = (window._partnerReplyEpoch || 0) + 1;
+            window._partnerReplyEpoch = replyEpoch;
             const delayRange = settings.replyDelayMax - settings.replyDelayMin;
             const randomDelay = settings.replyDelayMin + Math.random() * delayRange;
             const chance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
             const shouldIgnore = settings.allowReadNoReply && (Math.random() < chance);
 
-            const readDelay = 1500 + Math.random() * 2500;
-            setTimeout(() => {
+            const readDelay = fromIdle ? 1 : (1500 + Math.random() * 2500);
+            window._pendingReplyReadTimer = setTimeout(() => {
+                window._pendingReplyReadTimer = null;
+                if (window._partnerReplyEpoch !== replyEpoch || window._partnerReplyActive === false) return;
                 let changed = false;
                 messages.forEach(msg => {
                     if (msg.sender === 'user' && msg.status !== 'read') {
@@ -3309,6 +3357,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     }
                 });
                 if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); }
+                if (shouldIgnore) window._partnerReplyActive = false;
             }, readDelay);
 
             if (!shouldIgnore) {
@@ -3326,12 +3375,23 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 }
                 window._pendingReplyTimer = setTimeout(() => {
                     window._pendingReplyTimer = null;
+                    if (window._partnerReplyEpoch !== replyEpoch || window._partnerReplyActive === false) return;
                     simulateReply();
                 }, randomDelay);
             }
         };
 
         window._stopPartnerReply = function() {
+            window._partnerReplyActive = false;
+            window._partnerReplyEpoch = (window._partnerReplyEpoch || 0) + 1;
+            if (window._idleReplyTimer) {
+                clearTimeout(window._idleReplyTimer);
+                window._idleReplyTimer = null;
+            }
+            if (window._pendingReplyReadTimer) {
+                clearTimeout(window._pendingReplyReadTimer);
+                window._pendingReplyReadTimer = null;
+            }
             if (window._pendingReplyTimer) {
                 clearTimeout(window._pendingReplyTimer);
                 window._pendingReplyTimer = null;
@@ -3358,9 +3418,16 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 const near = (Math.abs(x - lastX) < 32 && Math.abs(y - lastY) < 32);
                 if (now - lastTap < 340 && near) {
                     lastTap = 0;
-                    /* 正在「对方正在输入 / 等待回复」时，双击不再打断这条回复，
-                       避免手滑连点直接掐掉发送过程；只有空闲时双击才手动触发回复 */
-                    if (window._pendingReplyTimer) return;
+                    /* v127：等待 / 正在输入 / 静默倒计时中，双击一律阻断这次回复；
+                       空闲时双击才手动触发回复 */
+                    const tiW = document.getElementById('typing-indicator-wrapper');
+                    const typingVisible = !!(tiW && tiW.style.display !== 'none' && tiW.style.display !== '');
+                    const isReplying = !!window._idleReplyTimer || !!window._pendingReplyTimer
+                        || !!window._pendingReplyReadTimer || !!window._partnerReplyActive || typingVisible;
+                    if (isReplying) {
+                        window._stopPartnerReply();
+                        return;
+                    }
                     /* 刚发完消息的 600ms 内也不触发，防止发送动画被抢 */
                     let justSent = false;
                     try {

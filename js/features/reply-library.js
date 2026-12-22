@@ -889,7 +889,7 @@ function _renderGroupBlock(list, group, groupItems, disabledSet, isUngrouped = f
     });
 }
 
-const _CARD_PAGE_SIZE = 30; // 每页最多 30 张字卡，底部提供上一页 / 下一页
+const _CARD_PAGE_SIZE = 20; // 每页最多 20 张字卡，底部提供上一页 / 下一页
 const _cardPageState = Object.create(null);
 
 function _renderCardList(container, itemsWithIdx, disabledSet, listKey) {
@@ -2837,6 +2837,68 @@ function _makeOverlay() {
     return overlay;
 }
 
+/* v127：批量添加 / 上传字卡统一去重
+   - 粘贴内容内部重复（同一行出现多次）
+   - 与现有库重复（含系统内置字卡）
+   - 顺手清理当前分类里已有的历史重复
+   同时返回真正新增的条目，供“添加到分组”使用。 */
+function _batchAddDescriptor() {
+    if (currentSubTab === 'custom') {
+        return { get: () => customReplies, set: v => { customReplies = v; window._customReplies = v; }, base: CONSTANTS.REPLY_MESSAGES, label: '字卡' };
+    }
+    if (currentSubTab === 'pokes') {
+        return { get: () => customPokes, set: v => { customPokes = v; }, base: [], label: '拍一拍' };
+    }
+    if (currentSubTab === 'statuses') {
+        return { get: () => customStatuses, set: v => { customStatuses = v; }, base: [], label: '状态' };
+    }
+    if (currentSubTab === 'kaomojis') {
+        return { get: () => kaomojiLibrary, set: v => { kaomojiLibrary = v; window._kaomojiLibrary = v; }, base: [], label: '颜文字' };
+    }
+    if (currentSubTab === 'emojis') {
+        return { get: () => customEmojis, set: v => { customEmojis = v; window._customEmojis = v; }, base: [], label: 'Emoji' };
+    }
+    if (currentSubTab === 'mottos') {
+        return { get: () => customMottos, set: v => { customMottos = v; }, base: [], label: '格言' };
+    }
+    if (currentSubTab === 'intros') {
+        return { get: () => customIntros, set: v => { customIntros = v; }, base: [], label: '开场语' };
+    }
+    if (currentMajorTab === 'moyu' && currentSubTab === 'moyu') {
+        return { get: () => (window.moyuActivities || []), set: v => { window.moyuActivities = v; }, base: [], label: '摸鱼活动' };
+    }
+    if (currentMajorTab === 'moyu' && currentSubTab === 'moyuLocations') {
+        return { get: () => moyuLocations, set: v => { moyuLocations = v; }, base: [], label: '工作地点' };
+    }
+    return { get: () => [], set: () => {}, base: [], label: '内容' };
+}
+
+function _analyzeBatchAdd(rawValue, isBatchMode) {
+    const descriptor = _batchAddDescriptor();
+    const rawLines = isBatchMode
+        ? String(rawValue || '').split('\n').map(l => l.trim()).filter(Boolean)
+        : (String(rawValue || '').trim() ? [String(rawValue).trim()] : []);
+    const existing = descriptor.get() || [];
+    const dedupedExisting = deduplicateContentArray(existing, descriptor.base);
+    const seen = new Set(dedupedExisting.result.map(normalizeStringStrict));
+    const newItems = [];
+    let skipped = 0;
+    rawLines.forEach(val => {
+        const norm = normalizeStringStrict(val);
+        if (!norm || seen.has(norm)) { skipped++; return; }
+        seen.add(norm);
+        newItems.push(val);
+    });
+    return {
+        descriptor,
+        rawLines,
+        existingUnique: dedupedExisting.result,
+        removedExisting: Math.max(0, existing.length - dedupedExisting.result.length),
+        newItems,
+        skipped
+    };
+}
+
 function _showBatchAddDialog() {
     const ctx = _getGroupCtx();
     const groups = ctx.groups;
@@ -2856,12 +2918,14 @@ function _showBatchAddDialog() {
         <button class="ba-grp-pill" data-gidx="-1" style="
             padding:5px 13px;border-radius:20px;font-size:12px;font-family:var(--font-family);cursor:pointer;
             border:1.5px solid var(--accent-color);background:var(--accent-color);color:#fff;font-weight:700;
+            min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
             flex-shrink:0;transition:all .15s;
         ">不分组</button>
         ${groups.map((g, i) => `
         <button class="ba-grp-pill" data-gidx="${i}" style="
             padding:5px 13px;border-radius:20px;font-size:12px;font-family:var(--font-family);cursor:pointer;
             border:1.5px solid ${g.color}44;background:${g.color}18;color:${g.color};font-weight:600;
+            min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
             flex-shrink:0;transition:all .15s;
         ">
             <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${g.color};margin-right:4px;vertical-align:middle;"></span>${g.name}
@@ -2911,8 +2975,8 @@ function _showBatchAddDialog() {
                     <span id="ba-toggle-label">添加到分组</span>
                     <span id="ba-toggle-arrow" style="margin-left:auto;font-size:10px;transition:transform .2s;">▼</span>
                 </button>
-                <div id="ba-group-drawer" style="display:none;overflow-x:auto;overflow-y:hidden;padding:10px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;">
-                    <div id="ba-group-list" style="display:flex;gap:7px;width:max-content;">
+                <div id="ba-group-drawer" style="display:none;overflow-y:auto;overflow-x:hidden;max-height:168px;padding:10px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;">
+                    <div id="ba-group-list" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;">
                         ${groupPillsHTML}
                     </div>
                 </div>
@@ -2952,13 +3016,15 @@ function _showBatchAddDialog() {
     }
 
     function updateCount() {
-        if (isBatchMode) {
-            const lines = ta.value.split('\n').filter(l => l.trim());
-            countEl.textContent = `${lines.length} 条`;
-        } else {
-            const hasContent = ta.value.trim().length > 0;
-            countEl.textContent = hasContent ? '1 条（整体）' : '0 条';
+        const analysis = _analyzeBatchAdd(ta.value, isBatchMode);
+        if (!analysis.rawLines.length) {
+            countEl.textContent = isBatchMode ? '0 条' : '0 条';
+            return;
         }
+        const parts = [`${analysis.rawLines.length} 条`, `新增 ${analysis.newItems.length}`];
+        if (analysis.skipped) parts.push(`跳过 ${analysis.skipped} 重复`);
+        if (analysis.removedExisting) parts.push(`清理 ${analysis.removedExisting} 旧重复`);
+        countEl.textContent = parts.join(' · ');
     }
 
     ta.addEventListener('input', updateCount);
@@ -3025,70 +3091,46 @@ function _showBatchAddDialog() {
     panel.querySelector('#ba-cancel').onclick = () => overlay.remove();
     overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
     panel.querySelector('#ba-confirm').onclick = () => {
-        // 根据开关状态决定如何分割内容
-        let lines;
-        if (isBatchMode) {
-            // 批量模式：换行分割
-            lines = ta.value.split('\n').map(l => l.trim()).filter(Boolean);
-        } else {
-            // 整体模式：作为一条整体添加
-            const content = ta.value.trim();
-            lines = content ? [content] : [];
-        }
-        if (!lines.length) { showNotification('请输入内容', 'warning'); return; }
-        let added = 0, skipped = 0;
-        const newItems = [];
-        lines.forEach(val => {
-            const norm = normalizeStringStrict(val);
-            const isDup = currentSubTab === 'custom'
-                ? (customReplies.some(r => normalizeStringStrict(r) === norm) || CONSTANTS.REPLY_MESSAGES.some(r => normalizeStringStrict(r) === norm))
-                : currentSubTab === 'pokes'
-                ? customPokes.some(r => normalizeStringStrict(r) === norm)
-                : currentSubTab === 'statuses'
-                ? customStatuses.some(r => normalizeStringStrict(r) === norm)
-                : currentSubTab === 'kaomojis'
-                ? kaomojiLibrary.some(r => normalizeStringStrict(r) === norm)
-                : currentSubTab === 'emojis'
-                ? customEmojis.some(r => normalizeStringStrict(r) === norm)
-                : currentSubTab === 'mottos'
-                ? customMottos.some(r => normalizeStringStrict(r) === norm)
-                : currentSubTab === 'intros'
-                ? customIntros.some(r => normalizeStringStrict(r) === norm)
-                : currentMajorTab === 'moyu' && currentSubTab === 'moyu'
-                ? (window.moyuActivities || []).some(r => normalizeStringStrict(r) === norm)
-                : currentMajorTab === 'moyu' && currentSubTab === 'moyuLocations'
-                ? moyuLocations.some(r => normalizeStringStrict(r) === norm)
-                : false;
-            if (isDup) { skipped++; return; }
-            if (currentSubTab === 'custom') { customReplies.push(val); newItems.push(val); }
-            else if (currentSubTab === 'pokes') { customPokes.push(val); newItems.push(val); }
-            else if (currentSubTab === 'statuses') { customStatuses.push(val); newItems.push(val); }
-            else if (currentSubTab === 'kaomojis') { kaomojiLibrary.push(val); newItems.push(val); }
-            else if (currentSubTab === 'emojis') { customEmojis.push(val); newItems.push(val); }
-            else if (currentSubTab === 'mottos') { customMottos.push(val); newItems.push(val); }
-            else if (currentSubTab === 'intros') { customIntros.push(val); newItems.push(val); }
-            else if (currentMajorTab === 'moyu' && currentSubTab === 'moyu') { 
-                if (!window.moyuActivities) window.moyuActivities = [];
-                window.moyuActivities.push(val); newItems.push(val); 
-            }
-            else if (currentMajorTab === 'moyu' && currentSubTab === 'moyuLocations') { moyuLocations.push(val); newItems.push(val); }
-            added++;
-        });
-        if (_selectedGroupIdx >= 0 && newItems.length > 0 && groups) {
+        const analysis = _analyzeBatchAdd(ta.value, isBatchMode);
+        if (!analysis.rawLines.length) { showNotification('请输入内容', 'warning'); return; }
+
+        const target = analysis.descriptor;
+        const finalList = [...analysis.existingUnique, ...analysis.newItems];
+        target.set(finalList);
+
+        if (analysis.newItems.length > 0 && _selectedGroupIdx >= 0 && groups) {
             const targetGroup = groups[_selectedGroupIdx];
             if (targetGroup) {
                 if (!targetGroup.items) targetGroup.items = [];
-                newItems.forEach(item => {
+                analysis.newItems.forEach(item => {
                     if (!targetGroup.items.includes(item)) targetGroup.items.push(item);
                 });
             }
         }
+
+        /* 清理分组里的重复引用 / 已删重复项，统一映射到最终列表里的那一条 */
+        if (groups && groups.length) {
+            const canonical = new Map(finalList.map(v => [normalizeStringStrict(v), v]));
+            groups.forEach(g => {
+                if (!Array.isArray(g.items)) return;
+                const mapped = g.items
+                    .map(v => canonical.get(normalizeStringStrict(v)))
+                    .filter(Boolean);
+                g.items = [...new Set(mapped)];
+            });
+        }
+
         throttledSaveData();
         overlay.remove();
         renderReplyLibrary();
+
         const groupHint = _selectedGroupIdx >= 0 && groups?.[_selectedGroupIdx]
             ? `，已加入「${groups[_selectedGroupIdx].name}」` : '';
-        showNotification(`✓ 添加 ${added} 条${skipped ? `，跳过 ${skipped} 条重复` : ''}${groupHint}`, 'success');
+        const parts = [];
+        parts.push(analysis.newItems.length ? `✓ 新增 ${analysis.newItems.length} 条` : '没有新增内容');
+        if (analysis.skipped) parts.push(`跳过 ${analysis.skipped} 条重复`);
+        if (analysis.removedExisting) parts.push(`清理 ${analysis.removedExisting} 条旧重复`);
+        showNotification(parts.join('，') + groupHint, analysis.newItems.length ? 'success' : 'info');
     };
 }
 

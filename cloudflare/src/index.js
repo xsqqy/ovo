@@ -246,7 +246,7 @@ function userSettings(row, body = {}) {
   const pool = body.pool !== undefined
     ? normalizePool(body.pool)
     : normalizePool(JSON.parse(row.pool_json || '[]'));
-  const min = clampInt(body.minInterval, 900, 86400, Number(row.min_interval) || DEFAULTS.minInterval);
+  const min = clampInt(body.minInterval, 300, 86400, Number(row.min_interval) || DEFAULTS.minInterval);
   const max = clampInt(body.maxInterval, min, 172800, Number(row.max_interval) || DEFAULTS.maxInterval);
   return {
     enabled: body.enabled === undefined ? Number(row.enabled) : (body.enabled ? 1 : 0),

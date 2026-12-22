@@ -12,9 +12,19 @@
   var mediaPool = [], mediaBound = false, visBound = false;
   var busy = false, lastReason = '', monTimer = null, uiTick = null;
   var wakeWanted = false;
+  var lastPauseRetryAt = 0;
 
   function stGet(k) { try { return AppStore.getItem(k); } catch (e) { return null; } }
   function stSet(k, v) { try { AppStore.setItem(k, v); } catch (e) {} }
+
+  /* v127：把静音音频标成 ambient（可与其他 App 的视频/音乐混音），
+     避免刷视频时把保活音频直接顶掉；系统不支持时静默忽略。 */
+  function setAmbientSession() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+  }
+  function resetAudioSession() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
+  }
 
   function getOn() {
     var v = stGet(K_ON);
@@ -66,9 +76,22 @@
       syncUI();
     });
     audio.addEventListener('pause', function () {
-      if (!wantKeep || busy) return;
-      lastReason = '被系统或其他播放打断，正在自动恢复';
+      if (!wantKeep || mode !== 'audio') return;
+      if (!busy) lastReason = '被系统或其他播放打断，正在自动恢复';
       syncUI();
+      /* v127：视频抢占音频通道后快速接回，不必等 2s 监测 tick；
+         仍留 2s 节流，避免和系统播放器来回抢。 */
+      var now = Date.now();
+      if (now - lastPauseRetryAt < 2000) return;
+      lastPauseRetryAt = now;
+      setTimeout(function () {
+        if (!wantKeep || mode !== 'audio' || busy) return;
+        if (audio && audio.paused) {
+          setAmbientSession();
+          playEl();
+          resumeCtx();
+        }
+      }, 320);
     });
     document.body.appendChild(audio);
     return audio;
@@ -164,7 +187,13 @@
       if (proto && proto.play) {
         var orig = proto.play;
         proto.play = function () {
-          try { if (this !== audio && mediaPool.indexOf(this) < 0) mediaPool.push(this); } catch (e) {}
+          try {
+            if (this !== audio) {
+              if (mediaPool.indexOf(this) < 0) mediaPool.push(this);
+              /* 视频开始前先切 ambient，让静音保活音频和视频声音共存 */
+              setAmbientSession();
+            }
+          } catch (e) {}
           return orig.apply(this, arguments);
         };
       }
@@ -247,6 +276,7 @@
     if (!wantKeep) return;
     if (mode === 'audio') {
       releaseWakeUnlessWakeMode();
+      setAmbientSession();
       playEl();
       resumeCtx();
     } else {
@@ -260,6 +290,7 @@
     wantKeep = true;
     lastReason = ''; failStreak = 0; nextWait = 0; lastTryAt = 0;
     ensureAudio();
+    setAmbientSession();
     applyMode();
     startMonitor();
     syncUI();
@@ -271,6 +302,7 @@
     suspendCtx();
     releaseWake();
     stopMonitor();
+    resetAudioSession();
     syncUI();
   }
   function setMode(m) {
@@ -295,15 +327,18 @@
     if (visBound) return;
     hookMediaPlay();
     document.addEventListener('visibilitychange', function () {
+      busy = pageMediaBusy();
       if (document.visibilityState === 'visible') {
         if (!wantKeep) return;
         lastReason = ''; failStreak = 0; nextWait = 0; lastTryAt = 0;
+        try { resetAudioSession(); } catch (e) {}
         if (mode === 'audio') {
-          if (!pageMediaBusy() && (!audio || audio.paused)) playEl();
+          if (!busy && (!audio || audio.paused)) playEl();
           resumeCtx();
         } else if (!sentinel) reqWake();
       } else if (wantKeep) {
-        if (mode === 'audio' && (!audio || audio.paused)) playEl();
+        setAmbientSession();
+        if (mode === 'audio' && !busy && (!audio || audio.paused)) playEl();
         resumeCtx();
       }
       syncUI();

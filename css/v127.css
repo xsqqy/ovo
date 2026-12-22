@@ -1,0 +1,5 @@
+/* v127 · 主屏幕时间日期：猫耳 / 猫爪统一改中性灰 */
+html body #home-container .oq-clock-deco,
+html body .oq-clock-deco {
+    color: #b4b4b4 !important;
+}
