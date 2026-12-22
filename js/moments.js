@@ -580,9 +580,6 @@
         }).join('')}
       </div>` : '';
 
-    const likedClass = m.likedByMe ? ' is-liked' : '';
-    const collectedClass = m.collected ? ' is-collected' : '';
-
     return `
       <div class="moment-card mo-card" data-moment-id="${m.id}">
         <div class="moment-notification" id="momentNotification-${m.id}" style="display:none;">
@@ -597,9 +594,6 @@
             <div class="moment-nickname">${m.nickname || ''}</div>
             <div class="moment-time">${formatMomentTime(m.time)}</div>
           </div>
-          <button type="button" class="mo-more" onclick="event.stopPropagation();MomentsApp.openEditPanel(${m.id})" aria-label="更多">
-            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
-          </button>
         </div>
         <div class="moment-content mo-card-content">
           ${text ? `<div class="moment-text ${text.length > 80 ? 'collapsed' : ''}" id="mt-${m.id}">${text}</div>` : ''}
@@ -607,12 +601,10 @@
           ${mentionsHtml}${locationHtml}
           ${mediaHtml}${stickerHtml}
         </div>
-        <div class="mo-actions">
-          <button type="button" class="mo-action${likedClass}" data-like-btn="${m.id}">点赞</button>
-          <button type="button" class="mo-action" data-comment-btn="${m.id}">评论</button>
-          <button type="button" class="mo-action${collectedClass}" data-collect-btn="${m.id}">收藏</button>
-        </div>
         ${likesHtml}${commentsHtml}
+        <button type="button" class="mo-more mo-more-bottom" onclick="event.stopPropagation();MomentsApp.openMomentSheet(${m.id})" aria-label="朋友圈操作">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+        </button>
       </div>
     `;
   }
@@ -893,6 +885,94 @@
       clearTimeout(longPressTimer);
       longPressTimer = null;
     }
+    if (currentLongPressTarget) {
+      delete currentLongPressTarget.dataset.longPressed;
+      currentLongPressTarget = null;
+    }
+  }
+
+  // ========== Per-moment action sheet ==========
+  let momentSheetId = null;
+
+  function ensureMomentSheet() {
+    let sheet = document.getElementById('momentActionSheet');
+    if (sheet) return sheet;
+    sheet = document.createElement('div');
+    sheet.id = 'momentActionSheet';
+    sheet.className = 'modal mo-action-modal';
+    sheet.innerHTML = `
+      <div class="modal-content mo-action-sheet" role="dialog" aria-modal="true" aria-label="朋友圈操作">
+        <div class="mo-sheet-grab"></div>
+        <div class="mo-sheet-head">
+          <span class="mo-sheet-title" id="momentSheetTitle"></span>
+          <button type="button" class="mo-sheet-close" data-mo-close aria-label="关闭">×</button>
+        </div>
+        <button type="button" class="mo-sheet-action" data-mo-action="like">
+          <span data-mo-like-label>点赞</span><em data-mo-like-state></em>
+        </button>
+        <button type="button" class="mo-sheet-action" data-mo-action="comment">
+          <span>评论</span><em>写评论</em>
+        </button>
+        <button type="button" class="mo-sheet-action" data-mo-action="collect">
+          <span data-mo-collect-label>收藏</span><em data-mo-collect-state></em>
+        </button>
+        <button type="button" class="mo-sheet-action is-secondary" data-mo-action="edit">
+          <span>编辑与删除</span><em>进入编辑</em>
+        </button>
+        <div class="mo-sheet-note">操作只作用于这一条朋友圈</div>
+      </div>`;
+    document.body.appendChild(sheet);
+    sheet.addEventListener('click', function (e) {
+      if (e.target === sheet || e.target.closest('[data-mo-close]')) {
+        closeMomentSheet();
+        return;
+      }
+      const btn = e.target.closest('[data-mo-action]');
+      if (!btn || !momentSheetId) return;
+      const id = momentSheetId;
+      const action = btn.dataset.moAction;
+      if (action === 'comment') {
+        closeMomentSheet();
+        setTimeout(function () { openComment(id); }, 320);
+        return;
+      }
+      if (action === 'edit') {
+        closeMomentSheet();
+        setTimeout(function () { openEditPanel(id); }, 320);
+        return;
+      }
+      closeMomentSheet();
+      if (action === 'like') setTimeout(function () { toggleLike(id); }, 180);
+      if (action === 'collect') setTimeout(function () { toggleCollect(id); }, 180);
+    });
+    return sheet;
+  }
+
+  function openMomentSheet(momentId) {
+    const m = momentsData.find(x => x.id === momentId);
+    if (!m) return;
+    const sheet = ensureMomentSheet();
+    momentSheetId = momentId;
+    const titleEl = sheet.querySelector('#momentSheetTitle');
+    if (titleEl) titleEl.textContent = `${m.nickname || ''} · ${formatMomentTime(m.time)}`;
+    const likeLabel = sheet.querySelector('[data-mo-like-label]');
+    const likeState = sheet.querySelector('[data-mo-like-state]');
+    if (likeLabel) likeLabel.textContent = m.likedByMe ? '取消点赞' : '点赞';
+    if (likeState) likeState.textContent = m.likedByMe ? '已点赞' : '';
+    const collectLabel = sheet.querySelector('[data-mo-collect-label]');
+    const collectState = sheet.querySelector('[data-mo-collect-state]');
+    if (collectLabel) collectLabel.textContent = m.collected ? '取消收藏' : '收藏';
+    if (collectState) collectState.textContent = m.collected ? '已收藏' : '';
+    if (typeof window.showModal === 'function') window.showModal(sheet);
+    else sheet.style.display = 'flex';
+  }
+
+  function closeMomentSheet() {
+    const sheet = document.getElementById('momentActionSheet');
+    if (!sheet) return;
+    momentSheetId = null;
+    if (typeof window.hideModal === 'function') window.hideModal(sheet);
+    else sheet.style.display = 'none';
   }
 
   function handleCommentLongPressStart(e) {
@@ -4177,6 +4257,8 @@
     closeEditPanel,
     saveEdit,
     deleteMoment,
+    openMomentSheet,
+    closeMomentSheet,
     addEditImage,
     removeEditImage,
     openEditLocationPanel,

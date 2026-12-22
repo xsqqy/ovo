@@ -730,7 +730,6 @@
         var amount = rp.amount || 0;
         var message = rp.message || msg.text || '恭喜发财';
         var status = rp.status || 'pending';
-        var isSentByMe = (msg.sender === 'user');
         var isOpened = status !== 'pending';
 
         // 查找最新记录状态（可能已被领取）
@@ -744,33 +743,7 @@
             }
         }
 
-        // 时间显示
-        var timeStr = '';
-        if (msg.timestamp) {
-            var ts = new Date(msg.timestamp);
-            var now = new Date();
-            var diff = now - ts;
-            if (diff < 60000) {
-                timeStr = '刚刚';
-            } else if (diff < 3600000) {
-                timeStr = Math.floor(diff / 60000) + '分钟前';
-            } else if (diff < 86400000) {
-                timeStr = ts.getHours().toString().padStart(2, '0') + ':' + ts.getMinutes().toString().padStart(2, '0');
-            } else {
-                timeStr = (ts.getMonth() + 1) + '/' + ts.getDate();
-            }
-        }
-
-        // 状态文本
-        var statusHtml = '';
-        if (status === 'pending') {
-            statusHtml = '<span style="display:flex;align-items:center;gap:4px;font-weight:500;color:#c4453c;"><i class="fas fa-clock" style="font-size:10px;"></i> ' + (isSentByMe ? '对方待领取' : '待领取') + '</span>';
-        } else if (status === 'received') {
-            statusHtml = '<span style="display:flex;align-items:center;gap:4px;font-weight:500;color:#2ed573;"><i class="fas fa-check-circle" style="font-size:10px;"></i> 已领取</span>';
-        } else {
-            statusHtml = '<span style="display:flex;align-items:center;gap:4px;font-weight:500;color:#bbb;"><i class="fas fa-undo" style="font-size:10px;"></i> 已退回</span>';
-        }
-
+        // 时间与状态不再占用卡片版式；领取状态在红包详情中展示
         // v107 红包主题（颜色 / 图片）
         var rpTheme = (function () {
             var d = {
@@ -800,30 +773,20 @@
         var footerImageStyle = rpTheme.image ? 'background:transparent;' : footerBg;
         var mainText = rpTheme.text || '#ffffff';
 
-        var svgStroke = 'stroke="' + (rpTheme.icon || '#ffffff') + '"';
-        var svgCircleFill = 'fill="' + (rpTheme.icon || '#ffffff') + '"';
-        var rpSvgCustom = '<svg width="36" height="44" viewBox="0 0 20 28" fill="none" ' + svgStroke + ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="16" height="18" rx="2"/><path d="M2 8l8 6 8-6"/><circle cx="10" cy="14" r="2.5" ' + svgCircleFill + ' stroke="none"/></svg>';
+        var rpIcon = rpTheme.icon || '#ffffff';
+        var safeMessage = String(message || '恭喜发财').replace(/[&<>"']/g, function (ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
 
+        // 版式 1:1 复刻设置页预览：208px / 12px / 14-16 内边距 / 20px 图标 / 13px 标题 / 20px 金额
         var card =
-            '<div class="red-packet-card' + (isOpened ? ' opened' : '') + '" data-rp-id="' + recordId + '" style="width:260px;border-radius:6px;overflow:hidden;cursor:pointer;transition:transform 0.15s;position:relative;' + cardBg + '">' +
-                // 红色主体
-                '<div class="rp-body" style="' + bodyImageStyle + 'padding:12px 14px 14px;color:' + mainText + ';position:relative;display:flex;align-items:center;gap:12px;">' +
-                    // 红包袋图标
-                    '<div class="rp-icon" style="width:44px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">' +
-                        rpSvgCustom +
-                    '</div>' +
-                    // 内容区
-                    '<div class="rp-content" style="flex:1;min-width:0;">' +
-                        '<div class="rp-title" style="font-size:13px;font-weight:600;margin-bottom:2px;color:' + mainText + ';">红包</div>' +
-                        '<div class="rp-amount-text" style="font-size:24px;font-weight:700;line-height:1.2;color:' + mainText + ';"><span style="font-size:14px;font-weight:500;">&yen;</span>' + fmt(amount) + '</div>' +
-                        '<div class="rp-msg-text" style="font-size:11px;opacity:0.8;margin-top:2px;color:' + mainText + ';">' + message + '</div>' +
-                    '</div>' +
+            '<div class="red-packet-card rp-msg-card v107-rp-card' + (isOpened ? ' opened' : '') + '" data-rp-id="' + recordId + '" style="' + cardBg + '">' +
+                '<div class="v107-rp-top" style="' + bodyImageStyle + 'color:' + mainText + ';">' +
+                    '<span class="v107-rp-ico" style="color:' + rpIcon + ';">&yen;</span>' +
+                    '<b>红包</b>' +
+                    '<em>' + fmt(amount) + '</em>' +
                 '</div>' +
-                // 底部白色区域
-                '<div class="rp-footer" style="' + footerImageStyle + 'padding:8px 14px;display:flex;align-items:center;justify-content:space-between;font-size:11px;border-top:1px dashed rgba(196,69,60,0.3);">' +
-                    statusHtml +
-                    '<span style="color:#bbb;font-size:11px;">' + timeStr + '</span>' +
-                '</div>' +
+                '<div class="v107-rp-bottom" style="' + footerImageStyle + '">' + safeMessage + '</div>' +
             '</div>';
 
         return card;

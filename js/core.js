@@ -3330,11 +3330,13 @@ function showModal(modalElement, focusElement = null) {
             // 强制弹窗在最顶层
             modalElement.style.zIndex = '99999999';
             modalElement.style.display = 'flex';
-            // 隐藏 header 和 input-area，彻底避免遮挡
+            modalElement.classList.add('is-open');
+            /* 锁住背景页，避免弹窗打开时聊天内容随手指漂移 */
+            document.body.classList.add('modal-open');
             const header = document.querySelector('.header');
-            if (header) header.style.visibility = 'hidden';
+            if (header) header.style.visibility = '';
             const inputArea = document.querySelector('.input-area-wrapper');
-            if (inputArea) inputArea.style.visibility = 'hidden';
+            if (inputArea) inputArea.style.visibility = '';
             requestAnimationFrame(() => {
                 const content = modalElement.querySelector('.modal-content');
                 if (content) {
@@ -3357,12 +3359,14 @@ function showModal(modalElement, focusElement = null) {
             modalElement._hideTimeout = setTimeout(() => {
                 modalElement.style.display = 'none';
                 modalElement.style.zIndex = '';
+                modalElement.classList.remove('is-open');
                 // 恢复 header 和 input-area
                 const header = document.querySelector('.header');
                 if (header) header.style.visibility = '';
                 const inputArea = document.querySelector('.input-area-wrapper');
                 if (inputArea) inputArea.style.visibility = '';
-                document.body.classList.remove('modal-open');
+                const stillOpen = document.querySelector('.modal.is-open');
+                if (!stillOpen) document.body.classList.remove('modal-open');
             }, 300);
         }
 

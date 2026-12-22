@@ -22,6 +22,7 @@
         botPadX: 10, botGap: 6,
         inputBg: '#F2F0F5', inputBC: '#EFEDF2', inputBW: 1, inputText: '#1C1C1E',
         inputPh: '메시지를 보내주세요', inputR: 22,
+        inputY: 0, inputX: 0, inputMarginX: 6,
         drawerX: 0, imgX: 0, sendX: 0,
         drawerSize: 18, drawerColor: '#1C1C1E', imgSize: 18, imgColor: '#1C1C1E',
         sendBg: 32, sendBgColor: '#ECE8F2', sendIco: 15, sendIcoColor: '#1C1C1E'
@@ -63,7 +64,10 @@
             { k: 'inputBW', label: '边框粗细', type: 'range', min: 0, max: 6, step: 1, unit: 'px' },
             { k: 'inputR', label: '圆角程度', type: 'range', min: 0, max: 32, step: 1, unit: 'px' },
             { k: 'inputText', label: '文字颜色', type: 'color' },
-            { k: 'inputPh', label: '输入框文字', type: 'text' }
+            { k: 'inputPh', label: '输入框文字', type: 'text' },
+            { k: 'inputY', label: '整体上下位置', type: 'range', min: -30, max: 30, step: 1, unit: 'px' },
+            { k: 'inputX', label: '整体左右位置', type: 'range', min: -30, max: 30, step: 1, unit: 'px' },
+            { k: 'inputMarginX', label: '输入框左右边距', type: 'range', min: 0, max: 24, step: 1, unit: 'px' }
         ] },
         { title: '图标位置', items: [
             { k: 'drawerX', label: '收纳键左右位置', type: 'range', min: -50, max: 50, step: 1, unit: 'px' },
@@ -185,6 +189,9 @@
             '--vx-input-bw': t.inputBW + 'px',
             '--vx-input-r': t.inputR + 'px',
             '--vx-input-text': t.inputText,
+            '--vx-input-y': t.inputY + 'px',
+            '--vx-input-x': t.inputX + 'px',
+            '--vx-input-mx': t.inputMarginX + 'px',
             '--vx-drawer-x': t.drawerX + 'px',
             '--vx-img-x': t.imgX + 'px',
             '--vx-send-x': t.sendX + 'px',

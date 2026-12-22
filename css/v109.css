@@ -1,0 +1,239 @@
+/* ============================================================
+   v109
+   1) 红包实际卡片 1:1 复刻设置页预览
+   2) 弹窗聚焦修复：禁用背景模糊 / 位移，锁定背景交互
+   3) 首页 Dock：灰边框、隐藏文字、放大图标、加大上下内边距
+   4) 朋友圈：刘海安全区、右下角三点、独立操作面板
+   5) 主题编辑器：输入区整体位移与左右边距
+   6) 性能：减少高成本模糊、隔离朋友圈卡片绘制
+   ============================================================ */
+
+:root {
+    --v109-dock-bg: rgba(255, 255, 255, .88);
+    --v109-dock-border: #E4E4E7;
+    --v109-dock-radius: 28px;
+    --v109-sheet-bg: #FFFFFF;
+    --v109-hair: #ECECEE;
+    --v109-overlay: rgba(18, 18, 20, .30);
+    --v109-rp-width: 208px;
+    --v109-rp-radius: 12px;
+    --v109-rp-shadow: 0 8px 24px rgba(0, 0, 0, .10);
+    --moment-card-bottom-space: 46px;
+}
+
+/* ---------- 1. 红包实际卡片：完全沿用 .v107-rp-* 预览规格 ---------- */
+.rp-msg-card {
+    width: var(--v109-rp-width) !important;
+    max-width: calc(100vw - 96px);
+    border-radius: var(--v109-rp-radius) !important;
+    overflow: hidden;
+    box-shadow: var(--v109-rp-shadow);
+    border: 1px solid rgba(0, 0, 0, .06);
+    cursor: pointer;
+    transition: transform .15s ease;
+    transform-origin: center;
+}
+.rp-msg-card:active { transform: scale(.985); }
+.rp-msg-card .v107-rp-top { padding: 14px 16px; }
+.rp-msg-card .v107-rp-ico { font-size: 20px; font-weight: 700; }
+.rp-msg-card .v107-rp-top b { font-size: 13px; font-weight: 600; }
+.rp-msg-card .v107-rp-top em { font-size: 20px; font-weight: 700; }
+.rp-msg-card .v107-rp-bottom {
+    padding: 9px 16px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .2px;
+    color: #333333 !important;
+}
+.rp-msg-card.opened { filter: saturate(.92); }
+
+/* ---------- 2. 弹窗：去掉会让 iOS 背景漂移的高成本模糊 ---------- */
+.modal,
+.rp-mask,
+.sv-mask {
+    background-color: var(--v109-overlay) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+    overscroll-behavior: contain;
+}
+.rp-mask,
+.sv-mask { z-index: 99999999 !important; }
+.modal-content,
+.rp-card,
+.sv-sheet {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+}
+body.modal-open {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+/* 打开聊天小功能时也锁定背景滚动 */
+body:has(.rp-mask),
+body:has(.sv-mask) {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+
+/* ---------- 3. 首页底部 Dock ---------- */
+.home-bottom-nav {
+    padding: 12px 12px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    margin-bottom: 0 !important;
+}
+.home-nav-bar {
+    padding: 14px 10px !important;
+    border: 1px solid var(--v109-dock-border) !important;
+    border-radius: var(--v109-dock-radius) !important;
+    background: var(--v109-dock-bg) !important;
+    box-shadow: 0 8px 28px rgba(18, 18, 20, .07), 0 1px 2px rgba(18, 18, 20, .04) !important;
+}
+.home-nav-item {
+    padding: 8px 4px !important;
+    gap: 0 !important;
+    min-height: 34px;
+}
+.home-nav-icon {
+    font-size: 25px !important;
+    line-height: 1 !important;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.home-nav-label { display: none !important; }
+
+/* ---------- 4. 朋友圈：刘海与操作面板 ---------- */
+#moments-container .mo-topbar {
+    height: calc(56px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    padding-right: 10px !important;
+    padding-bottom: 0 !important;
+    padding-left: 6px !important;
+}
+#moments-container .mo-topline {
+    top: calc(56px + env(safe-area-inset-top, 0px)) !important;
+}
+#moments-container .moment-card,
+#moments-container .moment-card.mo-card {
+    position: relative !important;
+    padding-bottom: var(--moment-card-bottom-space) !important;
+    contain: layout paint;
+}
+#moments-container .mo-more-bottom {
+    position: absolute;
+    right: 12px;
+    bottom: 8px;
+    width: 34px;
+    height: 34px;
+    z-index: 3;
+}
+#moments-container .mo-more-bottom svg { width: 18px; height: 18px; }
+#moments-container .mo-actions { display: none !important; }
+
+/* 每条朋友圈独立操作面板：白底 / 黑字 / 灰线 */
+.mo-action-modal {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 0 !important;
+}
+.mo-action-modal .modal-content.mo-action-sheet {
+    width: 100% !important;
+    max-width: 480px !important;
+    max-height: 86dvh;
+    margin: 0 !important;
+    padding: 0 0 calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    border: 0 !important;
+    border-radius: 20px 20px 0 0 !important;
+    background: var(--v109-sheet-bg) !important;
+    box-shadow: 0 -10px 36px rgba(18, 18, 20, .14) !important;
+    overflow: hidden;
+}
+.mo-sheet-grab {
+    width: 34px;
+    height: 4px;
+    margin: 8px auto 2px;
+    border-radius: 99px;
+    background: #D8D8DC;
+}
+.mo-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    padding: 0 16px 0 18px;
+}
+.mo-sheet-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #8A8A8E;
+    font-size: 12px;
+    font-weight: 500;
+}
+.mo-sheet-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: #F4F4F5;
+    color: #1C1C1E;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+.mo-sheet-action {
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    border-top: 1px solid var(--v109-hair);
+    background: #FFFFFF;
+    color: #111111;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+}
+.mo-sheet-action:active { background: #F7F7F8; }
+.mo-sheet-action em {
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 400;
+    color: #9A9A9E;
+}
+.mo-sheet-action.danger { color: #A33A32; }
+.mo-sheet-action.is-secondary { min-height: 48px; color: #55555A; font-size: 14px; }
+.mo-sheet-note {
+    padding: 10px 20px 2px;
+    color: #9A9A9E;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* ---------- 5. 主题编辑器：输入区整体位移 / 边距 ---------- */
+html[data-vx-theme="1"] body .input-area-wrapper {
+    transform: translate(var(--vx-input-x, 0px), var(--vx-input-y, 0px)) !important;
+}
+html[data-vx-theme="1"] body .input-area {
+    margin-left: var(--vx-input-mx, 0px) !important;
+    margin-right: var(--vx-input-mx, 0px) !important;
+}
+.vte-bot {
+    transform: translate(var(--vx-input-x, 0px), var(--vx-input-y, 0px));
+}
+.vte-input {
+    margin-left: var(--vx-input-mx, 0px);
+    margin-right: var(--vx-input-mx, 0px);
+}
+
+/* ---------- 6. 性能辅助 ---------- */
+#moments-container .moments-list { scroll-behavior: auto; }
+@media (prefers-reduced-motion: reduce) {
+    .modal, .modal-content, .rp-msg-card { animation: none !important; transition: none !important; }
+}
