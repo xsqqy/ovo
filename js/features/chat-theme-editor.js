@@ -1,16 +1,17 @@
 /* ============================================================
-   v104 · 聊天主题编辑器（Theme Editor）
-   - 独立整屏页，顶部英文 Back 返回
-   - 下方完整聊天界面预览（顶栏 / 气泡 / 底部输入栏）
-   - 约 40 项可视化调节：顶部栏、底部栏、输入框、图标位置与尺寸
-   - 图标库：5 个底栏图标 + 收纳内图标，支持批量上传、逐个替换、恢复默认
-   数据：OVO_CHAT_THEME_V1 / OVO_CHAT_ICONS_V1（AppStore）
+   v105 · 聊天主题编辑器（Theme Editor）
+   - 独立整屏页：英文 Back 返回 / Apply 应用 / 预设管理
+   - 编辑只作用于「下方完整预览」，点 Apply 才落到真实聊天
+   - 首次进入绝不擅自替换默认美化（没有 applied 记录就保持原样）
+   - 连点聊天界面 5 下 = 恢复默认美化
+   数据：DRAFT / APPLIED / PRESETS（AppStore）
    ============================================================ */
 (function () {
     'use strict';
 
-    var THEME_KEY = 'OVO_CHAT_THEME_V1';
-    var ICON_KEY = 'OVO_CHAT_ICONS_V1';
+    var DRAFT_KEY = 'OVO_CHAT_THEME_DRAFT_V1';
+    var APPLIED_KEY = 'OVO_CHAT_THEME_APPLIED_V1';
+    var PRESET_KEY = 'OVO_CHAT_THEME_PRESETS_V1';
 
     var DEFAULTS = {
         topOpacity: 0.94, topColor: '#FFFFFF', topBC: '#E7E2EE', topBW: 0, topRT: 0, topRB: 0,
@@ -81,10 +82,9 @@
         ] }
     ];
 
-    /* 图标槽位：底栏 5 个 + 收纳内 4 个 */
     var ICON_SLOTS = [
-        { id: 'back', name: '返回键', sel: '#home-btn', psel: '[data-vte-ico="back"]' },
-        { id: 'menu', name: '菜单键', sel: '#settings-btn', psel: '[data-vte-ico="menu"]' },
+        { id: 'back', name: '返回键', sel: '#c2-back', psel: '[data-vte-ico="back"]' },
+        { id: 'menu', name: '菜单键', sel: '#c2-more', psel: '[data-vte-ico="menu"]' },
         { id: 'drawer', name: '收纳键', sel: '#collapse-expand-btn', psel: '[data-vte-ico="drawer"]' },
         { id: 'image', name: '图片键', sel: '#attachment-btn', psel: '[data-vte-ico="image"]' },
         { id: 'send', name: '发送键', sel: '#send-btn', psel: '[data-vte-ico="send"]' },
@@ -93,6 +93,31 @@
         { id: 'continue', name: '继续说', sel: '#continue-btn', psel: null },
         { id: 'batch', name: '批量发送', sel: '#batch-btn', psel: null }
     ];
+
+    var PREVIEW_SVG = {
+        back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 5L7 12l7 7"/></svg>',
+        menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
+        drawer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M7 17L17 7"/></svg>',
+        image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M6 16l4-4.2 3.2 3.2 2.4-2.4 3 3.4"/></svg>',
+        send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V6"/><path d="M6.5 11.5L12 6l5.5 5.5"/></svg>',
+        combo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 13.4c.9 1.6 2 2.4 3.4 2.4s2.5-.8 3.4-2.4"/><circle cx="9.2" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg>',
+        packet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M4 10h16"/><circle cx="12" cy="15" r="2.2"/></svg>',
+        continue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor" stroke="none"/></svg>',
+        batch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="7" width="13" height="13" rx="3"/><path d="M8 7V5.5A1.5 1.5 0 019.5 4H19a1.5 1.5 0 011.5 1.5V15"/></svg>'
+    };
+
+    var theme = Object.assign({}, DEFAULTS);
+    var icons = {};
+    var realIcons = {};
+    var applied = null;
+    var presets = [];
+    var originalIconHTML = {};
+    var saveTimer = null;
+    var pageBuilt = false;
+    var modalBuilt = false;
+    var palette = [];
+    var selectedPalette = -1;
+    var opened = false;
 
     function hexToRgb(hex) {
         var h = String(hex || '').replace('#', '');
@@ -106,15 +131,6 @@
         return 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + a + ')';
     }
 
-    var theme = Object.assign({}, DEFAULTS);
-    var icons = {};
-    var originalIconHTML = {};
-    var saveTimer = null;
-    var pageBuilt = false;
-    var modalBuilt = false;
-    var palette = [];
-    var selectedPalette = -1;
-
     function readStore(key) {
         try { var raw = AppStore.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
     }
@@ -123,111 +139,162 @@
     }
 
     function load() {
-        var saved = readStore(THEME_KEY);
-        if (saved && typeof saved === 'object') theme = Object.assign({}, DEFAULTS, saved);
-        var savedIcons = readStore(ICON_KEY);
-        if (savedIcons && typeof savedIcons === 'object') icons = savedIcons;
+        var draft = readStore(DRAFT_KEY);
+        if (draft && typeof draft === 'object') {
+            theme = Object.assign({}, DEFAULTS, draft.theme || {});
+            icons = draft.icons || {};
+        }
+        applied = readStore(APPLIED_KEY);
+        var list = readStore(PRESET_KEY);
+        presets = Array.isArray(list) ? list : [];
     }
 
-    function persist() {
+    function persistDraft() {
         if (saveTimer) clearTimeout(saveTimer);
         saveTimer = setTimeout(function () {
             saveTimer = null;
-            writeStore(THEME_KEY, theme);
-            writeStore(ICON_KEY, icons);
-        }, 180);
+            writeStore(DRAFT_KEY, { theme: theme, icons: icons });
+        }, 200);
     }
 
-    /* ---------- 应用到真实聊天 ---------- */
-    function apply() {
-        var root = document.documentElement;
-        var s = root.style;
-        s.setProperty('--vx-top-bg', rgba(theme.topColor, theme.topOpacity));
-        s.setProperty('--vx-top-bc', theme.topBC);
-        s.setProperty('--vx-top-bw', theme.topBW + 'px');
-        s.setProperty('--vx-top-rt', theme.topRT + 'px');
-        s.setProperty('--vx-top-rb', theme.topRB + 'px');
-        s.setProperty('--vx-tpad-y', theme.topPadY + 'px');
-        s.setProperty('--vx-tpad-x', theme.topPadX + 'px');
-        s.setProperty('--vx-back-size', theme.backSize + 'px');
-        s.setProperty('--vx-back-color', theme.backColor);
-        s.setProperty('--vx-menu-size', theme.menuSize + 'px');
-        s.setProperty('--vx-menu-color', theme.menuColor);
-        s.setProperty('--vx-name-size', theme.nameSize + 'px');
-        s.setProperty('--vx-name-color', theme.nameColor);
-
-        s.setProperty('--vx-bot-bg', rgba(theme.botColor, theme.botOpacity));
-        s.setProperty('--vx-bot-bc', theme.botBC);
-        s.setProperty('--vx-bot-bw', theme.botBW + 'px');
-        s.setProperty('--vx-bot-rt', theme.botRT + 'px');
-        s.setProperty('--vx-bot-rb', theme.botRB + 'px');
-        s.setProperty('--vx-bot-pady', theme.botPadY + 'px');
-        s.setProperty('--vx-bpad-x', theme.botPadX + 'px');
-        s.setProperty('--vx-bot-gap', theme.botGap + 'px');
-
-        s.setProperty('--vx-input-bg', theme.inputBg);
-        s.setProperty('--vx-input-bc', theme.inputBC);
-        s.setProperty('--vx-input-bw', theme.inputBW + 'px');
-        s.setProperty('--vx-input-r', theme.inputR + 'px');
-        s.setProperty('--vx-input-text', theme.inputText);
-
-        s.setProperty('--vx-drawer-x', theme.drawerX + 'px');
-        s.setProperty('--vx-img-x', theme.imgX + 'px');
-        s.setProperty('--vx-send-x', theme.sendX + 'px');
-        s.setProperty('--vx-drawer-size', theme.drawerSize + 'px');
-        s.setProperty('--vx-drawer-color', theme.drawerColor);
-        s.setProperty('--vx-img-size', theme.imgSize + 'px');
-        s.setProperty('--vx-img-color', theme.imgColor);
-        s.setProperty('--vx-send-bg', theme.sendBg + 'px');
-        s.setProperty('--vx-send-bgc', theme.sendBgColor);
-        s.setProperty('--vx-send-ico', theme.sendIco + 'px');
-        s.setProperty('--vx-send-icoc', theme.sendIcoColor);
-
-        var input = document.getElementById('message-input');
-        if (input && theme.inputPh) input.setAttribute('placeholder', theme.inputPh);
-        var ph = document.querySelector('[data-vte-ico-ph]');
-        if (ph) ph.textContent = theme.inputPh;
-
-        root.setAttribute('data-vx-theme', '1');
+    function varMap(t) {
+        return {
+            '--vx-top-bg': rgba(t.topColor, t.topOpacity),
+            '--vx-top-bc': t.topBC,
+            '--vx-top-bw': t.topBW + 'px',
+            '--vx-top-rt': t.topRT + 'px',
+            '--vx-top-rb': t.topRB + 'px',
+            '--vx-tpad-y': t.topPadY + 'px',
+            '--vx-tpad-x': t.topPadX + 'px',
+            '--vx-back-size': t.backSize + 'px',
+            '--vx-back-color': t.backColor,
+            '--vx-menu-size': t.menuSize + 'px',
+            '--vx-menu-color': t.menuColor,
+            '--vx-name-size': t.nameSize + 'px',
+            '--vx-name-color': t.nameColor,
+            '--vx-bot-bg': rgba(t.botColor, t.botOpacity),
+            '--vx-bot-bc': t.botBC,
+            '--vx-bot-bw': t.botBW + 'px',
+            '--vx-bot-rt': t.botRT + 'px',
+            '--vx-bot-rb': t.botRB + 'px',
+            '--vx-bot-pady': t.botPadY + 'px',
+            '--vx-bpad-x': t.botPadX + 'px',
+            '--vx-bot-gap': t.botGap + 'px',
+            '--vx-input-bg': t.inputBg,
+            '--vx-input-bc': t.inputBC,
+            '--vx-input-bw': t.inputBW + 'px',
+            '--vx-input-r': t.inputR + 'px',
+            '--vx-input-text': t.inputText,
+            '--vx-drawer-x': t.drawerX + 'px',
+            '--vx-img-x': t.imgX + 'px',
+            '--vx-send-x': t.sendX + 'px',
+            '--vx-drawer-size': t.drawerSize + 'px',
+            '--vx-drawer-color': t.drawerColor,
+            '--vx-img-size': t.imgSize + 'px',
+            '--vx-img-color': t.imgColor,
+            '--vx-send-bg': t.sendBg + 'px',
+            '--vx-send-bgc': t.sendBgColor,
+            '--vx-send-ico': t.sendIco + 'px',
+            '--vx-send-icoc': t.sendIcoColor
+        };
     }
 
-    /* ---------- 图标替换 ---------- */
-    function iconTarget(slot) {
-        return document.querySelector(slot.sel);
+    function applyVarsTo(el, t) {
+        if (!el || !t) return;
+        var map = varMap(t);
+        Object.keys(map).forEach(function (k) { el.style.setProperty(k, map[k]); });
     }
 
-    function applyIcons() {
+    /* ---------- 真实聊天 ---------- */
+    function realDefaultHTML(slot) {
+        var el = document.querySelector(slot.sel);
+        if (el && !originalIconHTML[slot.id] && !el.querySelector('.vx-icon-img')) {
+            originalIconHTML[slot.id] = el.innerHTML;
+        }
+        return originalIconHTML[slot.id] || '';
+    }
+
+    function paintSlot(el, dataUrl, fallbackHTML) {
+        if (!el) return;
+        if (dataUrl) {
+            el.innerHTML = '<img class="vx-icon-img" alt="" src="' + dataUrl + '">';
+            el.classList.add('vx-icon-custom');
+        } else {
+            el.innerHTML = fallbackHTML || '';
+            el.classList.remove('vx-icon-custom');
+        }
+    }
+
+    function applyRealIcons() {
         ICON_SLOTS.forEach(function (slot) {
-            var el = iconTarget(slot);
+            var el = document.querySelector(slot.sel);
             if (!el) return;
-            if (!originalIconHTML[slot.id]) originalIconHTML[slot.id] = el.innerHTML;
-            var data = icons[slot.id];
-            if (data) {
-                el.innerHTML = '<img class="vx-icon-img" alt="" src="' + data + '">';
-                el.classList.add('vx-icon-custom');
-            } else {
-                el.innerHTML = originalIconHTML[slot.id];
-                el.classList.remove('vx-icon-custom');
-            }
-            var pel = slot.psel ? document.querySelector(slot.psel) : null;
-            if (pel) {
-                if (data) {
-                    pel.innerHTML = '<img class="vx-icon-img" alt="" src="' + data + '">';
-                } else if (pel.dataset.vteDefault) {
-                    pel.innerHTML = pel.dataset.vteDefault;
-                }
+            paintSlot(el, realIcons[slot.id], realDefaultHTML(slot));
+        });
+    }
+
+    function applyReal(t, ic) {
+        var root = document.documentElement;
+        applyVarsTo(root, t);
+        root.setAttribute('data-vx-theme', '1');
+        var input = document.getElementById('message-input');
+        if (input && t && t.inputPh) input.setAttribute('placeholder', t.inputPh);
+        realIcons = ic || {};
+        /* 真实聊天节点可能晚于 head 脚本创建，稍后再补一次 */
+        setTimeout(applyRealIcons, 0);
+        setTimeout(applyRealIcons, 900);
+    }
+
+    function clearReal() {
+        var root = document.documentElement;
+        Object.keys(varMap(DEFAULTS)).forEach(function (k) { root.style.removeProperty(k); });
+        root.removeAttribute('data-vx-theme');
+        realIcons = {};
+        applyRealIcons();
+        applied = null;
+        try { AppStore.removeItem(APPLIED_KEY); } catch (e) { }
+    }
+
+    /* ---------- 预览 ---------- */
+    function applyPreviewIcons() {
+        ICON_SLOTS.forEach(function (slot) {
+            if (!slot.psel) return;
+            var pel = document.querySelector(slot.psel);
+            if (!pel) return;
+            if (!pel.dataset.vteDefault) pel.dataset.vteDefault = PREVIEW_SVG[slot.id] || '';
+            paintSlot(pel, icons[slot.id], pel.dataset.vteDefault);
+        });
+    }
+
+    function fillPreviewIcons() {
+        ICON_SLOTS.forEach(function (slot) {
+            if (!slot.psel) return;
+            var el = document.querySelector(slot.psel);
+            if (!el) return;
+            if (!el.dataset.vteDefault) {
+                el.dataset.vteDefault = PREVIEW_SVG[slot.id] || '';
+                if (!icons[slot.id]) el.innerHTML = el.dataset.vteDefault;
             }
         });
     }
 
+    function syncPreview() {
+        var frame = document.querySelector('.vte-frame');
+        if (frame) applyVarsTo(frame, theme);
+        var ph = document.querySelector('[data-vte-ico-ph]');
+        if (ph) ph.textContent = theme.inputPh || '';
+        fillPreviewIcons();
+        applyPreviewIcons();
+    }
+
     function setIcon(slotId, dataUrl) {
         if (dataUrl) icons[slotId] = dataUrl; else delete icons[slotId];
-        applyIcons();
-        persist();
+        persistDraft();
+        applyPreviewIcons();
         renderIconGrid();
     }
 
-    /* ---------- 工具：压缩上传图片，避免把几十 MB 塞进 IndexedDB ---------- */
+    /* ---------- 上传压缩 ---------- */
     function shrinkImage(file) {
         return new Promise(function (resolve) {
             var reader = new FileReader();
@@ -241,8 +308,7 @@
                     var chh = Math.max(1, Math.round(h * scale));
                     var cv = document.createElement('canvas');
                     cv.width = cw; cv.height = chh;
-                    var ctx = cv.getContext('2d');
-                    ctx.drawImage(img, 0, 0, cw, chh);
+                    cv.getContext('2d').drawImage(img, 0, 0, cw, chh);
                     try { resolve(cv.toDataURL('image/png')); } catch (e) { resolve(img.src); }
                 };
                 img.onerror = function () { resolve(reader.result); };
@@ -253,19 +319,7 @@
         });
     }
 
-    /* ---------- 预览 ---------- */
-    var PREVIEW_SVG = {
-        back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 5L7 12l7 7"/></svg>',
-        menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
-        drawer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M7 17L17 7"/></svg>',
-        image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M6 16l4-4.2 3.2 3.2 2.4-2.4 3 3.4"/></svg>',
-        send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V6"/><path d="M6.5 11.5L12 6l5.5 5.5"/></svg>',
-        combo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 13.4c.9 1.6 2 2.4 3.4 2.4s2.5-.8 3.4-2.4"/><circle cx="9.2" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg>',
-        packet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M4 10h16"/><circle cx="12" cy="15" r="2.2"/></svg>',
-        continue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor" stroke="none"/></svg>',
-        batch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="7" width="13" height="13" rx="3"/><path d="M8 7V5.5A1.5 1.5 0 019.5 4H19a1.5 1.5 0 011.5 1.5V15"/></svg>'
-    };
-
+    /* ---------- 预览 DOM ---------- */
     function previewHTML() {
         return '' +
             '<div class="vte-frame">' +
@@ -289,21 +343,8 @@
             '</div>';
     }
 
-    function fillPreviewIcons() {
-        Object.keys(PREVIEW_SVG).forEach(function (k) {
-            var el = document.querySelector('[data-vte-ico="' + k + '"]');
-            if (el && !el.dataset.vteDefault) {
-                el.dataset.vteDefault = PREVIEW_SVG[k];
-                el.innerHTML = PREVIEW_SVG[k];
-            }
-        });
-    }
-
-    function syncPreview() {
-        var ph = document.querySelector('[data-vte-ico-ph]');
-        if (ph) ph.textContent = theme.inputPh || '';
-        fillPreviewIcons();
-        applyIcons();
+    function previewSwatch(t) {
+        return 'linear-gradient(180deg,' + t.topColor + ' 0%,' + t.botColor + ' 100%)';
     }
 
     /* ---------- 页面 ---------- */
@@ -318,33 +359,46 @@
             '<div class="vte-topbar">' +
             '<button type="button" class="vte-backbtn">Back</button>' +
             '<div class="vte-title">Theme Editor</div>' +
-            '<button type="button" class="vte-resetbtn">Reset</button>' +
+            '<div class="vte-topbar-actions"><button type="button" class="vte-applybtn">Apply</button></div>' +
             '</div>' +
             '<div class="vte-scroll">' +
             '<div class="vte-preview-wrap"><div class="vte-preview-label">Live Preview</div>' +
             '<div class="vte-preview" id="vte-preview">' + previewHTML() + '</div></div>' +
             '<div class="vte-groups" id="vte-groups"></div>' +
             '<div class="vte-icons-entry"><button type="button" class="vte-open-icons">图标与图片</button></div>' +
+            '<section class="vte-sec vte-preset-sec">' +
+            '<div class="vte-sec-head"><span>我的预设</span><i class="vte-sec-arrow"></i></div>' +
+            '<div class="vte-sec-body"><div class="vte-preset-row" id="vte-preset-row"></div>' +
+            '<button type="button" class="vte-savepreset">保存当前为预设（可命名）</button>' +
+            '<button type="button" class="vte-resettheme">恢复默认美化（清空已应用主题）</button>' +
+            '</div></section>' +
             '</div>' +
             '</div>';
         document.body.appendChild(mask);
 
         mask.querySelector('.vte-backbtn').addEventListener('click', close);
         mask.querySelector('.vte-open-icons').addEventListener('click', openIconModal);
-        mask.querySelector('.vte-resetbtn').addEventListener('click', function () {
-            if (!confirm('恢复主题默认样式？图标会一起恢复。')) return;
-            theme = Object.assign({}, DEFAULTS);
-            icons = {};
-            apply();
-            applyIcons();
-            persist();
-            renderControls();
-            syncPreview();
+        mask.querySelector('.vte-applybtn').addEventListener('click', doApply);
+        mask.querySelector('.vte-savepreset').addEventListener('click', savePreset);
+        mask.querySelector('.vte-resettheme').addEventListener('click', resetAll);
+        mask.querySelector('.vte-preset-sec .vte-sec-head').addEventListener('click', function () {
+            mask.querySelector('.vte-preset-sec').classList.toggle('collapsed');
         });
 
         renderControls();
-        fillPreviewIcons();
         syncPreview();
+        renderPresets();
+    }
+
+    function resetAll() {
+        clearReal();
+        theme = Object.assign({}, DEFAULTS);
+        icons = {};
+        persistDraft();
+        renderControls();
+        syncPreview();
+        renderPresets();
+        toast('已恢复默认美化');
     }
 
     function renderControls() {
@@ -378,8 +432,8 @@
             input.addEventListener('input', function () {
                 theme[it.k] = input.value;
                 row.querySelector('.vte-row-val').textContent = input.value.toUpperCase();
-                apply();
-                persist();
+                syncPreview();
+                persistDraft();
             });
             return row;
         }
@@ -389,9 +443,8 @@
             var ti = row.querySelector('.vte-text');
             ti.addEventListener('input', function () {
                 theme[it.k] = ti.value;
-                apply();
                 syncPreview();
-                persist();
+                persistDraft();
             });
             return row;
         }
@@ -404,13 +457,69 @@
             theme[it.k] = Number(ri.value);
             var nv = it.step < 1 ? Math.round(Number(ri.value) * 100) + '%' : ri.value + (it.unit || '');
             row.querySelector('.vte-row-val').textContent = nv;
-            apply();
-            if (it.k === 'inputPh') syncPreview();
-            persist();
+            syncPreview();
+            persistDraft();
         });
         return row;
     }
 
+    function renderPresets() {
+        var host = document.getElementById('vte-preset-row');
+        if (!host) return;
+        host.innerHTML = '';
+        if (!presets.length) {
+            host.innerHTML = '<span style="font-size:11.5px;color:#9A9AA2;">还没有预设，保存后可以一键使用。</span>';
+            return;
+        }
+        presets.forEach(function (p, i) {
+            var chip = document.createElement('div');
+            chip.className = 'vte-preset-chip';
+            chip.innerHTML = '<span class="vte-preset-swatch" style="background:' + previewSwatch(p.theme) + '"></span>' +
+                '<span class="vte-preset-name">' + (p.name || ('预设 ' + (i + 1))) + '</span>' +
+                '<button type="button" class="vte-preset-del">×</button>';
+            chip.addEventListener('click', function () {
+                theme = Object.assign({}, DEFAULTS, p.theme || {});
+                icons = p.icons || {};
+                persistDraft();
+                renderControls();
+                syncPreview();
+                doApply();
+                toast('已使用「' + (p.name || '预设') + '」');
+            });
+            chip.querySelector('.vte-preset-del').addEventListener('click', function (e) {
+                e.stopPropagation();
+                presets.splice(i, 1);
+                writeStore(PRESET_KEY, presets);
+                renderPresets();
+            });
+            host.appendChild(chip);
+        });
+    }
+
+    function savePreset() {
+        var name = (window.prompt('给这套主题起个名字', '主题 ' + (presets.length + 1)) || '').trim();
+        if (!name) return;
+        presets.push({
+            id: Date.now(),
+            name: name.slice(0, 20),
+            theme: Object.assign({}, theme),
+            icons: Object.assign({}, icons)
+        });
+        if (presets.length > 12) presets.shift();
+        writeStore(PRESET_KEY, presets);
+        renderPresets();
+        toast('已保存预设「' + name.slice(0, 20) + '」');
+    }
+
+    function doApply() {
+        applied = { theme: Object.assign({}, theme), icons: Object.assign({}, icons) };
+        applyReal(applied.theme, applied.icons);
+        writeStore(APPLIED_KEY, applied);
+        persistDraft();
+        toast('已应用到聊天界面');
+    }
+
+    /* ---------- 打开 / 关闭 ---------- */
     function fitPreview() {
         var wrap = document.querySelector('.vte-preview');
         var frame = document.querySelector('.vte-frame');
@@ -421,7 +530,6 @@
         wrap.style.height = (300 * scale + 20) + 'px';
     }
 
-    var opened = false;
     function open() {
         buildPage();
         var mask = document.getElementById('vte-page');
@@ -429,7 +537,9 @@
         mask.style.display = 'block';
         requestAnimationFrame(function () { mask.classList.add('show'); fitPreview(); });
         opened = true;
+        renderControls();
         syncPreview();
+        renderPresets();
         var scroller = mask.querySelector('.vte-scroll');
         if (scroller) scroller.scrollTop = 0;
     }
@@ -442,7 +552,7 @@
         opened = false;
     }
 
-    /* ---------- 图标库模态 ---------- */
+    /* ---------- 图标库 ---------- */
     function buildIconModal() {
         if (modalBuilt) return;
         modalBuilt = true;
@@ -452,7 +562,7 @@
         mask.innerHTML =
             '<div class="vte-icon-sheet">' +
             '<div class="vte-icon-head"><span>图标与图片</span><button type="button" class="vte-icon-close">完成</button></div>' +
-            '<div class="vte-icon-hint">先批量上传图片，选中一张，再点下面任意图标替换；每个图标可单独恢复默认。</div>' +
+            '<div class="vte-icon-hint">先批量上传图片，选中一张，再点下面任意图标替换；每个图标可单独恢复默认。改完记得点右上角 Apply。</div>' +
             '<div class="vte-icon-palette" id="vte-icon-palette"></div>' +
             '<div class="vte-icon-upload-row"><label class="vte-icon-upload">批量上传<input type="file" accept="image/*" multiple id="vte-icon-file"></label>' +
             '<span class="vte-icon-palette-tip" id="vte-icon-tip">未选择图片</span></div>' +
@@ -487,10 +597,7 @@
             b.type = 'button';
             b.className = 'vte-pal-item' + (i === selectedPalette ? ' on' : '');
             b.innerHTML = '<img alt="" src="' + src + '">';
-            b.addEventListener('click', function () {
-                selectedPalette = i;
-                renderPalette();
-            });
+            b.addEventListener('click', function () { selectedPalette = i; renderPalette(); });
             host.appendChild(b);
         });
         var tip = document.getElementById('vte-icon-tip');
@@ -513,15 +620,10 @@
                 '<div class="vte-icon-name">' + slot.name + '</div>' +
                 '<button type="button" class="vte-icon-restore">恢复默认</button>';
             cell.querySelector('.vte-icon-slot').addEventListener('click', function () {
-                if (selectedPalette < 0) {
-                    alert('先上传并选中一张图片');
-                    return;
-                }
+                if (selectedPalette < 0) { toast('先上传并选中一张图片'); return; }
                 setIcon(slot.id, palette[selectedPalette]);
             });
-            cell.querySelector('.vte-icon-restore').addEventListener('click', function () {
-                setIcon(slot.id, null);
-            });
+            cell.querySelector('.vte-icon-restore').addEventListener('click', function () { setIcon(slot.id, null); });
             (idx < 5 ? dock : drawer).appendChild(cell);
         });
     }
@@ -543,23 +645,59 @@
         setTimeout(function () { mask.style.display = 'none'; }, 200);
     }
 
-    function init() {
-        load();
-        apply();
-        applyIcons();
-        /* 底栏图标在首屏可能还没渲染完，延后补一次 */
-        setTimeout(function () { applyIcons(); }, 1200);
-        setTimeout(function () { applyIcons(); }, 3500);
+    function toast(msg) {
+        try {
+            if (typeof window.showNotification === 'function') { window.showNotification(msg, 'success', 1400); return; }
+        } catch (e) { }
+        var t = document.createElement('div');
+        t.textContent = msg;
+        t.style.cssText = 'position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:9999999;background:rgba(18,18,20,.9);color:#fff;font-size:12.5px;padding:9px 16px;border-radius:12px;';
+        document.body.appendChild(t);
+        setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 1600);
     }
 
-    window.addEventListener('resize', function () {
-        if (opened) fitPreview();
-    });
+    /* ---------- 连点 5 下恢复默认美化 ---------- */
+    function bindFiveTap() {
+        if (window.__vteFiveTapBound) return;
+        window.__vteFiveTapBound = true;
+        var taps = [];
+        document.addEventListener('pointerdown', function (e) {
+            var t = e.target;
+            if (!t || !t.closest) return;
+            if (!t.closest('#chat-container, .main-chat-area, .input-area-wrapper, .header')) return;
+            if (t.closest('button, input, textarea, [contenteditable="true"]')) return;
+            var now = Date.now();
+            taps = taps.filter(function (ts) { return now - ts < 1500; });
+            taps.push(now);
+            window.__vteTapCount = (window.__vteTapCount || 0) + 1;
+            if (taps.length >= 5) {
+                taps = [];
+                clearReal();
+                theme = Object.assign({}, DEFAULTS);
+                icons = {};
+                persistDraft();
+                applyPreviewIcons();
+                toast('已恢复默认美化');
+            }
+        }, true);
+    }
+
+    function init() {
+        load();
+        /* 只有用户点过 Apply 才生效；否则保持默认美化，绝不擅自替换 */
+        if (applied && applied.theme) applyReal(applied.theme, applied.icons || {});
+        bindFiveTap();
+    }
 
     window.VteTheme = {
-        open: open, close: close, apply: apply, init: init,
+        open: open, close: close, init: init,
+        apply: function () { doApply(); },
+        clear: function () { clearReal(); },
+        resetAll: function () { resetAll(); },
         getTheme: function () { return Object.assign({}, theme); },
-        setTheme: function (patch) { Object.assign(theme, patch); apply(); persist(); }
+        getApplied: function () { return applied ? JSON.parse(JSON.stringify(applied)) : null; },
+        setTheme: function (patch) { Object.assign(theme, patch); syncPreview(); persistDraft(); },
+        presets: function () { return presets.slice(); }
     };
 
     if (document.readyState === 'loading') {

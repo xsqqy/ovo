@@ -3,8 +3,8 @@
    ============================================================ */
 
 /* ---------- 1. 顶部栏 ---------- */
-html body .header.c2-on,
-html body .header {
+html[data-vx-theme="1"] body .header.c2-on,
+html[data-vx-theme="1"] body .header {
     background: var(--vx-top-bg, rgba(255, 255, 255, .94)) !important;
     border: var(--vx-top-bw, 0px) solid var(--vx-top-bc, #E7E2EE) !important;
     border-left: 0 !important;
@@ -16,7 +16,7 @@ html body .header {
     backdrop-filter: none !important;
 }
 
-html body .header .c2-top {
+html[data-vx-theme="1"] body .header .c2-top {
     background: transparent !important;
     min-height: calc(var(--vx-back-size, 18px) + 26px) !important;
     padding-top: var(--vx-tpad-y, 10px) !important;
@@ -25,37 +25,37 @@ html body .header .c2-top {
     padding-right: var(--vx-tpad-x, 14px) !important;
 }
 
-html body #c2-back svg,
-html body .header #c2-back svg {
+html[data-vx-theme="1"] body #c2-back svg,
+html[data-vx-theme="1"] body .header #c2-back svg {
     width: var(--vx-back-size, 18px) !important;
     height: var(--vx-back-size, 18px) !important;
 }
 
-html body #c2-back,
-html body #c2-back svg path {
+html[data-vx-theme="1"] body #c2-back,
+html[data-vx-theme="1"] body #c2-back svg path {
     color: var(--vx-back-color, #1C1C1E) !important;
 }
 
-html body #c2-more svg,
-html body .header #c2-more svg {
+html[data-vx-theme="1"] body #c2-more svg,
+html[data-vx-theme="1"] body .header #c2-more svg {
     width: calc(var(--vx-menu-size, 18px) * 1.15) !important;
     height: var(--vx-menu-size, 18px) !important;
 }
 
-html body #c2-more,
-html body #c2-more svg circle {
+html[data-vx-theme="1"] body #c2-more,
+html[data-vx-theme="1"] body #c2-more svg circle {
     color: var(--vx-menu-color, #1C1C1E) !important;
     fill: var(--vx-menu-color, #1C1C1E) !important;
 }
 
-html body #c2-name,
-html body .c2-name {
+html[data-vx-theme="1"] body #c2-name,
+html[data-vx-theme="1"] body .c2-name {
     font-size: var(--vx-name-size, 16px) !important;
     color: var(--vx-name-color, #1C1C1E) !important;
 }
 
 /* ---------- 2. 底部栏 ---------- */
-html body .input-area-wrapper {
+html[data-vx-theme="1"] body .input-area-wrapper {
     background: var(--vx-bot-bg, rgba(255, 255, 255, .96)) !important;
     border: var(--vx-bot-bw, 0px) solid var(--vx-bot-bc, #EFEDF2) !important;
     border-left: 0 !important;
@@ -69,47 +69,47 @@ html body .input-area-wrapper {
     padding-right: var(--vx-bpad-x, 10px) !important;
 }
 
-html body .input-area { gap: var(--vx-bot-gap, 6px) !important; }
+html[data-vx-theme="1"] body .input-area { gap: var(--vx-bot-gap, 6px) !important; }
 
 /* 输入框（胶囊） */
-html body .input-area {
+html[data-vx-theme="1"] body .input-area {
     background: var(--vx-input-bg, #F2F0F5) !important;
     border: var(--vx-input-bw, 1px) solid var(--vx-input-bc, #EFEDF2) !important;
     border-radius: var(--vx-input-r, 22px) !important;
     box-shadow: none !important;
 }
 
-html body #message-input,
-html body .message-input {
+html[data-vx-theme="1"] body #message-input,
+html[data-vx-theme="1"] body .message-input {
     color: var(--vx-input-text, #1C1C1E) !important;
     background: transparent !important;
 }
 
-html body #message-input::placeholder {
+html[data-vx-theme="1"] body #message-input::placeholder {
     color: var(--vx-input-text, #1C1C1E) !important;
     opacity: .42;
 }
 
 /* ---------- 3. 底部图标 ---------- */
-html body #collapse-expand-btn {
+html[data-vx-theme="1"] body #collapse-expand-btn {
     transform: translateX(var(--vx-drawer-x, 0px)) !important;
 }
 
-html body #collapse-expand-btn i {
+html[data-vx-theme="1"] body #collapse-expand-btn i {
     font-size: var(--vx-drawer-size, 18px) !important;
     color: var(--vx-drawer-color, #1C1C1E) !important;
 }
 
-html body #attachment-btn {
+html[data-vx-theme="1"] body #attachment-btn {
     transform: translateX(var(--vx-img-x, 0px)) !important;
 }
 
-html body #attachment-btn i {
+html[data-vx-theme="1"] body #attachment-btn i {
     font-size: var(--vx-img-size, 18px) !important;
     color: var(--vx-img-color, #1C1C1E) !important;
 }
 
-html body #send-btn {
+html[data-vx-theme="1"] body #send-btn {
     width: var(--vx-send-bg, 32px) !important;
     height: var(--vx-send-bg, 32px) !important;
     min-width: var(--vx-send-bg, 32px) !important;
@@ -118,13 +118,13 @@ html body #send-btn {
     transform: translateX(var(--vx-send-x, 0px)) !important;
 }
 
-html body #send-btn i {
+html[data-vx-theme="1"] body #send-btn i {
     font-size: var(--vx-send-ico, 15px) !important;
     color: var(--vx-send-icoc, #1C1C1E) !important;
 }
 
 /* 自定义上传的图标：填满容器，不拉伸变形 */
-html body .vx-icon-img {
+html[data-vx-theme="1"] body .vx-icon-img {
     width: 100%;
     height: 100%;
     object-fit: contain;
@@ -132,7 +132,7 @@ html body .vx-icon-img {
     pointer-events: none;
 }
 
-html body .vx-icon-custom {
+html[data-vx-theme="1"] body .vx-icon-custom {
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
@@ -657,3 +657,133 @@ html body .vx-icon-custom {
 }
 
 .vte-icon-ph { display: flex; width: 100%; height: 100%; }
+
+/* ============================================================
+   v105 追加：Dock 常规高度 / 全局图标圆角 / 页面背景下半层 / 预设
+   ============================================================ */
+
+/* ---------- Dock：按 iOS 常规给足上下内边距 ---------- */
+.home-bottom-nav {
+    padding: 6px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    margin-bottom: 0 !important;
+}
+
+.home-nav-bar {
+    padding: 11px 8px !important;
+    border-radius: 29px !important;
+}
+
+.home-nav-item {
+    padding: 7px 4px !important;
+    gap: 4px !important;
+}
+
+.home-nav-icon { font-size: 21px !important; }
+.home-nav-label { font-size: 10px !important; }
+
+/* ---------- 全局图标圆角（桌面 + Dock 一起） ---------- */
+#apps-pager .app-icon,
+.home-dock .app-icon,
+.dock-icon .app-icon {
+    border-radius: var(--app-icon-radius, 15px) !important;
+}
+
+#apps-pager .oq-folder-tile {
+    border-radius: calc(var(--app-icon-radius, 15px) * 0.9) !important;
+}
+
+/* ---------- 页面背景下半部分颜色层 ---------- */
+.home-page-bg-bottom {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    display: none;
+    transition: background .35s ease;
+}
+
+/* ---------- 主题编辑器：预设区 ---------- */
+.vte-preset-sec {
+    margin-top: 4px;
+}
+
+.vte-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.vte-preset-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, .08);
+    font-size: 12px;
+    color: #1C1C1E;
+    max-width: 100%;
+}
+
+.vte-preset-chip .vte-preset-swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    border: 1px solid rgba(0, 0, 0, .12);
+    flex: 0 0 auto;
+}
+
+.vte-preset-chip .vte-preset-name {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vte-preset-chip .vte-preset-del {
+    border: 0;
+    background: transparent;
+    color: #9A9AA2;
+    font-size: 13px;
+    line-height: 1;
+    padding: 0 2px;
+}
+
+.vte-savepreset {
+    width: 100%;
+    height: 42px;
+    margin-top: 10px;
+    border-radius: 13px;
+    border: 1px dashed rgba(0, 0, 0, .18);
+    background: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1C1C1E;
+}
+
+.vte-applybtn {
+    border: 0;
+    border-radius: 10px;
+    padding: 7px 12px;
+    background: #1C1C1E;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.vte-applybtn:active { opacity: .6; }
+
+.vte-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vte-resettheme {
+    border: 0;
+    background: transparent;
+    padding: 6px 4px;
+    font-size: 13px;
+    color: #8A8A92;
+}

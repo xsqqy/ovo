@@ -116,8 +116,9 @@
         night: 'linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%)'
     };
 
-    const pageBgPresets = {
-        default: 'linear-gradient(135deg, #fafafa 0%, #f5f0f9 100%)',
+    let pageBgBottomColor = '';
+
+    const pageBgPresets = {        default: 'linear-gradient(135deg, #fafafa 0%, #f5f0f9 100%)',
         pink: 'linear-gradient(135deg, #fff5f5 0%, #ffe0e6 100%)',
         blue: 'linear-gradient(135deg, #f0f7ff 0%, #e0f0ff 100%)',
         green: 'linear-gradient(135deg, #f0fff4 0%, #e0f5e8 100%)',
@@ -454,6 +455,45 @@
         if (overlay) overlay.classList.remove('active');
         document.body.classList.remove('customize-open');
     };
+
+    // ========== 页面背景下半部分颜色（v105） ==========
+    window.setPageBgBottomColor = function (color) {
+        const v = String(color || '').trim();
+        if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) return;
+        pageBgBottomColor = v;
+        homeSetItem('home_page_bg_bottom', v);
+        applyPageBgBottom();
+    };
+
+    window.clearPageBgBottomColor = function () {
+        pageBgBottomColor = '';
+        homeRemoveItem('home_page_bg_bottom');
+        applyPageBgBottom();
+    };
+
+    function applyPageBgBottom() {
+        let layer = document.getElementById('home-page-bg-bottom');
+        if (!layer) {
+            const host = document.querySelector('.home-page') || document.body;
+            layer = document.createElement('div');
+            layer.id = 'home-page-bg-bottom';
+            layer.className = 'home-page-bg-bottom';
+            const base = document.getElementById('home-page-bg');
+            if (base && base.parentNode) base.parentNode.insertBefore(layer, base.nextSibling);
+            else host.appendChild(layer);
+        }
+        if (!pageBgBottomColor) {
+            layer.style.background = 'none';
+            layer.style.display = 'none';
+            return;
+        }
+        layer.style.display = 'block';
+        layer.style.background = 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 46%, ' + pageBgBottomColor + ' 100%)';
+        const val = document.getElementById('page-bg-bottom-value');
+        if (val) val.textContent = pageBgBottomColor.toUpperCase();
+        const picker = document.getElementById('page-bg-bottom-input');
+        if (picker) picker.value = pageBgBottomColor;
+    }
 
     // ========== 页面背景 ==========
     window.setPageBg = function(preset) {
@@ -1151,6 +1191,7 @@
     let appIconSize = 60;
     let appNameSize = 11;
     let appNameColor = '#7a7a7a';
+    let appIconRadius = 15;
 
     function applyIconMetrics() {
         const pager = document.getElementById('apps-pager');
@@ -1158,7 +1199,36 @@
         pager.style.setProperty('--app-icon-size', appIconSize + 'px');
         pager.style.setProperty('--app-name-size', appNameSize + 'px');
         pager.style.setProperty('--app-name-color', appNameColor);
+        pager.style.setProperty('--app-icon-radius', appIconRadius + 'px');
         document.documentElement.style.setProperty('--app-name-color', appNameColor);
+        document.documentElement.style.setProperty('--app-icon-radius', appIconRadius + 'px');
+        /* 图标模板里带有内联圆角，CSS 变量压不住，直接逐个子节点打 important */
+        try {
+            const radiusCss = appIconRadius + 'px';
+            Array.prototype.slice.call(document.querySelectorAll('.app-icon')).forEach(function (el) {
+                el.style.setProperty('--app-icon-radius', radiusCss);
+                el.style.setProperty('border-radius', radiusCss, 'important');
+            });
+        } catch (e) { }
+        /* 同步「功能图标 → 整体外观」四个控件 */
+        try {
+            const gr = document.getElementById('icon-radius-range');
+            if (gr) gr.value = appIconRadius;
+            const grv = document.getElementById('icon-radius-value');
+            if (grv) grv.textContent = appIconRadius + 'px';
+            const gs = document.getElementById('global-icon-size-range');
+            if (gs) gs.value = appIconSize;
+            const gsv = document.getElementById('global-icon-size-value');
+            if (gsv) gsv.textContent = String(appIconSize);
+            const gn = document.getElementById('global-name-size-range');
+            if (gn) gn.value = appNameSize;
+            const gnv = document.getElementById('global-name-size-value');
+            if (gnv) gnv.textContent = String(appNameSize);
+            const gc = document.getElementById('global-name-color-input');
+            if (gc) gc.value = appNameColor;
+            const gcv = document.getElementById('global-name-color-value');
+            if (gcv) gcv.textContent = appNameColor;
+        } catch (e) { }
     }
 
     function paintIcon(app) {
@@ -1263,8 +1333,17 @@
         window.updateIconEditorValues();
     };
 
-    window.commitIconName = function (value) {
-        if (!currentIconTarget) return;
+    window.changeIconRadius = function (value) {
+        const num = Number(value);
+        if (isNaN(num)) return;
+        appIconRadius = Math.min(40, Math.max(0, num));
+        applyIconMetrics();
+        homeSetItem('home_icon_radius', String(appIconRadius));
+        const valEl = document.getElementById('icon-radius-value');
+        if (valEl) valEl.textContent = appIconRadius + 'px';
+    };
+
+    window.commitIconName = function (value) {        if (!currentIconTarget) return;
         const v = String(value || '').trim();
         if (v) customAppNames[currentIconTarget] = v;
         else delete customAppNames[currentIconTarget];
@@ -2071,6 +2150,11 @@
             window.setPageBg(savedPageBg);
         }
 
+        // 页面背景下半部分颜色
+        const savedBgBottom = homeGetItem('home_page_bg_bottom');
+        if (savedBgBottom) pageBgBottomColor = savedBgBottom;
+        applyPageBgBottom();
+
         // 卡片背景
         const savedBg = homeGetItem('home_card_bg');
         if (savedBg === 'custom') {
@@ -2232,6 +2316,11 @@
         if (savedNameSize) appNameSize = Math.min(16, Math.max(9, Number(savedNameSize) || 11));
         const savedNameColor = homeGetItem('home_name_color');
         if (savedNameColor && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(savedNameColor)) appNameColor = savedNameColor;
+        const savedIconRadius = homeGetItem('home_icon_radius');
+        if (savedIconRadius !== null && savedIconRadius !== undefined && savedIconRadius !== '') {
+            const r = Number(savedIconRadius);
+            if (!isNaN(r)) appIconRadius = Math.min(40, Math.max(0, r));
+        }
 
         applyIconMetrics();
         paintAllIcons();
@@ -3150,8 +3239,9 @@
     }
 
     function oqWidgetSpan(type) {
-        /* 组件占位：只有 hero / clock / note 是整行宽卡（4×2），其余都是 2×2 方卡 */
-        if (type === 'hero' || type === 'note' || type === 'clock') return { sc: 4, sr: 2 };
+        /* 组件占位：资料卡 4×3（横 4 竖 3）、时间日期 4×2、便签 4×2，其余 2×2 */
+        if (type === 'hero') return { sc: 4, sr: 3 };
+        if (type === 'note' || type === 'clock' || type === 'iosclock' || type === 'time') return { sc: 4, sr: 2 };
         return { sc: 2, sr: 2 };
     }
 
@@ -3165,8 +3255,9 @@
         const sp = oqWidgetSpan(w.type);
         if (typeof w.sc !== 'number' || !w.sc) w.sc = sp.sc;
         if (typeof w.sr !== 'number' || !w.sr) w.sr = sp.sr;
-        /* 老数据里时钟是 4×1，新版时钟需要 4×2 才能放下日期/时间/电量三行 */
-        if ((w.type === 'clock' || w.type === 'iosclock' || w.type === 'time') && w.sr < 2) { w.sr = 2; w.sc = 4; }
+        /* v105：尺寸按定义强制对齐，修掉「写着 4×2 实际按老数据 2×2 显示」 */
+        if (w.type === 'hero') { w.sc = 4; w.sr = 3; }
+        if (w.type === 'clock' || w.type === 'note') { w.sc = 4; w.sr = 2; }
         if (typeof w.page !== 'number') w.page = (typeof w.p === 'number' ? w.p : 0);
         if (typeof w.col !== 'number') {
             const x = (typeof w.x === 'number') ? w.x : 0.03;
@@ -3294,6 +3385,31 @@
                 w.row = found.row;
             }
             rects.push({ page: oqWidgetPage(w), col: w.col, row: w.row, sc: w.sc, sr: w.sr });
+        });
+    }
+
+    /* v105：组件变大（资料卡 4×3）后，把被盖住的图标/文件夹挪到本页空格或新页，避免重叠 */
+    function oqRescueCoveredApps() {
+        if (!deskLayout) return;
+        deskLayout.pages.forEach(function (cells, pi) {
+            for (let ci = 0; ci < GRID_SLOTS; ci++) {
+                const v = cells[ci];
+                if (typeof v !== 'string' || !v) continue;
+                if (!oqWidgetAt(pi, ci)) continue;
+                let free = -1;
+                for (let j = 0; j < GRID_SLOTS; j++) {
+                    if (!cells[j] && !oqWidgetAt(pi, j)) { free = j; break; }
+                }
+                if (free >= 0) {
+                    cells[free] = v;
+                    cells[ci] = null;
+                } else {
+                    deskLayout.pages.push(oqEmptyPage());
+                    const np = deskLayout.pages.length - 1;
+                    cells[ci] = null;
+                    deskLayout.pages[np][0] = v;
+                }
+            }
         });
     }
 
@@ -3432,6 +3548,7 @@
                 while (deskLayout.pages.length <= oqWidgetPage(w)) deskLayout.pages.push(oqEmptyPage());
             });
             oqRepackWidgets();
+            oqRescueCoveredApps();
         } else {
             deskLayout = { pages: [oqEmptyPage()], page: 0 };
             oqBuildDefaultLayout();
@@ -4410,8 +4527,9 @@
         let left;
         let top;
         if (oqGhost.classList.contains('is-widget')) {
-            left = x;
-            top = y;
+            /* 组件幽灵以手指为中心，避免长按后整块「跳一下」再乱飞 */
+            left = x - (oqGhost.offsetWidth || cw * 3) / 2;
+            top = y - (oqGhost.offsetHeight || ch * 2) / 2;
         } else {
             left = x - (oqGhost.offsetWidth || cw * 0.8) / 2;
             top = y - (oqGhost.offsetHeight || ch * 0.8) / 2;
@@ -4467,11 +4585,12 @@
         if (!pager) return;
         const rect = pager.getBoundingClientRect();
         let dir = 0;
-        if (x < rect.left + 26) dir = -1;
-        else if (x > rect.right - 26) dir = 1;
+        if (x < rect.left + 18) dir = -1;
+        else if (x > rect.right - 18) dir = 1;
         if (!dir) { deskDrag.edgeAt = 0; return; }
         const now = Date.now();
-        if (now - (deskDrag.edgeAt || 0) < 340) return;
+        /* v105：边缘停留 650ms 才翻页，避免「还没定位就被甩到另一页」 */
+        if (now - (deskDrag.edgeAt || 0) < 650) return;
         deskDrag.edgeAt = now;
         let target = deskLayout.page + dir;
         if (target < 0) {
@@ -4514,8 +4633,13 @@
         let col = Math.floor((x - rect.left) / cw);
         let row = Math.floor((y - rect.top) / ch);
         if (drag.kind === 'widget') {
-            col = Math.round((x - rect.left) / cw);
-            row = Math.round((y - rect.top) / ch);
+            const w = deskWidgets.filter(function (x) { return x.id === drag.widget; })[0];
+            const sp = w ? oqWidgetSpan(w.type) : { sc: 2, sr: 2 };
+            const sc = (w && w.sc) || sp.sc;
+            const sr = (w && w.sr) || sp.sr;
+            /* 幽灵以手指为中心，落点按「中心 - 半个尺寸」换算，放下去才对得上 */
+            col = Math.round((x - rect.left) / cw - sc / 2);
+            row = Math.round((y - rect.top) / ch - sr / 2);
             if (x < rect.left) col = 0;
             if (y < rect.top) row = 0;
         }
@@ -4723,7 +4847,7 @@
                 oqPan = null;
                 if (!deskEditing) oqSetEditing(true);
                 oqBeginDrag(p.info, p.x, p.y);
-            }, 480);
+            }, 420);
             // 从图标/组件上起手也允许横向翻页：先当作潜在 pan，长按成拖拽后自动失效
             oqTapEmpty = false;
             oqPan = { x: x, y: y, dx: 0, page: deskLayout.page, active: false, t0: Date.now() };
@@ -4757,7 +4881,9 @@
     function oqMoveApply(e) {
         const x = e.clientX;
         const y = e.clientY;
-        if (oqPress && (Math.abs(x - oqPress.x) > 10 || Math.abs(y - oqPress.y) > 10)) {
+        /* v105：长按期间轻微抖动不再直接取消（原来 10px 就断，特别难按）；
+           只有真的横滑起手（pan 生效）或大距离移动才取消 */
+        if (oqPress && (Math.abs(x - oqPress.x) > 44 || Math.abs(y - oqPress.y) > 44)) {
             clearTimeout(oqPressTimer);
             oqPress = null;
         }
