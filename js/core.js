@@ -2005,7 +2005,11 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         quoteHTML = `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-text">${escQ(repliedText)}</span></div>`;
     }
 
-    const isImageOnly = !msg.text && !!msg.image;
+    const imageList = (Array.isArray(msg.images) && msg.images.length)
+        ? msg.images.filter(Boolean)
+        : (msg.image ? [msg.image] : []);
+    const hasImages = imageList.length > 0;
+    const isImageOnly = !msg.text && hasImages;
     const isRedPacket = msg.type === 'red-packet';
     const isVoice = msg.type === 'voice';
     const isSurvey = msg.type === 'survey';
@@ -2038,7 +2042,19 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
             + `</div>`;
     } else if (isRedPacket) {
         content = window.renderRedPacketMessage ? window.renderRedPacketMessage(msg) : '<div style="padding:10px;color:#c4453c;">红包消息</div>';
-    } else if (msg.image) content += `<img src="${msg.image}" class="message-image${isImageOnly ? ' message-image-only' : ''}" alt="图片" style="max-width:${isImageOnly ? '100px' : '100px'}; border-radius: 12px;${!isImageOnly ? ' margin-top: 6px;' : ''} cursor: pointer;" onclick="viewImage('${msg.image}')">`;
+    } else if (hasImages) {
+        if (imageList.length > 1) {
+            const escSrc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const stackStep = imageList.length > 1 ? Math.min(12, 44 / (imageList.length - 1)) : 0;
+            const stackSize = 100 + stackStep * (imageList.length - 1);
+            content += `<div class="message-image-stack" data-count="${imageList.length}" style="--w:${stackSize}px;${isImageOnly ? '' : 'margin-top:6px;'}">`
+                + imageList.map((src, i) => `<img src="${escSrc(src)}" data-index="${i}" alt="图片 ${i + 1}" style="--x:${i * stackStep}px;--y:${i * stackStep}px;z-index:${20 - i};" draggable="false">`).join('')
+                + `</div>`;
+        } else {
+            const src = imageList[0];
+            content += `<img src="${src}" class="message-image${isImageOnly ? ' message-image-only' : ''}" alt="图片" style="max-width:${isImageOnly ? '100px' : '100px'}; border-radius: 12px;${!isImageOnly ? ' margin-top: 6px;' : ''} cursor: pointer;" onclick="viewImage('${src}')">`;
+        }
+    }
     messageHTML += content;
     if (quoteHTML) {
         messageHTML += `<div class="reply-sep" aria-hidden="true"></div>` + quoteHTML;
@@ -2046,7 +2062,7 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
 
     const messageDiv = document.createElement('div');
     /* v99：气泡只管纯文字。问卷卡片、红包、图片、表情包都自成一体，不被气泡包住 */
-    const isBareMsg = isRedPacket || isSurvey || isAvatarReq || !!msg.image;
+    const isBareMsg = isRedPacket || isSurvey || isAvatarReq || hasImages;
     if (isBareMsg) {
         messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} message-image-bubble-none` + (isAvatarReq ? ' avreq-bare' : '');
         if (isAvatarReq) wrapper.classList.add('avreq-row');
@@ -2057,6 +2073,14 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} ${settings.bubbleStyle}`;
     }
     messageDiv.innerHTML = messageHTML;
+
+    // 多图叠放：点开后进入可左右滑动的大图查看
+    const imageStack = messageDiv.querySelector('.message-image-stack');
+    if (imageStack) {
+        imageStack.addEventListener('click', function () {
+            viewImageGallery(imageList, 0);
+        });
+    }
 
     // 红包卡片点击事件
     if (isRedPacket) {
@@ -2670,7 +2694,8 @@ const addMessage = (message) => {
 
         function sendMessage(textOverride = null, type = 'normal') {
             const text = textOverride || DOMElements.messageInput.value.trim();
-            const imageFile = DOMElements.imageInput.files[0];
+            const imageFiles = Array.from(DOMElements.imageInput.files || []);
+            const imageFile = imageFiles[0];
             if (!text && !imageFile && type === 'normal') return;
 
             // ── 斜杠指令拦截 ──
@@ -2697,17 +2722,19 @@ const addMessage = (message) => {
             DOMElements.messageInput.value = '';
             DOMElements.messageInput.style.height = '36px';
             DOMElements.messageInput.style.overflow = 'hidden';
-            if (imageFile && imageFile.size > MAX_IMAGE_SIZE) {
+            if (imageFile && imageFiles.some(f => f.size > MAX_IMAGE_SIZE)) {
                 showNotification('图片大小不能超过5MB', 'error'); DOMElements.imageInput.value = ''; return;
             }
 
-            const createMessage = (imgSrc = null) => {
+            const createMessage = (imgSrc = null, imageList = null) => {
+                const images = Array.isArray(imageList) ? imageList.filter(Boolean) : (imgSrc ? [imgSrc] : []);
                 const messageData = {
                     id: Date.now(),
                     sender: 'user',
                     text: text || '',
                     timestamp: new Date(),
-                    image: imgSrc,
+                    image: imgSrc || images[0] || null,
+                    images: images,
                     status: 'sent',
                     favorited: false,
                     note: null,
@@ -2752,9 +2779,11 @@ const addMessage = (message) => {
     // 发送后不再自动触发「对方正在输入」：改为双击聊天区手动触发/停止（见 _triggerPartnerReply / _stopPartnerReply）
 };
 
-            if (imageFile) {
-                showNotification('正在优化图片...', 'info', 1500);
-                optimizeImage(imageFile).then(createMessage).catch(() => showNotification('图片处理失败', 'error'));
+            if (imageFiles.length) {
+                showNotification(imageFiles.length > 1 ? `正在优化 ${imageFiles.length} 张图片...` : '正在优化图片...', 'info', 1500);
+                Promise.all(imageFiles.map(file => optimizeImage(file)))
+                    .then(urls => createMessage(urls[0], urls))
+                    .catch(() => showNotification('图片处理失败', 'error'));
             } else {
                 createMessage();
             }
@@ -3045,7 +3074,30 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         if (raw) disabledStickerItems = new Set(JSON.parse(raw));
                     } catch (e) {}
                     const enabledStickerPool = (stickerLibrary || []).filter(s => !disabledStickerItems.has(s));
-                    const shouldSendSticker = enabledStickerPool.length > 0 && Math.random() < 0.2;
+                    let partnerStickerPool = enabledStickerPool;
+                    const allowedStickerGroups = Array.isArray(settings.partnerStickerGroupIds)
+                        ? settings.partnerStickerGroupIds.map(String) : [];
+                    if (allowedStickerGroups.length) {
+                        const stickerGroups = Array.isArray(window.customStickerGroups) ? window.customStickerGroups : [];
+                        const groupedUrls = new Set();
+                        stickerGroups.forEach(g => (g.items || []).forEach(u => groupedUrls.add(u)));
+                        const allowedUrls = new Set();
+                        let allowUngrouped = false;
+                        allowedStickerGroups.forEach(gid => {
+                            if (gid === '__ungrouped__') { allowUngrouped = true; return; }
+                            const g = stickerGroups.find(x => String(x.id) === gid);
+                            if (g) (g.items || []).forEach(u => allowedUrls.add(u));
+                        });
+                        partnerStickerPool = enabledStickerPool.filter(s =>
+                            allowedUrls.has(s) || (allowUngrouped && !groupedUrls.has(s))
+                        );
+                    }
+                    const stickerChance = typeof pctSetting === 'function'
+                        ? pctSetting('partnerStickerChance', 20)
+                        : (Number(settings.partnerStickerChance) || 0);
+                    const shouldSendSticker = settings.partnerStickerEnabled !== false
+                        && partnerStickerPool.length > 0
+                        && Math.random() * 100 < stickerChance;
 
                     let finalText = replyText;
                     let separateEmoji = null;
@@ -3094,7 +3146,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     playSound('message');
 
                     if (shouldSendSticker) {
-                        const randomSticker = enabledStickerPool[Math.floor(Math.random() * enabledStickerPool.length)];
+                        const randomSticker = partnerStickerPool[Math.floor(Math.random() * partnerStickerPool.length)];
                         setTimeout(() => {
                             addMessage({
                                 id: Date.now() + i + 2000,
@@ -3443,6 +3495,77 @@ function showModal(modalElement, focusElement = null) {
                 if (e.target === modal || e.target.tagName === 'IMG') modal.remove();
             });
             document.body.appendChild(modal);
+        }
+
+        function viewImageGallery(images, start) {
+            images = (images || []).filter(Boolean);
+            if (!images.length) return;
+            let idx = Math.max(0, Math.min(images.length - 1, Number(start) || 0));
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.94);display:flex;align-items:center;justify-content:center;animation:fadeIn 0.2s ease;touch-action:pan-y;';
+            modal.innerHTML = `
+                <div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+                    <img id="vig-image" style="max-width:94vw;max-height:84vh;object-fit:contain;display:block;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,0.6);user-select:none;" draggable="false">
+                    <button id="vig-close" aria-label="关闭" style="position:fixed;top:16px;right:16px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.3);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);z-index:10;line-height:1;">×</button>
+                    <div id="vig-counter" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:999px;background:rgba(255,255,255,0.13);color:rgba(255,255,255,0.88);font-size:12px;letter-spacing:.5px;backdrop-filter:blur(8px);"></div>
+                    <button id="vig-prev" aria-label="上一张" style="position:fixed;left:10px;top:50%;transform:translateY(-50%);width:38px;height:52px;border:0;border-radius:12px;background:rgba(255,255,255,0.10);color:rgba(255,255,255,0.8);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);">‹</button>
+                    <button id="vig-next" aria-label="下一张" style="position:fixed;right:10px;top:50%;transform:translateY(-50%);width:38px;height:52px;border:0;border-radius:12px;background:rgba(255,255,255,0.10);color:rgba(255,255,255,0.8);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);">›</button>
+                    <a id="vig-download" download style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 24px;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.3);border-radius:20px;color:#fff;font-size:13px;text-decoration:none;backdrop-filter:blur(8px);display:flex;align-items:center;gap:6px;"><i class="fas fa-download"></i> 保存图片</a>
+                </div>`;
+            document.body.appendChild(modal);
+            const img = modal.querySelector('#vig-image');
+            const counter = modal.querySelector('#vig-counter');
+            const prev = modal.querySelector('#vig-prev');
+            const next = modal.querySelector('#vig-next');
+            const download = modal.querySelector('#vig-download');
+
+            function update() {
+                img.src = images[idx];
+                download.href = images[idx];
+                counter.textContent = (idx + 1) + ' / ' + images.length;
+                prev.style.opacity = idx === 0 ? '0.25' : '1';
+                next.style.opacity = idx === images.length - 1 ? '0.25' : '1';
+            }
+            function go(step) {
+                const nextIdx = Math.max(0, Math.min(images.length - 1, idx + step));
+                if (nextIdx === idx) return;
+                idx = nextIdx;
+                update();
+            }
+            function close() {
+                document.removeEventListener('keydown', onKey);
+                modal.remove();
+            }
+            function onKey(e) {
+                if (e.key === 'Escape') close();
+                if (e.key === 'ArrowLeft') go(-1);
+                if (e.key === 'ArrowRight') go(1);
+            }
+            prev.addEventListener('click', function (e) { e.stopPropagation(); go(-1); });
+            next.addEventListener('click', function (e) { e.stopPropagation(); go(1); });
+            modal.querySelector('#vig-close').addEventListener('click', function (e) { e.stopPropagation(); close(); });
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) close();
+            });
+            let touchX = 0, touchY = 0;
+            modal.addEventListener('touchstart', function (e) {
+                if (e.touches.length !== 1) return;
+                touchX = e.touches[0].clientX;
+                touchY = e.touches[0].clientY;
+            }, { passive: true });
+            modal.addEventListener('touchend', function (e) {
+                if (e.changedTouches.length !== 1) return;
+                const dx = e.changedTouches[0].clientX - touchX;
+                const dy = e.changedTouches[0].clientY - touchY;
+                if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1);
+            }, { passive: true });
+            modal.addEventListener('wheel', function (e) {
+                if (Math.abs(e.deltaX) < 24 && Math.abs(e.deltaY) < 24) return;
+                e.preventDefault();
+                go((e.deltaX || e.deltaY) > 0 ? 1 : -1);
+            }, { passive: false });
+            document.addEventListener('keydown', onKey);
+            update();
         }
 
         function exportChatHistory() {

@@ -1249,7 +1249,7 @@ function initComboMenu() {
         if (isActive) {
             picker.classList.remove('active');
         } else {
-            switchTab('my-sticker');
+            switchTab('poke');
             picker.classList.add('active');
         }
     });

@@ -911,7 +911,7 @@ function showVoiceTab() {
 
 
             DOMElements.imageInput.addEventListener('change', () => {
-                if (DOMElements.imageInput.files[0]) {
+                if (DOMElements.imageInput.files.length) {
                     if (isBatchMode) {
                         showNotification('批量模式不支持图片', 'warning');
                         DOMElements.imageInput.value = '';

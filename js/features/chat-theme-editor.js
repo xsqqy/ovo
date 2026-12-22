@@ -76,14 +76,14 @@
         ] },
         { title: '图标位置', items: [
             { k: 'drawerX', label: '收纳键左右位置', type: 'range', min: -50, max: 50, step: 1, unit: 'px' },
-            { k: 'imgX', label: '图片键左右位置', type: 'range', min: -50, max: 50, step: 1, unit: 'px' },
+            { k: 'imgX', label: '表情键左右位置', type: 'range', min: -50, max: 50, step: 1, unit: 'px' },
             { k: 'sendX', label: '发送键左右位置', type: 'range', min: -50, max: 50, step: 1, unit: 'px' }
         ] },
         { title: '图标尺寸与颜色', items: [
             { k: 'drawerSize', label: '收纳键大小', type: 'range', min: 10, max: 30, step: 1, unit: 'px' },
             { k: 'drawerColor', label: '收纳键颜色', type: 'color' },
-            { k: 'imgSize', label: '图片键大小', type: 'range', min: 10, max: 30, step: 1, unit: 'px' },
-            { k: 'imgColor', label: '图片键颜色', type: 'color' },
+            { k: 'imgSize', label: '表情键大小', type: 'range', min: 10, max: 30, step: 1, unit: 'px' },
+            { k: 'imgColor', label: '表情键颜色', type: 'color' },
             { k: 'sendBg', label: '发送键背景大小', type: 'range', min: 22, max: 52, step: 1, unit: 'px' },
             { k: 'sendBgColor', label: '发送键背景颜色', type: 'color' },
             { k: 'sendIco', label: '发送键图标大小', type: 'range', min: 8, max: 28, step: 1, unit: 'px' },
@@ -95,9 +95,9 @@
         { id: 'back', name: '返回键', sel: '#c2-back', psel: '[data-vte-ico="back"]' },
         { id: 'menu', name: '菜单键', sel: '#c2-more', psel: '[data-vte-ico="menu"]' },
         { id: 'drawer', name: '收纳键', sel: '#collapse-expand-btn', psel: '[data-vte-ico="drawer"]' },
-        { id: 'image', name: '图片键', sel: '#attachment-btn', psel: '[data-vte-ico="image"]' },
+        { id: 'image', name: '表情键', sel: '#attachment-btn', psel: '[data-vte-ico="image"]' },
         { id: 'send', name: '发送键', sel: '#send-btn', psel: '[data-vte-ico="send"]' },
-        { id: 'combo', name: '表情', sel: '#combo-btn', psel: null },
+        { id: 'combo', name: '拍一拍', sel: '#combo-btn', psel: null },
         { id: 'packet', name: '红包', sel: '#red-packet-btn', psel: null },
         { id: 'continue', name: '继续说', sel: '#continue-btn', psel: null },
         { id: 'batch', name: '批量发送', sel: '#batch-btn', psel: null }
@@ -107,7 +107,7 @@
         back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 5L7 12l7 7"/></svg>',
         menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>',
         drawer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M7 17L17 7"/></svg>',
-        image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M6 16l4-4.2 3.2 3.2 2.4-2.4 3 3.4"/></svg>',
+        image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 13.4c.9 1.6 2 2.4 3.4 2.4s2.5-.8 3.4-2.4"/><circle cx="9.2" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg>',
         send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V6"/><path d="M6.5 11.5L12 6l5.5 5.5"/></svg>',
         combo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 13.4c.9 1.6 2 2.4 3.4 2.4s2.5-.8 3.4-2.4"/><circle cx="9.2" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg>',
         packet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M4 10h16"/><circle cx="12" cy="15" r="2.2"/></svg>',
@@ -801,4 +801,3 @@
         init();
     }
 })();
-

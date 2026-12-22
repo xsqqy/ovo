@@ -604,9 +604,9 @@
             collapseBtn.dataset.c2svg = 'v88';
             collapseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M6.1 17.9L17.9 6.1"/></svg>';
         }
-        if (attach && attach.dataset.c2svg !== 'v88') {
-            attach.dataset.c2svg = 'v88';
-            attach.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="3.2"/><circle cx="8.6" cy="9.4" r="1.5"/><path d="M4.4 17.6l4.6-4.2a2.2 2.2 0 0 1 3 0l3.3 3"/><path d="M13.2 15.4l2.3-2.1a2.2 2.2 0 0 1 3 0l1.4 1.3"/></svg>';
+        if (attach && attach.dataset.c2svg !== 'v126') {
+            attach.dataset.c2svg = 'v126';
+            attach.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><circle cx="9.1" cy="9.6" r=".9" fill="' + gray + '" stroke="none"/><circle cx="14.9" cy="9.6" r=".9" fill="' + gray + '" stroke="none"/><path d="M8.5 13.4c.9 1.6 2 2.4 3.5 2.4s2.6-.8 3.5-2.4"/></svg>';
         }
         if (send && send.dataset.c2svg !== 'v88') {
             send.dataset.c2svg = 'v88';

@@ -1,0 +1,319 @@
+/* ============================================================
+   v126 —— 聊天多图叠放 / 表情包悬浮面板 / 拍一拍 / 关键词推荐
+   ============================================================ */
+
+/* ---------- 1. 多图叠放 ---------- */
+.message-image-stack {
+    position: relative;
+    width: var(--w, 128px);
+    height: var(--w, 128px);
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+.message-image-stack img {
+    position: absolute;
+    left: var(--x, 0px);
+    top: var(--y, 0px);
+    z-index: 20;
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 12px;
+    background: var(--secondary-bg);
+    border: 1px solid rgba(0, 0, 0, 0.07);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+    pointer-events: none;
+}
+.message-image-stack::after {
+    content: "";
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- 2. 表情包悬浮面板 ---------- */
+.csm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99998;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(12, 12, 14, 0.34);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+.csm-overlay.show { display: flex; }
+
+.csm-card {
+    width: min(92vw, 420px);
+    max-height: min(74vh, 620px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--secondary-bg, #fff);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.26);
+    font-family: var(--font-family, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+}
+
+.csm-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 12px 0 16px;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border-color, #ececec);
+}
+.csm-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary, #222);
+    letter-spacing: 0.2px;
+}
+.csm-head-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.csm-icon-btn {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-secondary, #777);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.18s ease, color 0.18s ease;
+}
+.csm-icon-btn:hover,
+.csm-icon-btn:active {
+    background: rgba(0, 0, 0, 0.06);
+    color: var(--text-primary, #222);
+}
+.csm-icon-btn.primary {
+    background: var(--accent-color, #222);
+    color: #fff;
+}
+.csm-icon-btn.primary:hover { opacity: 0.88; }
+
+.csm-cats {
+    display: flex;
+    gap: 7px;
+    padding: 10px 14px 8px;
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: none;
+}
+.csm-cats::-webkit-scrollbar { display: none; }
+.csm-cat {
+    flex-shrink: 0;
+    border: 1px solid var(--border-color, #e6e6e6);
+    background: var(--primary-bg, #fafafa);
+    color: var(--text-secondary, #777);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+.csm-cat.active {
+    background: #E6E6E8;
+    border-color: #D5D5D8;
+    color: #1C1C1E;
+}
+
+.csm-body {
+    flex: 1;
+    min-height: 90px;
+    overflow-y: auto;
+    padding: 4px 14px 16px;
+    -webkit-overflow-scrolling: touch;
+}
+.csm-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
+}
+.csm-item {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 11px;
+    overflow: hidden;
+    cursor: pointer;
+    background: rgba(0, 0, 0, 0.035);
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    transition: transform 0.16s ease;
+}
+.csm-item:active { transform: scale(0.96); }
+.csm-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.csm-item .csm-kw {
+    position: absolute;
+    left: 5px;
+    bottom: 5px;
+    max-width: calc(100% - 10px);
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.58);
+    color: #fff;
+    font-size: 9px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.csm-empty {
+    padding: 34px 10px;
+    text-align: center;
+    color: var(--text-secondary, #888);
+    font-size: 12px;
+    line-height: 1.8;
+}
+.csm-empty i {
+    display: block;
+    font-size: 22px;
+    opacity: 0.4;
+    margin-bottom: 8px;
+}
+
+.csm-upload {
+    display: none;
+    flex-shrink: 0;
+    padding: 10px 14px 14px;
+    border-top: 1px solid var(--border-color, #ececec);
+    background: var(--primary-bg, #fafafa);
+}
+.csm-upload.show { display: block; }
+.csm-upload textarea {
+    width: 100%;
+    height: 72px;
+    box-sizing: border-box;
+    resize: none;
+    border: 1px solid var(--border-color, #e3e3e3);
+    border-radius: 10px;
+    background: var(--secondary-bg, #fff);
+    color: var(--text-primary, #222);
+    padding: 9px 10px;
+    font-size: 12px;
+    line-height: 1.55;
+    outline: none;
+    font-family: inherit;
+}
+.csm-upload textarea:focus { border-color: rgba(0, 0, 0, 0.28); }
+.csm-upload-tip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0;
+    color: var(--text-secondary, #888);
+    font-size: 10.5px;
+    line-height: 1.5;
+}
+.csm-upload-tip b { color: var(--text-primary, #333); font-weight: 600; }
+.csm-upload-btn {
+    width: 100%;
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent-color, #222);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+}
+.csm-upload-btn:active { opacity: 0.86; }
+
+/* ---------- 3. 对方表情包可用分类 ---------- */
+.pss-chip {
+    flex-shrink: 0;
+    border: 1px solid var(--border-color);
+    background: var(--primary-bg);
+    color: var(--text-secondary);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+.pss-chip.active {
+    background: #E6E6E8;
+    border-color: #D4D4D7;
+    color: #1C1C1E;
+}
+
+/* ---------- 4. 关键词表情推荐 ---------- */
+.chat-sticker-suggest {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(100% + 7px);
+    z-index: 9000;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    padding: 7px;
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid var(--border-color, #e6e6e6);
+    background: var(--secondary-bg, #fff);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+    scrollbar-width: none;
+}
+.chat-sticker-suggest.show { display: flex; }
+.chat-sticker-suggest::-webkit-scrollbar { display: none; }
+.chat-sticker-suggest img {
+    width: 46px;
+    height: 46px;
+    object-fit: cover;
+    border-radius: 9px;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    background: rgba(0, 0, 0, 0.03);
+}
+.chat-sticker-suggest img:active { transform: scale(0.95); }
+
+/* 深色模式：保持灰黑，不出现亮白块 */
+html[data-chat-night="1"] .csm-card {
+    background: #17161B;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-chat-night="1"] .csm-head,
+html[data-chat-night="1"] .csm-upload { border-color: rgba(255, 255, 255, 0.08); }
+html[data-chat-night="1"] .csm-cat {
+    background: #201F25;
+    border-color: #2C2A32;
+    color: #AAA6B4;
+}
+html[data-chat-night="1"] .csm-cat.active,
+html[data-chat-night="1"] .pss-chip.active {
+    background: #34323B;
+    border-color: #44414D;
+    color: #F1EFF5;
+}
+html[data-chat-night="1"] .csm-upload { background: #131217; }
+html[data-chat-night="1"] .csm-upload textarea { background: #1D1C21; border-color: #2D2B33; color: #EDEAF2; }
+html[data-chat-night="1"] .chat-sticker-suggest { background: #17161B; border-color: #2D2B33; }

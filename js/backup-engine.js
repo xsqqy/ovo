@@ -208,7 +208,7 @@
         var p = [];
         // v107：全局导出不跳过任何模块，保证聊天记录 / 图片 / 新增键都完整落盘
         if (flags.inclAll) return p;
-        if (!flags.inclStickers) p.push('stickerLibrary', 'myStickerLibrary');
+        if (!flags.inclStickers) p.push('stickerLibrary', 'myStickerLibrary', 'myStickerGroups', 'myStickerKeywords');
         if (!flags.inclThemes) p.push('backgroundGallery', 'chatBackground', 'partnerAvatar', 'myAvatar', 'playerCover');
         if (!flags.inclMsgs) p.push('chatMessages');
         if (!flags.inclSet) p.push('chatSettings', 'partnerPersonas', 'showPartnerNameInChat');
