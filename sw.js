@@ -7,7 +7,7 @@
      3. HTML / JS / CSS 一律 network-first + no-store，内容永远最新
      4. 新 SW 排队等待，等所有页面关闭后自然接管
    ============================================================ */
-var SW_VERSION = '2026-12-22.53';
+var SW_VERSION = '2026-12-22.54';
 var CACHE = 'chuanxun-shell-' + SW_VERSION;
 var PRECACHE = [
   './', './index.html', './manifest.webmanifest', './lockscreen.html',

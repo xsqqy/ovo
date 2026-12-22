@@ -1,0 +1,147 @@
+/* ============================================================
+   v110 —— 细节修正
+   1. 屏蔽长按系统文本菜单（输入区保留编辑能力）
+   2. Dock 去掉边框并继续加高、下移
+   3. Replies 大容器圆角放大
+   4. 朋友圈整卡独立灰边，点赞 / 评论各自独立灰边、无底色
+   5. 发布朋友圈页适配刘海，标题严格居中，编辑区灰底圆角
+   ============================================================ */
+
+:root {
+    --v110-hair: #E5E5E8;
+    --v110-card-radius: 18px;
+    --v110-inner-radius: 12px;
+    --v110-pub-safe: max(env(safe-area-inset-top, 0px), 44px);
+    --v110-dock-pad-y: 18px;
+}
+
+/* ---------- 1. 长按不再弹系统「拷贝 / 查询 / 翻译 / 搜索网页」 ---------- */
+html,
+body,
+*,
+*::before,
+*::after {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"],
+[contenteditable=""],
+[contenteditable="true"] *,
+[contenteditable=""] *,
+.allow-select,
+.allow-select * {
+    -webkit-touch-callout: default !important;
+    -webkit-user-select: text !important;
+    user-select: text !important;
+}
+
+/* ---------- 2. 首页 Dock：去掉边框、上下加高、整体下移 ---------- */
+.home-bottom-nav {
+    padding: 18px 12px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    margin-bottom: 0 !important;
+    transform: translateY(6px);
+}
+.home-nav-bar {
+    padding: var(--v110-dock-pad-y) 12px !important;
+    border: 0 !important;
+    border-radius: 28px !important;
+    background: rgba(255, 255, 255, .92) !important;
+    box-shadow: 0 8px 28px rgba(18, 18, 20, .07), 0 1px 2px rgba(18, 18, 20, .04) !important;
+}
+.home-nav-item {
+    padding: 6px 4px !important;
+}
+
+/* ---------- 3. Replies 内容区：大灰框圆角更柔和 ---------- */
+#custom-replies-modal .content-list-area {
+    margin: 0 14px 14px !important;
+    padding: 16px !important;
+    border: 1px solid var(--v110-hair) !important;
+    border-radius: 24px !important;
+    background: #FAFAFB !important;
+}
+
+/* ---------- 4. 朋友圈：整卡独立边框，内部互动各自独立边框 ---------- */
+#moments-container .moments-list {
+    padding: 12px 14px calc(32px + env(safe-area-inset-bottom, 0px)) !important;
+    background: #FFFFFF !important;
+}
+#moments-container .moment-card,
+#moments-container .moment-card.mo-card {
+    margin: 0 0 12px !important;
+    padding: 16px 14px var(--moment-card-bottom-space, 46px) !important;
+    border: 1px solid var(--v110-hair) !important;
+    border-radius: var(--v110-card-radius) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    contain: layout paint;
+}
+#moments-container .moment-card::after {
+    display: none !important;
+    content: none !important;
+}
+#moments-container .mo-likes {
+    margin-top: 10px !important;
+    padding: 9px 11px !important;
+    border: 1px solid var(--v110-hair) !important;
+    border-radius: var(--v110-inner-radius) !important;
+    background: transparent !important;
+}
+#moments-container .mo-comments {
+    margin-top: 8px !important;
+    padding: 10px 11px !important;
+    border: 1px solid var(--v110-hair) !important;
+    border-radius: var(--v110-inner-radius) !important;
+    background: transparent !important;
+}
+
+/* ---------- 5. 发布朋友圈：刘海安全区、标题居中、灰底圆角编辑区 ---------- */
+#moments-container .mo-pub-head {
+    grid-template-columns: 1fr auto 1fr;
+    height: calc(56px + var(--v110-pub-safe)) !important;
+    flex: 0 0 calc(56px + var(--v110-pub-safe)) !important;
+    padding: var(--v110-pub-safe) 14px 0 !important;
+    box-sizing: border-box;
+}
+#moments-container .mo-pub-back { justify-self: start; }
+#moments-container .mo-pub-title {
+    justify-self: center;
+    line-height: 1;
+    white-space: nowrap;
+}
+#moments-container .mo-pub-sent { justify-self: end; }
+#moments-container .mo-pub-body {
+    padding: 16px 16px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+#moments-container .mo-pub-editor {
+    margin: 0 0 18px;
+    padding: 14px 14px 16px;
+    border: 1px solid #EFEFF2;
+    border-radius: 18px;
+    background: #F6F6F7;
+    box-sizing: border-box;
+}
+#moments-container .mo-pub-text {
+    min-height: 118px !important;
+    padding: 2px 2px 8px !important;
+}
+#moments-container .mo-pub-rows {
+    margin-top: 0 !important;
+    border: 1px solid var(--v110-hair) !important;
+    border-radius: 16px !important;
+    background: transparent !important;
+    overflow: hidden;
+}
+#moments-container .mo-pub-row {
+    height: 54px;
+    padding: 0 14px;
+    box-sizing: border-box;
+}
+#moments-container .mo-pub-row:last-child {
+    border-bottom: 0 !important;
+}

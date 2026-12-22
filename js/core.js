@@ -1841,7 +1841,18 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         return ts.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
     };
     let showTimestamp = true;
-    if (settings.timeFormat === 'off') {
+    /* v110：红包、图片、表情包、朋友圈分享这类卡片不显示时间 */
+    const _noTimestampCard = msg.type === 'red-packet'
+        || msg.type === 'sticker'
+        || msg.type === 'moments'
+        || msg.type === 'moment'
+        || msg.type === 'share'
+        || !!msg.image
+        || !!msg.sticker
+        || !!msg.stickerUrl;
+    if (_noTimestampCard) {
+        showTimestamp = false;
+    } else if (settings.timeFormat === 'off') {
         showTimestamp = false;
     } else if (tsMode === 'center') {
         showTimestamp = false;
