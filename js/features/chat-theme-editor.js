@@ -1,7 +1,8 @@
 /* ============================================================
-   v105 · 聊天主题编辑器（Theme Editor）
-   - 独立整屏页：英文 Back 返回 / Apply 应用 / 预设管理
-   - 编辑只作用于「下方完整预览」，点 Apply 才落到真实聊天
+   v112 · 聊天主题编辑器（Theme Editor）
+   - 独立整屏页：英文 Back 返回 / Done 完成
+   - 所有改动静默实时生效；保存预设只是把「当前整套设置」存下来，
+     下次点预设可一键恢复，不再需要额外 Apply
    - 首次进入绝不擅自替换默认美化（没有 applied 记录就保持原样）
    - 连点聊天界面 5 下 = 恢复默认美化
    数据：DRAFT / APPLIED / PRESETS（AppStore）
@@ -14,6 +15,7 @@
     var PRESET_KEY = 'OVO_CHAT_THEME_PRESETS_V1';
 
     var DEFAULTS = {
+        chatBg: '#F7F4FB',
         topOpacity: 0.94, topColor: '#FFFFFF', topBC: '#E7E2EE', topBW: 0, topRT: 0, topRB: 0,
         topPadY: 10, topPadX: 14,
         backSize: 18, backColor: '#1C1C1E', menuSize: 18, menuColor: '#1C1C1E',
@@ -29,6 +31,9 @@
     };
 
     var GROUPS = [
+        { title: '聊天背景', items: [
+            { k: 'chatBg', label: '背景颜色', type: 'color' }
+        ] },
         { title: '顶部背景', items: [
             { k: 'topOpacity', label: '背景透明度', type: 'range', min: 0, max: 1, step: 0.01 },
             { k: 'topColor', label: '背景颜色', type: 'color' },
@@ -117,6 +122,7 @@
     var presets = [];
     var originalIconHTML = {};
     var saveTimer = null;
+    var liveTimer = null;
     var pageBuilt = false;
     var modalBuilt = false;
     var palette = [];
@@ -147,10 +153,18 @@
         if (draft && typeof draft === 'object') {
             theme = Object.assign({}, DEFAULTS, draft.theme || {});
             icons = draft.icons || {};
+        } else {
+            var appliedNow = readStore(APPLIED_KEY);
+            if (appliedNow && appliedNow.theme) {
+                theme = Object.assign({}, DEFAULTS, appliedNow.theme);
+                icons = appliedNow.icons || {};
+            }
         }
         applied = readStore(APPLIED_KEY);
+        if (applied && applied.theme) applied.theme = Object.assign({}, DEFAULTS, applied.theme);
         var list = readStore(PRESET_KEY);
         presets = Array.isArray(list) ? list : [];
+        presets.forEach(function (p) { if (p && p.theme) p.theme = Object.assign({}, DEFAULTS, p.theme); });
     }
 
     function persistDraft() {
@@ -161,8 +175,21 @@
         }, 200);
     }
 
+    /* v112：静默生效。滑杆/色盘连续输入时合并到下一帧，避免整屏聊天反复重排 */
+    function applyLive() {
+        if (liveTimer) return;
+        liveTimer = requestAnimationFrame(function () {
+            liveTimer = null;
+            applied = { theme: Object.assign({}, theme), icons: Object.assign({}, icons) };
+            applyReal(applied.theme, applied.icons);
+            writeStore(APPLIED_KEY, applied);
+        });
+        persistDraft();
+    }
+
     function varMap(t) {
         return {
+            '--vx-chat-bg': t.chatBg,
             '--vx-top-bg': rgba(t.topColor, t.topOpacity),
             '--vx-top-bc': t.topBC,
             '--vx-top-bw': t.topBW + 'px',
@@ -288,6 +315,8 @@
     function syncPreview() {
         var frame = document.querySelector('.vte-frame');
         if (frame) applyVarsTo(frame, theme);
+        var wall = document.querySelector('.vte-wall');
+        if (wall) wall.style.backgroundColor = theme.chatBg || DEFAULTS.chatBg;
         var ph = document.querySelector('[data-vte-ico-ph]');
         if (ph) ph.textContent = theme.inputPh || '';
         fillPreviewIcons();
@@ -296,9 +325,9 @@
 
     function setIcon(slotId, dataUrl) {
         if (dataUrl) icons[slotId] = dataUrl; else delete icons[slotId];
-        persistDraft();
         applyPreviewIcons();
         renderIconGrid();
+        applyLive();
     }
 
     /* ---------- 上传压缩 ---------- */
@@ -359,6 +388,9 @@
                 wall = cssOf(bgLayer, 'backgroundImage', 'none');
             }
         } catch (e) { wall = 'none'; }
+        var wallCss = (wall && wall !== 'none')
+            ? ('background:' + wall + ' center/cover no-repeat;')
+            : ('background:' + (theme.chatBg || DEFAULTS.chatBg) + ';');
         var realIn = document.querySelector('.main-chat-area .message.received, #chat-container .message.received');
         var realOut = document.querySelector('.main-chat-area .message.sent, #chat-container .message.sent');
         var inBg = cssOf(realIn, 'backgroundColor', '#E7DFF3');
@@ -369,7 +401,7 @@
         var fontFam = cssOf(realIn, 'fontFamily', 'inherit');
         return '' +
             '<div class="vte-frame">' +
-            '<div class="vte-wall" style="background:' + wall + ' center/cover no-repeat;"></div>' +
+            '<div class="vte-wall" style="' + wallCss + '"></div>' +
             '<div class="vte-top">' +
             '<button class="vte-top-btn vte-back" data-vte-ico="back"></button>' +
             '<div class="vte-name">' + String(name).replace(/</g, '&lt;') + '</div>' +
@@ -406,7 +438,7 @@
             '<div class="vte-topbar">' +
             '<button type="button" class="vte-backbtn">Back</button>' +
             '<div class="vte-title">Theme Editor</div>' +
-            '<div class="vte-topbar-actions"><button type="button" class="vte-applybtn">Apply</button></div>' +
+            '<div class="vte-topbar-actions"><button type="button" class="vte-applybtn">Done</button></div>' +
             '</div>' +
             '<div class="vte-scroll">' +
             '<div class="vte-preview-wrap"><div class="vte-preview-label">Live Preview</div>' +
@@ -416,7 +448,11 @@
             '<section class="vte-sec vte-preset-sec">' +
             '<div class="vte-sec-head"><span>我的预设</span><i class="vte-sec-arrow"></i></div>' +
             '<div class="vte-sec-body"><div class="vte-preset-row" id="vte-preset-row"></div>' +
-            '<button type="button" class="vte-savepreset">保存当前为预设（可命名）</button>' +
+            '<div class="vte-preset-save">' +
+            '<input type="text" class="vte-preset-name" id="vte-preset-name" maxlength="20" placeholder="给这套主题命名（可留空）" autocomplete="off">' +
+            '<button type="button" class="vte-savepreset">保存当前为预设</button>' +
+            '</div>' +
+            '<div class="vte-preset-hint">保存的是当前整套设置，下次点预设即可直接恢复。</div>' +
             '<button type="button" class="vte-resettheme">恢复默认美化（清空已应用主题）</button>' +
             '</div></section>' +
             '</div>' +
@@ -425,7 +461,7 @@
 
         mask.querySelector('.vte-backbtn').addEventListener('click', close);
         mask.querySelector('.vte-open-icons').addEventListener('click', openIconModal);
-        mask.querySelector('.vte-applybtn').addEventListener('click', doApply);
+        mask.querySelector('.vte-applybtn').addEventListener('click', close);
         mask.querySelector('.vte-savepreset').addEventListener('click', savePreset);
         mask.querySelector('.vte-resettheme').addEventListener('click', resetAll);
         mask.querySelector('.vte-preset-sec .vte-sec-head').addEventListener('click', function () {
@@ -480,7 +516,7 @@
                 theme[it.k] = input.value;
                 row.querySelector('.vte-row-val').textContent = input.value.toUpperCase();
                 syncPreview();
-                persistDraft();
+                applyLive();
             });
             return row;
         }
@@ -491,7 +527,7 @@
             ti.addEventListener('input', function () {
                 theme[it.k] = ti.value;
                 syncPreview();
-                persistDraft();
+                applyLive();
             });
             return row;
         }
@@ -505,7 +541,7 @@
             var nv = it.step < 1 ? Math.round(Number(ri.value) * 100) + '%' : ri.value + (it.unit || '');
             row.querySelector('.vte-row-val').textContent = nv;
             syncPreview();
-            persistDraft();
+            applyLive();
         });
         return row;
     }
@@ -544,18 +580,21 @@
     }
 
     function savePreset() {
-        var name = (window.prompt('给这套主题起个名字', '主题 ' + (presets.length + 1)) || '').trim();
-        if (!name) return;
+        var input = document.getElementById('vte-preset-name');
+        var name = input ? String(input.value || '').trim() : '';
+        if (!name) name = '主题 ' + (presets.length + 1);
+        name = name.slice(0, 20);
         presets.push({
             id: Date.now(),
-            name: name.slice(0, 20),
+            name: name,
             theme: Object.assign({}, theme),
             icons: Object.assign({}, icons)
         });
         if (presets.length > 12) presets.shift();
         writeStore(PRESET_KEY, presets);
+        if (input) input.value = '';
         renderPresets();
-        toast('已保存预设「' + name.slice(0, 20) + '」');
+        toast('已保存预设「' + name + '」');
     }
 
     function doApply() {
@@ -610,7 +649,7 @@
         mask.innerHTML =
             '<div class="vte-icon-sheet">' +
             '<div class="vte-icon-head"><span>图标与图片</span><button type="button" class="vte-icon-close">完成</button></div>' +
-            '<div class="vte-icon-hint">先批量上传图片，选中一张，再点下面任意图标替换；每个图标可单独恢复默认。改完记得点右上角 Apply。</div>' +
+            '<div class="vte-icon-hint">先批量上传图片，选中一张，再点下面任意图标替换；每个图标可单独恢复默认。图标改动也会实时生效。</div>' +
             '<div class="vte-icon-palette" id="vte-icon-palette"></div>' +
             '<div class="vte-icon-upload-row"><label class="vte-icon-upload">批量上传<input type="file" accept="image/*" multiple id="vte-icon-file"></label>' +
             '<span class="vte-icon-palette-tip" id="vte-icon-tip">未选择图片</span></div>' +
@@ -752,7 +791,7 @@
         resetAll: function () { resetAll(); },
         getTheme: function () { return Object.assign({}, theme); },
         getApplied: function () { return applied ? JSON.parse(JSON.stringify(applied)) : null; },
-        setTheme: function (patch) { Object.assign(theme, patch); syncPreview(); persistDraft(); },
+        setTheme: function (patch) { Object.assign(theme, patch); syncPreview(); applyLive(); },
         presets: function () { return presets.slice(); }
     };
 

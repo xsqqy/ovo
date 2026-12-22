@@ -5,6 +5,7 @@
     const KEY_POS      = 'callWindowPos';
     const KEY_SIZE     = 'callWindowSize';
     const KEY_PILL_POS = 'callPillPos';
+    const KEY_STATE    = 'ovo_call_session_v1';
     const BG_LF_KEY    = 'callBgImageData';
 
     const S = {
@@ -30,6 +31,22 @@
     };
 
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    /* v112：通话会话落盘。切后台/锁屏/页面被系统回收后，回来仍能接着显示。 */
+    function persistCallState() {
+        try {
+            if (!S.active) { AppStore.removeItem(KEY_STATE); return; }
+            if (S.startTime) S.elapsed = Math.max(S.elapsed || 0, Date.now() - S.startTime);
+            AppStore.setItem(KEY_STATE, JSON.stringify({
+                active: true,
+                startTime: S.startTime || null,
+                elapsed: S.elapsed || 0,
+                minimized: !!S.minimized,
+                isPartnerCall: !!S.isPartnerCall,
+                savedAt: Date.now()
+            }));
+        } catch (e) { }
+    }
 
     function loadBg() {
         if (!window.localforage) return;
@@ -616,6 +633,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         if (!S.enabled) return;
         S.active = true; S.startTime = null; S.elapsed = 0;
         S.minimized = false; S.isPartnerCall = !!isPartner; S.immersive = false;
+        persistCallState();
         document.getElementById('call-window')?.classList.remove('immersive');
 
         ['call-inc-avatar','call-conn-avatar','call-win-avatar','call-mini-av'].forEach(fillAv);
@@ -653,6 +671,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
                 ];
                 const lbl = rejectLabels[Math.floor(Math.random() * rejectLabels.length)];
                 sendCallEvent('fa-phone-slash', lbl, null);
+                persistCallState();
                 if (typeof showNotification === 'function')
                     showNotification(lbl, 'info', 3000);
             }, rejectDelay);
@@ -660,6 +679,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
             S.connectingTimer = setTimeout(() => {
                 if (!S.active) return;
                 S.startTime = Date.now();
+                persistCallState();
                 if (conn) conn.classList.remove('visible');
                 if (body) body.style.display = '';
                 tick();
@@ -671,6 +691,7 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         if (!S.active) return;
         const dur = S.elapsed;
         S.active = false; S.startTime = null;
+        persistCallState();
         cancelAnimationFrame(S.timerRAF);
         clearTimeout(S.connectingTimer); clearTimeout(S.incomingTimer);
 
@@ -693,6 +714,89 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
             showNotification(`通话结束 · ${fmt(dur)}`, 'info', 3000);
         else if (typeof showNotification === 'function' && dur <= 1500 && dur > 0)
             showNotification('通话已挂断', 'info', 2000);
+    }
+
+    function restoreCallSession() {
+        var snap = null;
+        try { snap = JSON.parse(AppStore.getItem(KEY_STATE) || 'null'); } catch (e) { snap = null; }
+        if (!snap || !snap.active) return;
+
+        var age = Date.now() - (Number(snap.savedAt) || 0);
+        /* 系统回收/长时间离线：按最后一次心跳收尾，并留下通话记录 */
+        if (age > 6 * 3600 * 1000) {
+            S.active = false; S.startTime = null;
+            AppStore.removeItem(KEY_STATE);
+            if (typeof sendCallMsg === 'function') sendCallMsg(Number(snap.elapsed) || 0);
+            return;
+        }
+        /* 还在“连接中”就离开很久：视为已挂断/未接通，不留一个永远转圈的窗口 */
+        if (!snap.startTime && age > 45 * 1000) {
+            S.active = false; S.startTime = null;
+            AppStore.removeItem(KEY_STATE);
+            if (typeof sendCallEvent === 'function') sendCallEvent('fa-phone-slash', '通话未接通', null);
+            return;
+        }
+
+        S.active = true;
+        S.startTime = snap.startTime ? Number(snap.startTime) : null;
+        S.elapsed = snap.startTime ? Math.max(0, Date.now() - S.startTime) : (Number(snap.elapsed) || 0);
+        S.minimized = !!snap.minimized;
+        S.isPartnerCall = !!snap.isPartnerCall;
+
+        ['call-inc-avatar','call-conn-avatar','call-win-avatar','call-mini-av'].forEach(fillAv);
+        ['call-conn-name','call-win-name','call-mini-name'].forEach(fillNm);
+        applyBg(); positionWindow();
+
+        var win = document.getElementById('call-window');
+        var body = document.getElementById('call-window-body');
+        var conn = document.getElementById('call-connecting-state');
+        var timerEl = document.getElementById('call-timer-display');
+        if (S.minimized) {
+            if (win) win.classList.remove('visible');
+            var pill = document.getElementById('call-mini-pill');
+            if (pill) { pill.classList.add('visible'); positionPill(); }
+        } else if (win) {
+            win.classList.add('visible');
+            document.getElementById('call-mini-pill')?.classList.remove('visible');
+        }
+
+        if (S.startTime) {
+            if (conn) conn.classList.remove('visible');
+            if (body) body.style.display = '';
+            if (timerEl) timerEl.textContent = fmt(S.elapsed);
+            cancelAnimationFrame(S.timerRAF);
+            tick();
+        } else {
+            if (conn) conn.classList.add('visible');
+            if (body) body.style.display = 'none';
+            if (timerEl) timerEl.textContent = '连接中';
+            clearTimeout(S.connectingTimer);
+            S.connectingTimer = setTimeout(function () {
+                if (!S.active || S.startTime) return;
+                S.startTime = Date.now();
+                persistCallState();
+                if (conn) conn.classList.remove('visible');
+                if (body) body.style.display = '';
+                tick();
+            }, 1600);
+        }
+        persistCallState();
+    }
+
+    function resumeCallOnForeground() {
+        if (S.active) {
+            if (S.startTime) S.elapsed = Math.max(S.elapsed || 0, Date.now() - S.startTime);
+            if (S.minimized) {
+                var pill = document.getElementById('call-mini-pill');
+                if (pill) { pill.classList.add('visible'); positionPill(); }
+            } else {
+                restoreWindow();
+            }
+            if (S.startTime) tick();
+            persistCallState();
+            return;
+        }
+        restoreCallSession();
     }
 
     function showIncomingCall() {
@@ -798,12 +902,14 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         document.getElementById('call-window')?.classList.remove('visible');
         const pill = document.getElementById('call-mini-pill');
         if (pill) { pill.classList.add('visible'); positionPill(); }
+        persistCallState();
     }
     function restoreWindow() {
         S.minimized = false;
         const win = document.getElementById('call-window');
         if (win) { positionWindow(); win.classList.add('visible'); }
         document.getElementById('call-mini-pill')?.classList.remove('visible');
+        persistCallState();
     }
 
     function toggleImmersive() {
@@ -984,17 +1090,15 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
     window.callFeature = { startCall, endCall, showIncomingCall, restoreWindow, minimizeWindow };
 
     // 页面刷新/关闭时，如果正在通话则自动挂断并保存记录
-    window.addEventListener('beforeunload', function() {
-        if (S.active) {
-            const dur = S.elapsed;
-            S.active = false; S.startTime = null;
-            cancelAnimationFrame(S.timerRAF);
-            clearTimeout(S.connectingTimer); clearTimeout(S.incomingTimer);
-            sendCallMsg(dur);
-            // 确保同步保存，不依赖 throttledSaveData 的 500ms 延迟
-            if (typeof window._backupCriticalData === 'function') {
-                window._backupCriticalData();
-            }
+    /* v112：切后台/息屏只做快照，不主动挂断。
+       回来时：会话仍在 → 还原通话窗口；会话已收尾 → 保留已写入的通话记录。 */
+    window.addEventListener('beforeunload', persistCallState);
+    window.addEventListener('pagehide', persistCallState);
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+            persistCallState();
+        } else {
+            setTimeout(resumeCallOnForeground, 80);
         }
     });
 
@@ -1003,6 +1107,10 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         injectHTML();
         bindEvents();
         loadBg();
+        setTimeout(function () {
+            if (!S.enabled) { AppStore.removeItem(KEY_STATE); return; }
+            resumeCallOnForeground();
+        }, 260);
 
         const late = () => {
             injectToolbarBtn();

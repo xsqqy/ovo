@@ -2210,6 +2210,10 @@
         }, 100);
     };
 
+    /* v112：openApp('moments') 走的旧入口找 window.showMoments，实际实现叫 showMomentsPage，
+       之前会 404 掉进 moments.html 兜底；这里补一个别名，保证桌面图标能打开朋友圈。 */
+    window.showMoments = window.showMomentsPage;
+
     window.hideMomentsPage = function() {
         const momentsContainer = document.getElementById('moments-container');
         const homeContainer = document.getElementById('home-container');
@@ -4098,6 +4102,8 @@
             d.addEventListener('click', function () { window.switchAppsPage(i); });
             dots.appendChild(d);
         });
+        /* v112：加号只在长按进入编辑态后出现，平时不占分页条 */
+        if (!deskEditing) return;
         const add = document.createElement('button');
         add.type = 'button';
         add.className = 'apps-dot apps-dot-add';
@@ -4483,6 +4489,7 @@
         deskEditing = !!on;
         const pager = oqPager();
         if (pager) pager.classList.toggle('is-editing', deskEditing);
+        oqRenderDots();
         oqSyncWidgetBadges();
     }
 
@@ -4979,6 +4986,9 @@
     }
 
     /* ---------- 手势 ---------- */
+    let oqEmptyTimer = 0;
+    let oqEmptyXY = null;
+
     function oqOnDown(e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (!deskLayout) oqInitLayout();
@@ -5008,6 +5018,19 @@
                 oqTapEmpty = true;
             } else {
                 oqTapEmpty = false;
+                /* v112：长按桌面空白，才进入编辑态并露出加页按钮 */
+                oqEmptyXY = { x: x, y: y };
+                clearTimeout(oqEmptyTimer);
+                oqEmptyTimer = setTimeout(function () {
+                    const p = oqEmptyXY;
+                    oqEmptyXY = null;
+                    if (!p || deskEditing) return;
+                    if (oqPan && oqPan.active) return;
+                    oqSetEditing(true);
+                    /* 长按抬手后浏览器仍会派发 click，若不抑制会立刻退出编辑态，加号一闪就没 */
+                    deskSuppressClick = true;
+                    setTimeout(function () { deskSuppressClick = false; }, 420);
+                }, 420);
             }
             oqPan = { x: x, y: y, dx: 0, page: deskLayout.page, active: false, t0: Date.now() };
         }
@@ -5033,6 +5056,11 @@
     function oqMoveApply(e) {
         const x = e.clientX;
         const y = e.clientY;
+        if (oqEmptyXY && (Math.abs(x - oqEmptyXY.x) > 44 || Math.abs(y - oqEmptyXY.y) > 44)) {
+            clearTimeout(oqEmptyTimer);
+            oqEmptyTimer = 0;
+            oqEmptyXY = null;
+        }
         /* v105：长按期间轻微抖动不再直接取消（原来 10px 就断，特别难按）；
            只有真的横滑起手（pan 生效）或大距离移动才取消 */
         if (oqPress && (Math.abs(x - oqPress.x) > 44 || Math.abs(y - oqPress.y) > 44)) {
@@ -5053,6 +5081,9 @@
                 oqPan.active = true;
                 clearTimeout(oqPressTimer);
                 oqPress = null;
+                clearTimeout(oqEmptyTimer);
+                oqEmptyTimer = 0;
+                oqEmptyXY = null;
             }
             if (oqPan.active) {
                 let d = dx;
@@ -5065,6 +5096,9 @@
 
     function oqOnUp(e) {
         clearTimeout(oqPressTimer);
+        clearTimeout(oqEmptyTimer);
+        oqEmptyTimer = 0;
+        oqEmptyXY = null;
         oqPress = null;
         if (deskDrag) { oqFinishDrag(e); return; }
         if (oqPan) {
@@ -5114,6 +5148,9 @@
         }, { passive: false });
         pager.addEventListener('pointerup', oqOnUp);
         pager.addEventListener('pointercancel', function (e) {
+            clearTimeout(oqEmptyTimer);
+            oqEmptyTimer = 0;
+            oqEmptyXY = null;
             if (deskDrag) oqFinishDrag(e);
             else { oqPan = null; oqPress = null; }
         });

@@ -1,0 +1,231 @@
+/* ============================================================
+   v112 · 气泡字体色 / 主题静默生效 / 刘海屏与键盘高度收口
+   ------------------------------------------------------------
+   1. 双方气泡字体颜色（加在气泡背景、边框色之后）
+   2. 主题编辑器不再吃掉顶部安全区
+   3. 聊天背景颜色可独立调
+   4. 主题编辑器、头像/备注、朋友圈全屏面板统一刘海与底部安全区
+   5. 键盘弹起时这些全屏层的可视高度跟随 visualViewport
+   ============================================================ */
+
+/* ---------- 1. 双方气泡字体颜色 ---------- */
+html[data-bz="1"] body .message-sent,
+html[data-bz="1"] body .message-sent.rounded,
+html[data-bz="1"] body .message-sent .message-text,
+html[data-bz="1"] body .message-sent .voice-transcript {
+    color: var(--bz-sent-text, var(--message-sent-text, #ffffff)) !important;
+}
+
+html[data-bz="1"] body .message-received,
+html[data-bz="1"] body .message-received.rounded,
+html[data-bz="1"] body .message-received .message-text,
+html[data-bz="1"] body .message-received .voice-transcript {
+    color: var(--bz-recv-text, var(--message-received-text, #111111)) !important;
+}
+
+/* 编辑器里的实时预览也跟随 */
+html[data-bz="1"] body #css-live-preview .message-sent,
+html[data-bz="1"] body #css-live-preview .message-received {
+    color: var(--bz-sent-text, var(--message-sent-text, #ffffff)) !important;
+}
+
+/* ---------- 2. 主题编辑器：静默生效后仍保留状态栏高度 ---------- */
+html[data-vx-theme="1"] body .header.c2-on .c2-top,
+html[data-vx-theme="1"] body .header .c2-top {
+    padding-top: calc(max(var(--sat, 0px), var(--safe-top-min, 0px)) + var(--vx-tpad-y, 10px)) !important;
+    box-sizing: border-box !important;
+}
+
+/* ---------- 2.5 首页编辑态加页按钮：16px 太小，长按后很难点中 ---------- */
+.apps-dot-add {
+    width: 28px !important;
+    height: 28px !important;
+    margin-left: 8px !important;
+    border: 1px solid rgba(17, 17, 17, .12) !important;
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    font-size: 14px !important;
+    box-shadow: 0 1px 3px rgba(17, 17, 17, .06);
+}
+
+/* ---------- 3. 聊天背景颜色 ---------- */
+html[data-vx-theme="1"] body:not(.home-active) .chat-container,
+html[data-vx-theme="1"] body:not(.home-active) .main-chat-area,
+html[data-vx-theme="1"] body:not(.home-active) #chat-container {
+    background-color: var(--vx-chat-bg, #F7F4FB) !important;
+}
+
+/* ---------- 4. 主题编辑器整屏：刘海 + 键盘可视高度 ---------- */
+.vte-page-mask {
+    height: var(--app-height, 100dvh) !important;
+    bottom: auto !important;
+    overflow: hidden !important;
+}
+
+.vte-page {
+    height: 100% !important;
+    overflow: hidden !important;
+}
+
+.vte-topbar {
+    flex: 0 0 auto !important;
+    padding-top: calc(max(var(--sat, 0px), var(--safe-top-min, 0px)) + 10px) !important;
+    padding-bottom: 10px !important;
+    box-sizing: border-box !important;
+}
+
+.vte-scroll {
+    padding-bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 12px) + 74px) !important;
+    box-sizing: border-box !important;
+}
+
+/* 预设保存：不再用 window.prompt（系统弹框会顶键盘、把页面挤上去） */
+.vte-preset-save {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+.vte-preset-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid rgba(0, 0, 0, .1);
+    border-radius: 13px;
+    background: #FFFFFF;
+    color: #1C1C1E;
+    font: inherit;
+    font-size: 12.5px;
+    outline: none;
+    box-sizing: border-box;
+}
+.vte-preset-name:focus { border-color: rgba(0, 0, 0, .28); }
+.vte-preset-name::placeholder { color: #9A9AA2; }
+.vte-preset-save .vte-savepreset {
+    width: auto !important;
+    flex: 0 0 auto;
+    height: 42px;
+    margin-top: 0 !important;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 13px;
+    background: #1C1C1E;
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+.vte-preset-hint {
+    margin: 8px 0 2px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #9A9AA2;
+}
+
+.vte-icon-sheet {
+    max-height: min(88%, calc(var(--app-height, 100dvh) - 18px)) !important;
+    box-sizing: border-box !important;
+}
+
+/* ---------- 5. 头像 / 备注弹层：贴底、贴背景，不做悬浮卡片 ---------- */
+.an-page {
+    height: var(--app-height, 100dvh) !important;
+    bottom: auto !important;
+}
+
+/* v106 的 .an-top 只读 env()，桌面/PWA 某些版本会拿到 0；统一走站点安全区变量 */
+.an-page .an-top {
+    padding-top: calc(max(var(--sat, 0px), var(--safe-top-min, 0px)) + 10px) !important;
+    box-sizing: border-box !important;
+}
+
+.an-page .an-scroll {
+    padding-bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 12px) + 30px) !important;
+}
+
+.an-modal-mask {
+    height: var(--app-height, 100dvh) !important;
+    top: 0 !important;
+    bottom: auto !important;
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    background: #F8F7FA !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    overflow: hidden !important;
+}
+
+.an-modal {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+    overflow: hidden !important;
+}
+
+.an-modal-head {
+    flex: 0 0 auto !important;
+    padding-top: calc(max(var(--sat, 0px), var(--safe-top-min, 0px)) + 14px) !important;
+    padding-bottom: 14px !important;
+    box-sizing: border-box !important;
+    background: #FFFFFF !important;
+}
+
+.an-modal-body {
+    padding-bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 16px) + 14px) !important;
+    background: #F8F7FA !important;
+    box-sizing: border-box !important;
+}
+
+/* ---------- 6. 朋友圈：新版顶栏、相册页、底部列表 ---------- */
+#moments-container .mo-topbar,
+.moments-container .mo-topbar {
+    height: auto !important;
+    min-height: 56px;
+    padding-top: calc(max(var(--sat, 0px), var(--safe-top-min, 0px)) + 6px) !important;
+    padding-bottom: 6px !important;
+    box-sizing: border-box !important;
+    background: #FFFFFF !important;
+}
+
+.moments-container .album-header {
+    padding-top: calc(max(var(--sat, 0px), var(--safe-top-min, 0px)) + 12px) !important;
+    box-sizing: border-box !important;
+}
+
+.moments-container .publish-header {
+    padding-top: calc(max(var(--sat, 0px), var(--safe-top-min, 0px)) + 12px) !important;
+    box-sizing: border-box !important;
+}
+
+.moments-container .moments-list {
+    padding-bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 12px) + 18px) !important;
+    box-sizing: border-box !important;
+}
+
+.moments-container .notification-detail-body,
+.moments-container .search-body,
+.moments-container .album-body,
+.moments-container .collection-body,
+.moments-container .beautify-body,
+.moments-container .visitor-list {
+    padding-bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 12px) + 18px) !important;
+    box-sizing: border-box !important;
+}
+
+/* 朋友圈的旧发布浮层（新版已走独立页，这里兜底） */
+.moments-container .publish-panel {
+    height: var(--app-height, 100dvh) !important;
+    bottom: auto !important;
+}
+
+/* 阅读全文 / 详情类浮层底部操作条 */
+.moments-container .moment-detail-actions,
+.moments-container .comment-input-bar {
+    padding-bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 8px) + 4px) !important;
+    box-sizing: border-box !important;
+}

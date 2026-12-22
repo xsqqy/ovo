@@ -11,6 +11,8 @@
         sentBg: '#D9CEE5',
         recvBorder: '#D9CEE5',
         sentBorder: '#D9CEE5',
+        recvText: '',
+        sentText: '',
         padY: 6,
         fontSize: 17,
         radiusRecv: 9,
@@ -32,6 +34,18 @@
         return window.settings;
     }
 
+    /* v112：首次加入字体色时沿用已有消息气泡的真实颜色，避免升级瞬间换色 */
+    function fallbackText(side) {
+        var sent = side === 'sent';
+        try {
+            var root = getComputedStyle(document.documentElement);
+            var varName = sent ? '--message-sent-text' : '--message-received-text';
+            var fromVar = root.getPropertyValue(varName).trim();
+            if (isHex(normHex(fromVar))) return normHex(fromVar).toLowerCase();
+        } catch (e) { }
+        return sent ? '#ffffff' : '#111111';
+    }
+
     function save() {
         try {
             if (typeof window.throttledSaveData === 'function') window.throttledSaveData();
@@ -46,6 +60,8 @@
         Object.keys(DEFAULTS).forEach(function (k) {
             if (o[k] === undefined || o[k] === null || o[k] === '') o[k] = DEFAULTS[k];
         });
+        if (!o.recvText) o.recvText = fallbackText('recv');
+        if (!o.sentText) o.sentText = fallbackText('sent');
         o.padY = Number(o.padY); o.fontSize = Number(o.fontSize);
         o.radiusRecv = Number(o.radiusRecv); o.radiusSent = Number(o.radiusSent);
         o.weight = Number(o.weight);
@@ -83,6 +99,8 @@
         r.style.setProperty('--bz-recv-bg', o.recvBg);
         r.style.setProperty('--bz-sent-border', o.sentBorder);
         r.style.setProperty('--bz-recv-border', o.recvBorder);
+        r.style.setProperty('--bz-sent-text', o.sentText);
+        r.style.setProperty('--bz-recv-text', o.recvText);
         r.style.setProperty('--bz-pad-y', o.padY + 'px');
         r.style.setProperty('--bz-size', o.fontSize + 'px');
         r.style.setProperty('--bz-weight', String(o.weight));
@@ -268,7 +286,7 @@
 
     function syncAll() {
         Object.keys(DEFAULTS).forEach(function (k) {
-            if (/^(recv|sent)(Bg|Border)$/.test(k)) paintKey(k);
+            if (/^(recv|sent)(Bg|Border|Text)$/.test(k)) paintKey(k);
         });
         syncSliders();
         paintAvatarUI();

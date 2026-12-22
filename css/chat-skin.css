@@ -1,0 +1,234 @@
+/* ============================================================
+   chat-skin.css · 聊天界面全局换肤契约（v112）
+   ------------------------------------------------------------
+   启用方式：给 <body> 加 class="chat-skin"，然后在同一层覆盖 --cs-*。
+   该文件默认不启用，不改变现有 O_Q / TvT 外观。
+
+   只给下面这些类名和变量，就能独立写出一整套聊天美化：
+   容器   .chat-container  .main-chat-area
+   顶栏   .header.c2-on  .c2-top  .c2-back  .c2-more  .c2-name
+   消息   .message-wrapper.sent/.received  .message-sent/.message-received
+          .message-content-wrapper  .message-avatar  .message-meta  .timestamp
+          .reply-indicator  .message-image  .voice-message-bubble  .red-packet-card
+   输入   .input-area-wrapper  .input-area  #message-input  #send-btn
+          #attachment-btn  #collapse-expand-btn
+   弹层   #chat-modal  .modal  .modal-content  .modal-title  .modal-buttons
+   ============================================================ */
+
+body.chat-skin {
+    --cs-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Segoe UI", sans-serif;
+    --cs-chat-bg: #F7F4FB;
+    --cs-wallpaper: none;
+    --cs-header-bg: #FBFAFE;
+    --cs-header-border: rgba(60, 45, 80, .06);
+    --cs-header-text: #1C1C1E;
+    --cs-header-name-size: 15px;
+    --cs-icon-color: #1C1C1E;
+    --cs-icon-size: 18px;
+
+    --cs-sent-bg: #D9CEE5;
+    --cs-sent-text: #2B2431;
+    --cs-sent-border: #D9CEE5;
+    --cs-sent-radius: 9px;
+    --cs-recv-bg: #D9CEE5;
+    --cs-recv-text: #2B2431;
+    --cs-recv-border: #D9CEE5;
+    --cs-recv-radius: 9px;
+    --cs-bubble-font-size: 17px;
+    --cs-bubble-weight: 400;
+    --cs-bubble-line-height: 1.35;
+    --cs-bubble-pad-y: 6px;
+    --cs-bubble-pad-x: 11px;
+    --cs-bubble-shadow: none;
+
+    --cs-avatar-size: 34px;
+    --cs-avatar-radius: 10px;
+    --cs-time-color: #9C97A6;
+    --cs-time-size: 11.5px;
+    --cs-divider-color: #E8E5EC;
+
+    --cs-input-bg: #F1F0F3;
+    --cs-input-text: #1C1C1E;
+    --cs-input-placeholder: #ADA6B8;
+    --cs-input-border: #F1F0F3;
+    --cs-input-radius: 999px;
+    --cs-send-bg: #E4E2E8;
+    --cs-send-icon: #7A7385;
+    --cs-tool-icon: #1C1C1E;
+
+    --cs-card-bg: #FFFFFF;
+    --cs-card-text: #1C1C1E;
+    --cs-card-border: rgba(0, 0, 0, .06);
+    --cs-card-radius: 16px;
+    --cs-quote-bg: rgba(60, 45, 80, .06);
+    --cs-quote-text: #6E6678;
+    --cs-quote-border: rgba(60, 45, 80, .16);
+}
+
+body.chat-skin,
+body.chat-skin .main-chat-area,
+body.chat-skin .chat-container {
+    font-family: var(--cs-font) !important;
+    background-color: var(--cs-chat-bg) !important;
+    background-image: var(--cs-wallpaper) !important;
+    background-size: cover !important;
+    background-position: center !important;
+}
+
+body.chat-skin .header.c2-on {
+    background: var(--cs-header-bg) !important;
+    border-bottom: 1px solid var(--cs-header-border) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body.chat-skin .c2-name {
+    color: var(--cs-header-text) !important;
+    font-size: var(--cs-header-name-size) !important;
+}
+
+body.chat-skin #c2-back,
+body.chat-skin #c2-back svg path,
+body.chat-skin #c2-more,
+body.chat-skin #c2-more svg circle {
+    color: var(--cs-icon-color) !important;
+    fill: var(--cs-icon-color) !important;
+}
+
+body.chat-skin #c2-back svg,
+body.chat-skin #c2-more svg {
+    width: var(--cs-icon-size) !important;
+    height: var(--cs-icon-size) !important;
+}
+
+body.chat-skin .message-sent,
+body.chat-skin .message-sent.rounded {
+    background: var(--cs-sent-bg) !important;
+    color: var(--cs-sent-text) !important;
+    border: 1px solid var(--cs-sent-border) !important;
+    border-radius: var(--cs-sent-radius) !important;
+    box-shadow: var(--cs-bubble-shadow) !important;
+}
+
+body.chat-skin .message-received,
+body.chat-skin .message-received.rounded {
+    background: var(--cs-recv-bg) !important;
+    color: var(--cs-recv-text) !important;
+    border: 1px solid var(--cs-recv-border) !important;
+    border-radius: var(--cs-recv-radius) !important;
+    box-shadow: var(--cs-bubble-shadow) !important;
+}
+
+body.chat-skin .message-sent,
+body.chat-skin .message-received {
+    font-size: var(--cs-bubble-font-size) !important;
+    font-weight: var(--cs-bubble-weight) !important;
+    line-height: var(--cs-bubble-line-height) !important;
+    padding: var(--cs-bubble-pad-y) var(--cs-bubble-pad-x) !important;
+}
+
+body.chat-skin .message-avatar {
+    width: var(--cs-avatar-size) !important;
+    height: var(--cs-avatar-size) !important;
+    border-radius: var(--cs-avatar-radius) !important;
+    overflow: hidden !important;
+}
+
+body.chat-skin .message-avatar img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+}
+
+body.chat-skin .message-meta .timestamp,
+body.chat-skin .timestamp {
+    color: var(--cs-time-color) !important;
+    font-size: var(--cs-time-size) !important;
+}
+
+body.chat-skin .timestamp-separator,
+body.chat-skin .date-divider {
+    color: var(--cs-time-color) !important;
+    border-color: var(--cs-divider-color) !important;
+}
+
+body.chat-skin .reply-indicator {
+    background: var(--cs-quote-bg) !important;
+    color: var(--cs-quote-text) !important;
+    border-left-color: var(--cs-quote-border) !important;
+}
+
+body.chat-skin .message-image,
+body.chat-skin .message-image img {
+    border-radius: var(--cs-card-radius) !important;
+}
+
+body.chat-skin .red-packet-card,
+body.chat-skin .survey-card,
+body.chat-skin .avreq-card {
+    background: var(--cs-card-bg) !important;
+    color: var(--cs-card-text) !important;
+    border-color: var(--cs-card-border) !important;
+    border-radius: var(--cs-card-radius) !important;
+}
+
+body.chat-skin .input-area-wrapper {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+body.chat-skin .input-area {
+    background: var(--cs-input-bg) !important;
+    border: 1px solid var(--cs-input-border) !important;
+    border-radius: var(--cs-input-radius) !important;
+    box-shadow: none !important;
+}
+
+body.chat-skin #message-input,
+body.chat-skin .message-input {
+    color: var(--cs-input-text) !important;
+    font-family: var(--cs-font) !important;
+}
+
+body.chat-skin #message-input::placeholder,
+body.chat-skin .message-input::placeholder {
+    color: var(--cs-input-placeholder) !important;
+}
+
+body.chat-skin #send-btn {
+    background: var(--cs-send-bg) !important;
+    color: var(--cs-send-icon) !important;
+}
+
+body.chat-skin #attachment-btn,
+body.chat-skin #collapse-expand-btn {
+    color: var(--cs-tool-icon) !important;
+}
+
+body.chat-skin #send-btn i,
+body.chat-skin #attachment-btn i,
+body.chat-skin #collapse-expand-btn i {
+    font-size: var(--cs-icon-size) !important;
+}
+
+body.chat-skin #chat-modal .modal-content,
+body.chat-skin #chat-modal .cs-card,
+body.chat-skin .modal .modal-content {
+    background: var(--cs-card-bg) !important;
+    color: var(--cs-card-text) !important;
+    border-color: var(--cs-card-border) !important;
+    border-radius: var(--cs-card-radius) !important;
+}
+
+body.chat-skin .modal-title,
+body.chat-skin .cs-group-label {
+    color: var(--cs-header-text) !important;
+}
+
+body.chat-skin .modal-buttons .modal-btn {
+    background: var(--cs-input-bg) !important;
+    color: var(--cs-input-text) !important;
+    border-color: var(--cs-input-border) !important;
+}
