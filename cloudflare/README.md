@@ -348,7 +348,7 @@ OVO Cloud Push is running.
    - 打开 `functions/api/[[path]].js`，把第一行 `WORKER_BASE` 改成你自己的 Worker 地址。
    - App 里的 **Worker 地址**填这个 `https://你的项目名.pages.dev`，访问令牌照旧。
    - 这样 App 只访问 `pages.dev`，由 Pages 在云端转给 Worker；不需要买域名，也不需要给 Worker 绑域名。
-   - 当前示例部署：`https://ovo-love.pages.dev`。`pages.dev` 也可能被部分地区阻断，必须先在不挂代理的手机上打开测试。
+   - 当前示例部署：`https://ovo-private.pages.dev`，已经连接私有仓库 `xsqqy/ovo-private` 的 `main` 分支；以后 push 会自动重新部署。
    - 注意：Pages 只做 API 中转，Worker 和 D1 仍然是独立的一套，每个用户仍然要部署自己的 Worker。
 1. **给 Worker 绑一个自己的域名（长期稳定，但要买域名）**
    - 先把域名添加到 Cloudflare（免费套餐即可）
