@@ -311,7 +311,7 @@ OVO Cloud Push is running.
 2. 进入 **设置 → 数据管理**
 3. 在 **通知与关于** 里找到 **Cloudflare 后台保活**
 4. 点进去，填：
-   - **Worker 地址**：第 7 步的 `https://....workers.dev`
+   - **Worker 地址**：第 7 步的 `https://....workers.dev`；如果用了下面的 Pages 免费中转，填 `https://你的项目.pages.dev`
    - **访问令牌**：第 6 步的 `ovo_...`
 5. 设置发送节奏：
    - 最短间隔：默认 120 分钟
