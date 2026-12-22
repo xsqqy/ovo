@@ -444,9 +444,8 @@
     if (momentsData.length === 0) {
       listEl.innerHTML = `
         <div class="moments-empty-state" style="text-align:center;padding:60px 20px;color:#999;">
-          <div style="font-size:48px;margin-bottom:16px;opacity:0.5;">📝</div>
-          <div style="font-size:16px;margin-bottom:8px;">还没有朋友圈动态</div>
-          <div style="font-size:13px;color:#ccc;">点击右下角 + 按钮发布第一条吧</div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:6px;color:#111;">还没有朋友圈动态</div>
+          <div style="font-size:12px;color:#9a9a9a;">点击顶部「朋友圈」发布第一条</div>
         </div>
       `;
       return;
@@ -529,118 +528,91 @@
   }
 
   function renderMomentCard(m) {
-    // 计算媒体总数（图片+视频）
+    const text = String(m.text || '');
     const mediaItems = [];
-    const imgs = m.images || [];
-    imgs.forEach((img, i) => {
+    (m.images || []).forEach((img, i) => {
       if (img && typeof img === 'string' && !img.startsWith('__IDB_IMG__') && img !== '[图片]') {
         mediaItems.push({ type: 'image', src: img, index: i });
       }
     });
-    if (m.video) mediaItems.push({ type: 'video', src: m.video.cover, url: m.video.url, duration: m.video.duration });
+    if (m.video) mediaItems.push({ type: 'video', src: m.video.cover, url: m.video.url, duration: m.video.duration, id: m.id });
 
-    const totalMedia = mediaItems.length;
-    const gridClass = totalMedia === 1 ? 'cols-1' :
-                      totalMedia === 2 ? 'cols-2' : 'cols-3';
-
-    const imagesHtml = totalMedia > 0 ? `
-      <div class="nine-grid ${gridClass}">
-        ${mediaItems.map((item, i) => {
-          if (item.type === 'video') {
-            return `
-              <div class="grid-item video-item" onclick="MomentsApp.playVideo(${m.id})">
-                <img src="${item.src}" alt="视频" loading="lazy">
-                <span class="video-duration">${item.duration || ''}</span>
-              </div>
-            `;
-          }
-          return `
-            <div class="grid-item" onclick="MomentsApp.openPreview(${m.id}, ${item.index})">
-              <img src="${item.src}" alt="图片" loading="lazy">
-            </div>
-          `;
-        }).join('')}
-      </div>
-    ` : '';
+    const mediaHtml = mediaItems.length ? `
+      <div class="mo-media-row">
+        ${mediaItems.map(item => item.type === 'video' ? `
+          <div class="grid-item video-item mo-media-cell live" onclick="MomentsApp.playVideo(${m.id})">
+            <img src="${item.src}" alt="实况" loading="lazy">
+            <span class="mo-live-mark">实况</span>
+            <span class="video-duration">${item.duration || ''}</span>
+          </div>` : `
+          <div class="grid-item mo-media-cell" onclick="MomentsApp.openPreview(${m.id}, ${item.index})">
+            <img src="${item.src}" alt="图片" loading="lazy">
+          </div>`).join('')}
+      </div>` : '';
 
     const stickerHtml = m.sticker ? `
-      <div class="moment-sticker" data-sticker-url="${encodeURIComponent(m.sticker)}">
+      <div class="moment-sticker mo-sticker" data-sticker-url="${encodeURIComponent(m.sticker)}">
         <img src="${m.sticker}" alt="表情包" loading="lazy">
-      </div>
-    ` : '';
+      </div>` : '';
 
-    const likesHtml = m.likes.length > 0 ? `
-      <div class="like-section">
-        <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-        <span class="like-names">${m.likes.join('，')}</span>
-      </div>
-    ` : '';
+    const mentionsHtml = m.mentions && m.mentions.length ? `<div class="mo-mentions">提到了：${m.mentions.join('、')}</div>` : '';
+    const locationHtml = m.location ? `<div class="mo-location">${m.location}</div>` : '';
 
-    const commentsHtml = m.comments.length > 0 ? `
-      <div class="comment-section">
-        ${m.comments.map((c, idx) => `
-          <div class="comment-item" onclick="MomentsApp.replyToComment(${m.id}, ${idx}, '${c.name}')">
-            <span class="comment-name">${c.name}</span>${c.replyTo ? `<span class="reply-arrow">回复</span><span class="reply-to">${c.replyTo}</span>` : ''}：<span class="comment-text">${c.text}</span>${c.sticker ? `<img class="comment-sticker-img" src="${c.sticker}" alt="表情包" style="max-width:80px;max-height:80px;border-radius:4px;vertical-align:middle;display:inline-block;margin-left:4px;">` : ''}
-          </div>
-        `).join('')}
-      </div>
-    ` : '';
+    const likeNames = Array.isArray(m.likes) ? m.likes.filter(Boolean) : [];
+    const likesHtml = likeNames.length ? `<div class="mo-likes"><b>点赞</b><span>${likeNames.join('、')}</span></div>` : '';
 
-    const interactionHtml = (m.likes.length > 0 || m.comments.length > 0) ? `
-      <div class="interaction-area">
-        <div class="interaction-bubble">
-          ${likesHtml}
-          ${commentsHtml}
-        </div>
-      </div>
-    ` : '';
+    const comments = Array.isArray(m.comments) ? m.comments : [];
+    const commentsHtml = comments.length ? `
+      <div class="mo-comments">
+        ${comments.map((c, idx) => {
+          const friend = (typeof momentsFriends !== 'undefined' ? momentsFriends : []).find(f => f && f.name === c.name);
+          const cAvatar = c.avatar || (friend && friend.avatar) || m.avatar || (c.name === userConfig.name ? 'assets/avatar-me.jpg' : 'assets/avatar-partner.jpg');
+          const cTime = c.time ? formatMomentTime(c.time) : (c.timeText || '');
+          return `
+          <div class="mo-comment" onclick="MomentsApp.replyToComment(${m.id}, ${idx}, '${String(c.name || '').replace(/'/g, "\\'")}')">
+            <img class="mo-comment-avatar" src="${cAvatar}" alt="">
+            <div class="mo-comment-body">
+              <div class="mo-comment-top"><span class="mo-comment-name">${c.name || ''}</span>${c.replyTo ? `<i>回复</i><em>${c.replyTo}</em>` : ''}${c.score !== undefined ? `<b class="mo-score">${c.score}分</b>` : ''}</div>
+              ${cTime ? `<div class="mo-comment-time">${cTime}</div>` : ''}
+              <div class="mo-comment-text">${c.text || ''}${c.sticker ? `<img class="mo-comment-sticker" src="${c.sticker}" alt="表情包">` : ''}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>` : '';
 
-    const likedClass = m.likedByMe ? 'liked' : '';
-    const collectedClass = m.collected ? 'collected' : '';
-
-    const mentionsHtml = m.mentions && m.mentions.length > 0 ? `
-      <div class="moment-mentions">提到了：${m.mentions.join('、')}</div>
-    ` : '';
-
-    const locationHtml = m.location ? `
-      <div class="moment-location">${m.location}</div>
-    ` : '';
+    const likedClass = m.likedByMe ? ' is-liked' : '';
+    const collectedClass = m.collected ? ' is-collected' : '';
 
     return `
-      <div class="moment-card" data-moment-id="${m.id}">
+      <div class="moment-card mo-card" data-moment-id="${m.id}">
         <div class="moment-notification" id="momentNotification-${m.id}" style="display:none;">
           <div class="moment-notification-inner" onclick="MomentsApp.scrollToFirstNotifiedMoment && MomentsApp.scrollToFirstNotifiedMoment()">
             <img class="notification-avatar" src="" alt="">
             <span class="notification-text"></span>
           </div>
         </div>
-        <div class="moment-header">
-          <img class="moment-avatar" src="${m.avatar}" alt="${m.nickname}">
-          <div class="moment-meta">
-            <div class="moment-nickname">${m.nickname}</div>
+        <div class="mo-card-head">
+          <img class="moment-avatar mo-avatar" src="${m.avatar || (m.nickname === userConfig.name ? 'assets/avatar-me.jpg' : 'assets/avatar-partner.jpg')}" alt="${m.nickname || ''}">
+          <div class="mo-card-meta">
+            <div class="moment-nickname">${m.nickname || ''}</div>
             <div class="moment-time">${formatMomentTime(m.time)}</div>
           </div>
-        </div>
-        <div class="moment-content">
-          <div class="moment-text ${m.text.length > 80 ? 'collapsed' : ''}" id="mt-${m.id}">${m.text}</div>
-          ${m.text.length > 80 ? `<div class="moment-text-expand" onclick="MomentsApp.toggleTextExpand(${m.id})">展开</div>` : ''}
-          ${mentionsHtml}
-          ${locationHtml}
-          ${imagesHtml}
-          ${stickerHtml}
-        </div>
-        <div class="moment-actions">
-          <button class="action-btn ${likedClass}" data-like-btn="${m.id}">
-            <svg class="heart-icon" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-          </button>
-          <button class="action-btn" data-comment-btn="${m.id}">
-            <svg class="comment-icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z"/></svg>
-          </button>
-          <button class="action-btn ${collectedClass}" data-collect-btn="${m.id}">
-            <svg class="star-icon" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <button type="button" class="mo-more" onclick="event.stopPropagation();MomentsApp.openEditPanel(${m.id})" aria-label="更多">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
           </button>
         </div>
-        ${interactionHtml}
+        <div class="moment-content mo-card-content">
+          ${text ? `<div class="moment-text ${text.length > 80 ? 'collapsed' : ''}" id="mt-${m.id}">${text}</div>` : ''}
+          ${text.length > 80 ? `<div class="moment-text-expand" onclick="MomentsApp.toggleTextExpand(${m.id})">展开</div>` : ''}
+          ${mentionsHtml}${locationHtml}
+          ${mediaHtml}${stickerHtml}
+        </div>
+        <div class="mo-actions">
+          <button type="button" class="mo-action${likedClass}" data-like-btn="${m.id}">点赞</button>
+          <button type="button" class="mo-action" data-comment-btn="${m.id}">评论</button>
+          <button type="button" class="mo-action${collectedClass}" data-collect-btn="${m.id}">收藏</button>
+        </div>
+        ${likesHtml}${commentsHtml}
       </div>
     `;
   }
@@ -1144,9 +1116,13 @@
     if (momentsFriends.length === 0) await loadMomentsFriends();
 
     // 获取当前会话的字卡库和公共资源
-    const currentReplies = (window._customReplies || []).map(r => String(r || '').trim()).filter(Boolean);
+    let currentReplies = (window._customReplies || []).map(r => String(r || '').trim()).filter(Boolean);
     const kaomojiLibrary = (window._kaomojiLibrary || []).map(k => String(k || '').trim()).filter(Boolean);
     const customEmojis = (window._customEmojis || []).map(e => String(e || '').trim()).filter(Boolean);
+    /* 朋友圈评论不因字卡库为空而静默：给一组克制的默认评论，保证「评论时间」设置始终生效 */
+    if (!currentReplies.length && !kaomojiLibrary.length && !customEmojis.length) {
+      currentReplies = ['好看', '今天心情不错', '这张照片很有感觉', '羡慕'];
+    }
     let _stickerLib = [];
     if (typeof window !== 'undefined' && window._stickerLibrary && Array.isArray(window._stickerLibrary)) {
       _stickerLib = window._stickerLibrary;
@@ -1169,15 +1145,6 @@
     }
 
     if (!anySessionHasReplies && !hasStickers) {
-      const container = document.getElementById('moments-container');
-      if (container) {
-        const hint = container.querySelector('#longPressHint');
-        if (hint) {
-          hint.textContent = '回复库为空，请先到字卡库添加内容';
-          hint.classList.add('active');
-          setTimeout(() => hint.classList.remove('active'), 2000);
-        }
-      }
       return;
     }
 
@@ -1255,7 +1222,9 @@
           m.comments.push({
             name: plan.name,
             text: '',
-            sticker: sticker
+            sticker: sticker,
+            avatar: plan.avatar,
+            time: Date.now()
           });
           showMomentsNotification(plan.name, plan.avatar, 'comment', 1, m.id, '[表情包]', getMomentPreviewImage(m));
           continue;
@@ -1288,7 +1257,9 @@
 
         m.comments.push({
           name: plan.name,
-          text: replyText
+          text: replyText,
+          avatar: plan.avatar,
+          time: Date.now()
         });
         showMomentsNotification(plan.name, plan.avatar, 'comment', 1, m.id, replyText, getMomentPreviewImage(m));
       }
@@ -2142,11 +2113,17 @@
         name: userConfig.name,
         text: text,
         sticker: pendingCommentSticker || undefined,
-        replyTo: replyToName || undefined
+        replyTo: replyToName || undefined,
+        avatar: userConfig.avatar,
+        time: Date.now()
       });
       pendingCommentSticker = null;
       saveMomentsToStorageSync();
       renderMoments();
+      /* 评论对方动态，或在自己动态里回复对方评论，都会继续触发对方回复；直到用户停止回复 */
+      if ((m.nickname && m.nickname !== userConfig.name) || (replyToName && replyToName !== userConfig.name)) {
+        scheduleReplyToMyComment(m.id);
+      }
     }
     closeCommentEmojiPanel();
     closeAllPanels();
@@ -2590,8 +2567,10 @@
     container.querySelector('#publishPanel').classList.add('active');
     container.querySelector('#publishText').value = '';
     container.querySelector('#mentionsText').textContent = '提醒谁看';
-    container.querySelector('#publishMentionsDisplay').style.display = 'none';
-    container.querySelector('#locationText').textContent = '所在位置';
+    var mentionRow = container.querySelector('#publishMentionsDisplay');
+    if (mentionRow) mentionRow.style.display = '';
+    var locText = container.querySelector('#locationText');
+    if (locText) locText.textContent = '所在位置';
     publishPhotoCount = 0;
     publishPhotoBase64List = [];
     publishVideo = null;
@@ -2599,9 +2578,11 @@
     tempMentions = [];
     tempLocation = '';
     const photosContainer = container.querySelector('#publishPhotos');
-    photosContainer.innerHTML = '<div class="add-photo-btn" onclick="MomentsApp.triggerAddPhoto()"></div>';
+    photosContainer.innerHTML = '<button type="button" class="add-photo-btn mo-add-media" onclick="MomentsApp.openMediaChoice()" aria-label="添加图片或实况"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>';
     container.querySelector('#publishVideoArea').style.display = 'none';
     container.querySelector('#publishStickers').style.display = 'none';
+    closeMediaChoice();
+    bindPublishDragDelete();
   }
 
   function triggerAddPhoto() {
@@ -2623,7 +2604,8 @@
     const addBtn = photosContainer.querySelector('.add-photo-btn');
 
     for (let i = 0; i < files.length; i++) {
-      if (publishPhotoCount >= 9) break;
+      /* 图片 + 实况合计最多 9 个 */
+      if (publishPhotoCount >= 9 || (publishVideo && publishPhotoCount >= 8)) break;
       const file = files[i];
       if (!file.type.startsWith('image/')) continue;
 
@@ -2664,6 +2646,11 @@
   function handleVideoUpload(e) {
     const file = e.target.files[0];
     if (!file || !file.type.startsWith('video/')) return;
+    if (publishPhotoCount >= 9 || publishVideo) {
+      if (typeof showNotification === 'function') showNotification('图片和实况合计最多 9 个', 'info');
+      e.target.value = '';
+      return;
+    }
 
     const container = document.getElementById('moments-container');
     if (!container) return;
@@ -2726,12 +2713,13 @@
   }
 
   function removePublishVideo() {
+    const container = document.getElementById('moments-container');
+    const addBtn = container && container.querySelector('#publishPhotos .add-photo-btn');
+    if (addBtn && publishPhotoCount < 9) addBtn.style.display = '';
     if (publishVideo && publishVideo.url) {
       URL.revokeObjectURL(publishVideo.url);
     }
     publishVideo = null;
-    
-    const container = document.getElementById('moments-container');
     if (container) {
       container.querySelector('#publishVideoArea').style.display = 'none';
     }
@@ -2956,10 +2944,9 @@
       }
     }
 
-    // 延迟后系统自动评论（在设定时间内随机回复）
-    var baseSpeed = getReplySpeed(); // 秒
-    var autoReplyDelay = Math.random() * baseSpeed * 1000; // 0 ~ baseSpeed秒之间随机
-    setTimeout(() => {
+    // 延迟后系统自动评论：v107 使用「评论朋友圈时间」区间
+    var autoReplyDelay = msCommentDelay();
+    setTimeout(function () {
       triggerAutoReply(newMoment.id);
     }, autoReplyDelay);
   }
@@ -3161,33 +3148,35 @@
   function openBeautifyPanel() {
     const container = document.getElementById('moments-container');
     if (!container) return;
-    
+
     container.querySelector('#mask').classList.add('active');
     container.querySelector('#beautifyPanel').classList.add('active');
-    container.querySelector('#beautifyName').value = userConfig.name;
-    container.querySelector('#beautifySignature').value = userConfig.signature.replace(/^["']|["']$/g, '');
+
+    const nameEl = container.querySelector('#beautifyName');
+    const sigEl = container.querySelector('#beautifySignature');
+    if (nameEl) nameEl.value = userConfig.name;
+    if (sigEl) sigEl.value = userConfig.signature.replace(/^["']|["']$/g, '');
+
     const avatarPreview = container.querySelector('#beautifyAvatarPreview');
-    avatarPreview.src = userConfig.avatar;
-    avatarPreview.dataset.base64 = userConfig.avatar;
+    if (avatarPreview) {
+      avatarPreview.src = userConfig.avatar;
+      avatarPreview.dataset.base64 = userConfig.avatar;
+    }
     const coverPreview = container.querySelector('#beautifyCoverPreview');
-    coverPreview.src = userConfig.coverImage;
-    coverPreview.dataset.base64 = userConfig.coverImage;
+    if (coverPreview) {
+      coverPreview.src = userConfig.coverImage;
+      coverPreview.dataset.base64 = userConfig.coverImage;
+    }
+
     renderBeautifyFriendsList();
-    // 恢复好友点赞开关状态
     var toggleEl = container.querySelector('#toggleFriendLike');
     if (toggleEl) {
       var friendLikeEnabled = AppStore.getItem('moments_friend_like') === 'true';
       toggleEl.classList.toggle('active', friendLikeEnabled);
     }
-    // 恢复互动设置
-    var speedSlider = container.querySelector('#beautifyReplySpeed');
-    var countMinInput = container.querySelector('#beautifyReplyCountMin');
-    var countMaxInput = container.querySelector('#beautifyReplyCountMax');
-    if (speedSlider) speedSlider.value = AppStore.getItem('moments_reply_speed') || '5';
-    if (countMinInput) countMinInput.value = AppStore.getItem('moments_reply_count_min') || '';
-    if (countMaxInput) countMaxInput.value = AppStore.getItem('moments_reply_count_max') || '';
-    updateSpeedLabel();
-    updateCountLabel();
+    if (window.MomentsV107Settings && window.MomentsV107Settings.fill) {
+      window.MomentsV107Settings.fill();
+    }
   }
 
   function closeBeautifyPanel() {
@@ -3523,23 +3512,25 @@
   async function saveBeautify() {
     const container = document.getElementById('moments-container');
     if (!container) return;
-    
-    const name = container.querySelector('#beautifyName').value.trim();
-    const signature = container.querySelector('#beautifySignature').value.trim();
+
+    if (window.MomentsV107Settings && window.MomentsV107Settings.saveFromPanel) {
+      window.MomentsV107Settings.saveFromPanel();
+    }
+
+    const nameEl = container.querySelector('#beautifyName');
+    const sigEl = container.querySelector('#beautifySignature');
     const avatarPreview = container.querySelector('#beautifyAvatarPreview');
     const coverPreview = container.querySelector('#beautifyCoverPreview');
-    
+
+    const name = nameEl ? nameEl.value.trim() : '';
+    const signature = sigEl ? sigEl.value.trim() : '';
     if (name) userConfig.name = name;
     if (signature) userConfig.signature = signature;
+
     if (avatarPreview && avatarPreview.dataset.base64) {
       userConfig.avatar = avatarPreview.dataset.base64;
-      // 同步更新 Home 页的头像存储
-      if (typeof homeSetGlobal === 'function') {
-        homeSetGlobal('home_avatar_me', avatarPreview.dataset.base64);
-      }
+      if (typeof homeSetGlobal === 'function') homeSetGlobal('home_avatar_me', avatarPreview.dataset.base64);
       AppStore.setItem('home_avatar_me', avatarPreview.dataset.base64);
-      
-      // 同步更新 Home 页的 profile_me
       const profileStr = AppStore.getItem('profile_me');
       if (profileStr) {
         try {
@@ -3548,18 +3539,15 @@
           if (name) profile.name = name;
           if (signature) profile.signature = signature;
           AppStore.setItem('profile_me', JSON.stringify(profile));
-          if (typeof homeSetGlobal === 'function') {
-            homeSetGlobal('profile_me', JSON.stringify(profile));
-          }
+          if (typeof homeSetGlobal === 'function') homeSetGlobal('profile_me', JSON.stringify(profile));
         } catch(e) {}
       }
     }
     if (coverPreview && coverPreview.dataset.base64) {
       userConfig.coverImage = coverPreview.dataset.base64;
-      // 持久化封面背景
       AppStore.setItem('moments_cover', coverPreview.dataset.base64);
     }
-    
+
     await initUserInfo();
     await renderMoments();
     closeBeautifyPanel();
@@ -3612,6 +3600,7 @@
       generateOfflineVisitors();
       startOnlineVisitorTimer();
       updateVisitorBadge();
+      maybeRunDailyAutoPost();
     } catch (e) {
       console.error('MomentsApp init error:', e);
     }
@@ -3714,6 +3703,399 @@
       }
     }
   }
+
+
+  // ============================================================
+  // v107：朋友圈发送逻辑 / 媒体库 / 新的发送页
+  // ============================================================
+  function msGet(key, fallback) {
+    try {
+      var v = AppStore.getItem(key);
+      if (v === null || v === undefined || v === '') return fallback;
+      return v;
+    } catch (e) { return fallback; }
+  }
+  function msNum(key, fallback) {
+    var n = Number(msGet(key, fallback));
+    return isFinite(n) ? n : fallback;
+  }
+  function msJson(key, fallback) {
+    try {
+      var raw = msGet(key, null);
+      if (!raw) return fallback;
+      var out = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      return out === null || out === undefined ? fallback : out;
+    } catch (e) { return fallback; }
+  }
+  function msSet(key, value) {
+    try { AppStore.setItem(key, typeof value === 'string' ? value : JSON.stringify(value)); } catch (e) {}
+  }
+  function msRand(min, max) {
+    min = Number(min); max = Number(max);
+    if (!isFinite(min)) min = 0;
+    if (!isFinite(max)) max = min;
+    if (max < min) { var t = min; min = max; max = t; }
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+  function msPartner() {
+    var name = (typeof getPartnerName === 'function' ? getPartnerName() : '') || '梦角';
+    var avatar = (typeof getPartnerAvatar === 'function' ? getPartnerAvatar() : '') || 'assets/avatar-partner.jpg';
+    return { name: name, avatar: avatar };
+  }
+  function msCommentDelay() {
+    return msRand(msNum('moments_comment_delay_min', 30), msNum('moments_comment_delay_max', 60)) * 1000;
+  }
+  function msReplyDelay() {
+    return msRand(msNum('moments_reply_delay_min', 30), msNum('moments_reply_delay_max', 60)) * 1000;
+  }
+  function msMediaImages() {
+    var list = msJson('moments_media_images', []);
+    return Array.isArray(list) ? list : [];
+  }
+  function msMediaLives() {
+    var list = msJson('moments_media_live', []);
+    return Array.isArray(list) ? list : [];
+  }
+  function msReplyTexts() {
+    var arr = [];
+    try { arr = (window._customReplies || []).slice(); } catch (e) {}
+    try {
+      if (!arr.length && typeof _customReplies !== 'undefined' && Array.isArray(_customReplies)) arr = _customReplies.slice();
+    } catch (e) {}
+    arr = arr.map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+    if (!arr.length) {
+      arr = ['今天天气很好。', '路过一家店，想起了你。', '慢慢走，也是在向前。', '今天也很安静。'];
+    }
+    return arr;
+  }
+  function msPickText() {
+    var arr = msReplyTexts();
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+  function msPickImages(count) {
+    var lib = msMediaImages();
+    if (!lib.length) return [];
+    var out = [];
+    for (var i = 0; i < count && i < 9; i++) {
+      var it = lib[Math.floor(Math.random() * lib.length)];
+      out.push(typeof it === 'string' ? it : (it && (it.src || it.url)) || '');
+    }
+    return out.filter(Boolean);
+  }
+  function msPickLive() {
+    var lib = msMediaLives();
+    if (!lib.length) return null;
+    var it = lib[Math.floor(Math.random() * lib.length)];
+    if (!it) return null;
+    if (typeof it === 'string') return { cover: it, url: it, duration: '0:15' };
+    return { cover: it.cover || '', url: it.url || '', duration: it.duration || '0:15' };
+  }
+  function msPickSticker() {
+    var lib = [];
+    try { if (Array.isArray(window._stickerLibrary)) lib = window._stickerLibrary.slice(); } catch (e) {}
+    lib = lib.filter(Boolean);
+    if (!lib.length) return '';
+    return lib[Math.floor(Math.random() * lib.length)];
+  }
+
+  function maybeRunDailyAutoPost() {
+    if (msGet('moments_auto_enabled', 'true') !== 'true') return;
+    var today = new Date().toISOString().slice(0, 10);
+    if (msGet('moments_auto_day', '') === today) return;
+    msSet('moments_auto_day', today);
+    var count = msRand(msNum('moments_post_min', 1), msNum('moments_post_max', 5));
+    for (var i = 0; i < count; i++) {
+      generatePartnerMoment(i * 900);
+    }
+  }
+  function generatePartnerMoment(delay) {
+    setTimeout(function () {
+      var partner = msPartner();
+      var text = msPickText();
+      var images = [];
+      if (Math.random() * 100 < msNum('moments_image_prob', 40)) {
+        images = msPickImages(msRand(1, msNum('moments_image_count', 3)));
+      }
+      var live = null;
+      if (Math.random() * 100 < msNum('moments_live_prob', 20)) live = msPickLive();
+      var sticker = '';
+      if (Math.random() * 100 < msNum('moments_sticker_prob', 30)) sticker = msPickSticker();
+
+      var newMoment = {
+        id: Date.now() + Math.floor(Math.random() * 999),
+        avatar: partner.avatar,
+        nickname: partner.name,
+        time: Date.now(),
+        text: text,
+        images: images,
+        sticker: sticker || null,
+        video: live,
+        likes: [],
+        likedByMe: false,
+        collected: false,
+        comments: [],
+        mentions: [],
+        location: ''
+      };
+      momentsData.unshift(newMoment);
+      saveMomentsToStorageSync();
+      renderMoments();
+    }, delay || 0);
+  }
+
+  function scheduleReplyToMyComment(momentId) {
+    var delay = msReplyDelay();
+    setTimeout(function () {
+      var m = momentsData.find(function (x) { return x.id === momentId; });
+      if (!m) return;
+      var partner = msPartner();
+      var text = msPickText();
+      m.comments.push({
+        name: partner.name,
+        text: text,
+        avatar: partner.avatar,
+        time: Date.now(),
+        replyTo: userConfig.name
+      });
+      saveMomentsToStorageSync();
+      renderMoments();
+    }, delay);
+  }
+
+  function fillV107Settings() {
+    var pairs = [
+      ['bf-post-min', 'moments_post_min', 1],
+      ['bf-post-max', 'moments_post_max', 5],
+      ['bf-comment-min', 'moments_comment_delay_min', 30],
+      ['bf-comment-max', 'moments_comment_delay_max', 60],
+      ['bf-reply-min', 'moments_reply_delay_min', 30],
+      ['bf-reply-max', 'moments_reply_delay_max', 60],
+      ['bf-sticker-prob', 'moments_sticker_prob', 30],
+      ['bf-sticker-count', 'moments_sticker_count', 1],
+      ['bf-image-prob', 'moments_image_prob', 40],
+      ['bf-image-count', 'moments_image_count', 3],
+      ['bf-live-prob', 'moments_live_prob', 20],
+      ['bf-live-count', 'moments_live_count', 1]
+    ];
+    pairs.forEach(function (p) {
+      var el = document.getElementById(p[0]);
+      if (el) el.value = msNum(p[1], p[2]);
+    });
+    renderMediaLibraries();
+  }
+  function saveV107Settings() {
+    var pairs = [
+      ['bf-post-min', 'moments_post_min', 1],
+      ['bf-post-max', 'moments_post_max', 5],
+      ['bf-comment-min', 'moments_comment_delay_min', 30],
+      ['bf-comment-max', 'moments_comment_delay_max', 60],
+      ['bf-reply-min', 'moments_reply_delay_min', 30],
+      ['bf-reply-max', 'moments_reply_delay_max', 60],
+      ['bf-sticker-prob', 'moments_sticker_prob', 30],
+      ['bf-sticker-count', 'moments_sticker_count', 1],
+      ['bf-image-prob', 'moments_image_prob', 40],
+      ['bf-image-count', 'moments_image_count', 3],
+      ['bf-live-prob', 'moments_live_prob', 20],
+      ['bf-live-count', 'moments_live_count', 1]
+    ];
+    pairs.forEach(function (p) {
+      var el = document.getElementById(p[0]);
+      if (!el) return;
+      var v = Number(el.value);
+      if (!isFinite(v)) v = p[2];
+      var min = Number(el.getAttribute('min'));
+      var max = Number(el.getAttribute('max'));
+      if (isFinite(min)) v = Math.max(min, v);
+      if (isFinite(max)) v = Math.min(max, v);
+      msSet(p[1], String(v));
+    });
+    var minPost = msNum('moments_post_min', 1), maxPost = msNum('moments_post_max', 5);
+    if (maxPost < minPost) msSet('moments_post_max', String(minPost));
+    var minC = msNum('moments_comment_delay_min', 30), maxC = msNum('moments_comment_delay_max', 60);
+    if (maxC < minC) msSet('moments_comment_delay_max', String(minC));
+    var minR = msNum('moments_reply_delay_min', 30), maxR = msNum('moments_reply_delay_max', 60);
+    if (maxR < minR) msSet('moments_reply_delay_max', String(minR));
+  }
+
+  function renderMediaLibraries() {
+    var imgGrid = document.getElementById('bf-image-grid');
+    if (imgGrid) {
+      var imgs = msMediaImages();
+      imgGrid.innerHTML = imgs.length ? imgs.map(function (it, i) {
+        var src = typeof it === 'string' ? it : (it && (it.src || it.url)) || '';
+        return '<div class="mo-lib-item"><img src="' + src + '" alt=""><button type="button" onclick="MomentsApp.removeMediaItem(\'image\',' + i + ')">删除</button></div>';
+      }).join('') : '<div class="mo-lib-empty">暂无图片</div>';
+    }
+    var liveGrid = document.getElementById('bf-live-grid');
+    if (liveGrid) {
+      var lives = msMediaLives();
+      liveGrid.innerHTML = lives.length ? lives.map(function (it, i) {
+        var cover = typeof it === 'string' ? it : (it && it.cover) || '';
+        return '<div class="mo-lib-item live"><img src="' + cover + '" alt=""><span>实况</span><button type="button" onclick="MomentsApp.removeMediaItem(\'live\',' + i + ')">删除</button></div>';
+      }).join('') : '<div class="mo-lib-empty">暂无实况</div>';
+    }
+  }
+  function removeMediaItem(type, index) {
+    var key = type === 'live' ? 'moments_media_live' : 'moments_media_images';
+    var list = msJson(key, []);
+    if (!Array.isArray(list)) return;
+    list.splice(index, 1);
+    msSet(key, list);
+    renderMediaLibraries();
+  }
+
+  function openMediaPick(type) {
+    var id = type === 'live' ? 'bf-live-input' : 'bf-image-input';
+    var input = document.getElementById(id);
+    if (input) { input.value = ''; input.click(); }
+  }
+  function bindMediaInputs() {
+    var imgInput = document.getElementById('bf-image-input');
+    if (imgInput && !imgInput.dataset.bound) {
+      imgInput.dataset.bound = '1';
+      imgInput.addEventListener('change', function () {
+        var files = Array.prototype.slice.call(imgInput.files || []);
+        var list = msMediaImages();
+        var remain = Math.max(0, 50 - list.length);
+        files.slice(0, remain).forEach(function (f) {
+          if (!f.type.startsWith('image/')) return;
+          var r = new FileReader();
+          r.onload = async function (ev) {
+            var src = ev.target.result;
+            try { if (typeof compressImage === 'function') src = await compressImage(src, COMPRESS_MAX_WIDTH, COMPRESS_QUALITY); } catch (e) {}
+            var now = msMediaImages(); now.push({ src: src, time: Date.now() }); msSet('moments_media_images', now); renderMediaLibraries();
+          };
+          r.readAsDataURL(f);
+        });
+      });
+    }
+    var liveInput = document.getElementById('bf-live-input');
+    if (liveInput && !liveInput.dataset.bound) {
+      liveInput.dataset.bound = '1';
+      liveInput.addEventListener('change', function () {
+        var files = Array.prototype.slice.call(liveInput.files || []).slice(0, 20);
+        files.forEach(function (f) {
+          if (!f.type.startsWith('video/')) return;
+          var r = new FileReader();
+          r.onload = function (ev) {
+            var url = ev.target.result;
+            var v = document.createElement('video');
+            v.preload = 'metadata';
+            v.src = url;
+            v.onloadeddata = function () {
+              var cv = document.createElement('canvas');
+              cv.width = v.videoWidth || 360;
+              cv.height = v.videoHeight || 480;
+              try { cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); } catch (e) {}
+              var cover = '';
+              try { cover = cv.toDataURL('image/jpeg', .7); } catch (e) {}
+              var now = msMediaLives();
+              now.push({ cover: cover, url: url, duration: (Math.round(v.duration || 0)) + 's', time: Date.now() });
+              msSet('moments_media_live', now);
+              renderMediaLibraries();
+            };
+          };
+          r.readAsDataURL(f);
+        });
+      });
+    }
+  }
+
+  var _mediaLinkType = 'image';
+  function openMediaLinkPanel(type) {
+    _mediaLinkType = type === 'live' ? 'live' : 'image';
+    var panel = document.getElementById('moLinkPanel');
+    var title = document.getElementById('moLinkTitle');
+    var input = document.getElementById('moLinkInput');
+    if (title) title.textContent = _mediaLinkType === 'live' ? '实况链接批量添加' : '图片链接批量添加';
+    if (input) input.value = '';
+    if (panel) panel.classList.add('active');
+  }
+  function closeMediaLinkPanel() {
+    var panel = document.getElementById('moLinkPanel');
+    if (panel) panel.classList.remove('active');
+  }
+  function confirmMediaLinks() {
+    var input = document.getElementById('moLinkInput');
+    if (!input) return;
+    var lines = input.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (_mediaLinkType === 'image') lines = lines.slice(0, 50);
+    var list = _mediaLinkType === 'live' ? msMediaLives() : msMediaImages();
+    if (!Array.isArray(list)) list = [];
+    lines.forEach(function (url) {
+      if (_mediaLinkType === 'live') list.push({ cover: url, url: url, duration: '链接实况' });
+      else list.push({ src: url });
+    });
+    msSet(_mediaLinkType === 'live' ? 'moments_media_live' : 'moments_media_images', list);
+    closeMediaLinkPanel();
+    renderMediaLibraries();
+  }
+
+  function openMediaChoice() {
+    var panel = document.getElementById('moMediaChoice');
+    if (panel) panel.classList.add('active');
+  }
+  function closeMediaChoice() {
+    var panel = document.getElementById('moMediaChoice');
+    if (panel) panel.classList.remove('active');
+  }
+  function chooseMediaType(type) {
+    closeMediaChoice();
+    if (type === 'live') triggerAddVideo();
+    else triggerAddPhoto();
+  }
+
+  function bindPublishDragDelete() {
+    var wrap = document.getElementById('publishPhotos');
+    if (!wrap || wrap.dataset.dragBound) return;
+    wrap.dataset.dragBound = '1';
+    var dragEl = null, startX = 0, startY = 0, timer = null, active = false;
+    function down(e) {
+      var item = e.target.closest('.publish-photo-item, .publish-video-item');
+      if (!item) return;
+      dragEl = item;
+      active = false;
+      startX = e.clientX; startY = e.clientY;
+      timer = setTimeout(function () {
+        active = true;
+        dragEl.classList.add('is-dragging');
+        var trash = document.getElementById('moTrash');
+        if (trash) trash.classList.add('active');
+      }, 420);
+    }
+    function move(e) {
+      if (!dragEl || !active) return;
+      e.preventDefault();
+      dragEl.style.transform = 'translate(' + (e.clientX - startX) + 'px,' + (e.clientY - startY) + 'px) scale(.9)';
+    }
+    function up(e) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (!dragEl) return;
+      if (active) {
+        var trash = document.getElementById('moTrash');
+        var r = trash ? trash.getBoundingClientRect() : null;
+        var over = r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (over) {
+          if (dragEl.classList.contains('publish-video-item')) removePublishVideo();
+          else removeDemoPhoto(dragEl.querySelector('.remove-photo') || dragEl);
+        }
+        dragEl.classList.remove('is-dragging');
+        dragEl.style.transform = '';
+        if (trash) trash.classList.remove('active');
+      }
+      dragEl = null;
+      active = false;
+    }
+    wrap.addEventListener('pointerdown', down);
+    wrap.addEventListener('pointermove', move);
+    wrap.addEventListener('pointerup', up);
+    wrap.addEventListener('pointercancel', up);
+  }
+
+  window.MomentsV107Settings = {
+    fill: function () { fillV107Settings(); bindMediaInputs(); },
+    saveFromPanel: function () { saveV107Settings(); }
+  };
 
   // ========== 暴露全局 API ==========
   window.MomentsApp = {
@@ -3832,6 +4214,17 @@
     // 面板
     closeAllPanels,
     
+    // v107 发送页 / 媒体库
+    openMediaChoice,
+    closeMediaChoice,
+    chooseMediaType,
+    openMediaPick,
+    removeMediaItem,
+    openMediaLinkPanel,
+    closeMediaLinkPanel,
+    confirmMediaLinks,
+    maybeRunDailyAutoPost,
+
     // 个性化
     openBeautifyPanel,
     closeBeautifyPanel,
@@ -3863,3 +4256,4 @@
   };
 
 })();
+

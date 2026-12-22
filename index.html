@@ -389,7 +389,7 @@
 
     <title>传讯</title>
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261221v106">
+    <link rel="stylesheet" href="css/shop.css?v=20261221v108">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M18 24h28v18a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V24zm0 0l14 10 14-10' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="assets/avatar-me.jpg">
     <link rel="manifest" href="manifest.webmanifest">
@@ -405,30 +405,31 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261221v106">
-    <link rel="stylesheet" href="css/diary.css?v=20261221v106">
-    <link rel="stylesheet" href="css/home.css?v=20261221v106">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261221v106">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221v106">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261221v106">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221v106">
-    <link rel="stylesheet" href="css/moments.css?v=20261221v106">
-    <link rel="stylesheet" href="css/map.css?v=20261221v106">
-    <link rel="stylesheet" href="css/spark.css?v=20261221v106">
-    <link rel="stylesheet" href="css/call-records.css?v=20261221v106">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261221v106">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261221v106">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261221v106">
-    <link rel="stylesheet" href="css/polish.css?v=20261221v106">
-<link rel="stylesheet" href="css/chat-v2.css?v=20261221v106">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261221v106">
-    <link rel="stylesheet" href="css/perf.css?v=20261221v106">
-<link rel="stylesheet" href="css/v98.css?v=20261221v106">
-<link rel="stylesheet" href="css/v99.css?v=20261221v106">
-<link rel="stylesheet" href="css/v100.css?v=20261221v106">
-    <link rel="stylesheet" href="css/v102.css?v=20261221v106">
-    <link rel="stylesheet" href="css/v103.css?v=20261221v106">
-    <link rel="stylesheet" href="css/v106.css?v=20261221v106">
+    <link rel="stylesheet" href="css/styles.css?v=20261221v108">
+    <link rel="stylesheet" href="css/diary.css?v=20261221v108">
+    <link rel="stylesheet" href="css/home.css?v=20261221v108">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261221v108">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221v108">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261221v108">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221v108">
+    <link rel="stylesheet" href="css/moments.css?v=20261221v108">
+    <link rel="stylesheet" href="css/map.css?v=20261221v108">
+    <link rel="stylesheet" href="css/spark.css?v=20261221v108">
+    <link rel="stylesheet" href="css/call-records.css?v=20261221v108">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261221v108">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261221v108">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261221v108">
+    <link rel="stylesheet" href="css/polish.css?v=20261221v108">
+<link rel="stylesheet" href="css/chat-v2.css?v=20261221v108">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261221v108">
+    <link rel="stylesheet" href="css/perf.css?v=20261221v108">
+<link rel="stylesheet" href="css/v98.css?v=20261221v108">
+<link rel="stylesheet" href="css/v99.css?v=20261221v108">
+<link rel="stylesheet" href="css/v100.css?v=20261221v108">
+    <link rel="stylesheet" href="css/v102.css?v=20261221v108">
+    <link rel="stylesheet" href="css/v103.css?v=20261221v108">
+    <link rel="stylesheet" href="css/v106.css?v=20261221v108">
+    <link rel="stylesheet" href="css/v107.css?v=20261221v108">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -2158,40 +2159,26 @@
         <input type="file" id="momentsEditPhotoInput" accept="image/*" style="display:none;" onchange="MomentsApp.handleEditPhotoUpload(event)">
 
         <div class="app-container">
-            <!-- 返回按钮 -->
-            <button class="moments-back-btn" onclick="hideMomentsPage()">
-                <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-                返回
-            </button>
-
-            <!-- Cover -->
-            <div class="cover-wrapper">
-                <div class="cover-area" id="coverArea">
-                    <div class="cover-nav">
-                        <span>朋友圈</span>
-                        <div class="nav-icons">
-                            <svg viewBox="0 0 24 24" onclick="MomentsApp.openSearchPanel()"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                            <svg viewBox="0 0 24 24" onclick="MomentsApp.openBeautifyPanel()"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.003 1.003 0 000-1.42l-2.34-2.34a1.003 1.003 0 00-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/></svg>
-                            <div class="visitor-icon-wrap" style="position:relative;display:inline-flex;align-items:center;">
-                                <svg viewBox="0 0 24 24" onclick="MomentsApp.openVisitorPanel()" style="cursor:pointer;"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-                                <span class="visitor-badge" id="visitorBadge" style="display:none;"></span>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- 分割线 -->
-                    <div class="divider-line"></div>
-                </div>
-                <!-- User Profile - positioned to overlap divider -->
-                <div class="user-profile">
-                    <div class="user-profile-inner">
-                        <div class="info">
-                            <span class="name" id="userName">我</span>
-                        </div>
-                        <img class="avatar" id="userAvatar" src="assets/avatar-me.jpg" alt="头像" onclick="MomentsApp.openCollectionPanel()" style="cursor:pointer;">
-                    </div>
-                    <span class="signature" id="userSignature">生活不止眼前的代码</span>
+            <!-- v107 顶部白底导航 -->
+            <div class="mo-topbar">
+                <button class="mo-back" type="button" onclick="hideMomentsPage()" aria-label="返回">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12l7 7"/></svg>
+                </button>
+                <button class="mo-title" type="button" onclick="MomentsApp.openPublishPanel()">朋友圈</button>
+                <div class="mo-tools">
+                    <button type="button" class="mo-icon-btn" onclick="MomentsApp.openSearchPanel()" aria-label="搜索">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+                    </button>
+                    <button type="button" class="mo-icon-btn" onclick="MomentsApp.openBeautifyPanel()" aria-label="个性化设置">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+                    </button>
+                    <button type="button" class="mo-icon-btn mo-visitor" onclick="MomentsApp.openVisitorPanel()" aria-label="访问">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.4-3.4 2.6-5.2 5.5-5.2s5.1 1.8 5.5 5.2"/><circle cx="17" cy="9" r="2.3"/><path d="M15.5 14.2c1.1-.8 2.6-1 4-.4 1.4.6 2.2 2 2.5 4.2"/></svg>
+                        <span class="visitor-badge" id="visitorBadge" style="display:none;"></span>
+                    </button>
                 </div>
             </div>
+            <div class="mo-topline"></div>
 
             <!-- Moments List -->
             <div class="moments-list" id="momentsList"></div>
@@ -2214,72 +2201,125 @@
         </div>
 
         <!-- Beautify Panel -->
-        <div class="beautify-panel" id="beautifyPanel">
-            <div class="beautify-header">
-                <button class="back-btn" onclick="MomentsApp.closeBeautifyPanel()">
-                    <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-                    返回
+        <div class="beautify-panel mo-settings" id="beautifyPanel">
+            <div class="mo-set-head">
+                <button type="button" class="mo-set-back" onclick="MomentsApp.closeBeautifyPanel()" aria-label="返回">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12l7 7"/></svg>
                 </button>
-                <span class="title">个性化设置</span>
-                <button class="save-btn" onclick="MomentsApp.saveBeautify()">保存</button>
+                <span class="mo-set-title">个性化设置</span>
+                <button type="button" class="mo-set-save" onclick="MomentsApp.saveBeautify()">保存</button>
             </div>
-            <div class="beautify-body">
-                <div class="beautify-section">
-                    <div class="beautify-section-title">个人信息</div>
-                    <div class="beautify-row">
-                        <label>昵称</label>
-                        <input type="text" id="beautifyName" placeholder="输入昵称">
+            <div class="mo-set-line"></div>
+            <div class="beautify-body mo-set-body">
+
+                <div class="mo-set-group">
+                    <div class="mo-set-label">发送朋友圈</div>
+                    <div class="mo-set-row">
+                        <span>发送朋友圈条数</span>
+                        <input type="number" min="1" max="5" step="1" id="bf-post-min" value="1">
+                        <i>~</i>
+                        <input type="number" min="1" max="5" step="1" id="bf-post-max" value="5">
+                        <em>条</em>
                     </div>
-                    <div class="beautify-row">
-                        <label>签名</label>
-                        <input type="text" id="beautifySignature" placeholder="输入个性签名">
+                    <div class="mo-set-hint">每天对方可能发送 1–5 条中的任意条数。</div>
+                    <div class="mo-set-row">
+                        <span>评论朋友圈时间</span>
+                        <input type="number" min="1" max="600" step="1" id="bf-comment-min" value="30">
+                        <i>~</i>
+                        <input type="number" min="1" max="600" step="1" id="bf-comment-max" value="60">
+                        <em>秒</em>
                     </div>
-                </div>
-                <div class="beautify-section">
-                    <div class="beautify-section-title">头像</div>
-                    <div class="beautify-row">
-                        <label>头像</label>
-                        <img class="beautify-avatar-preview" id="beautifyAvatarPreview" src="" alt="头像预览" onclick="MomentsApp.updateBeautifyAvatar()" style="cursor:pointer;" title="点击上传头像">
-                    </div>
-                </div>
-                <div class="beautify-section">
-                    <div class="beautify-section-title">朋友圈背景</div>
-                    <img class="beautify-cover-preview" id="beautifyCoverPreview" src="" alt="背景预览" onclick="MomentsApp.updateBeautifyCover()" style="cursor:pointer;" title="点击上传背景">
-                </div>
-                <div class="beautify-section">
-                    <div class="beautify-section-title">互动设置</div>
-                    <div class="beautify-row">
-                        <label>回复速度</label>
-                        <div class="beautify-range-wrap">
-                            <input type="range" id="beautifyReplySpeed" min="5" max="18000" step="5" value="5" oninput="MomentsApp.updateSpeedLabel()">
-                            <span class="beautify-range-label" id="speedLabel">5秒</span>
-                        </div>
-                    </div>
-                    <div class="beautify-row">
-                        <label>评论数量</label>
-                        <div class="beautify-count-wrap">
-                            <input type="number" id="beautifyReplyCountMin" min="0" max="20" value="" placeholder="最少" oninput="MomentsApp.updateCountLabel()">
-                            <span class="beautify-count-sep">~</span>
-                            <input type="number" id="beautifyReplyCountMax" min="0" max="20" value="" placeholder="最多" oninput="MomentsApp.updateCountLabel()">
-                            <span class="beautify-range-label" id="countLabel">随机</span>
-                        </div>
+                    <div class="mo-set-row">
+                        <span>回复评论时间</span>
+                        <input type="number" min="1" max="600" step="1" id="bf-reply-min" value="30">
+                        <i>~</i>
+                        <input type="number" min="1" max="600" step="1" id="bf-reply-max" value="60">
+                        <em>秒</em>
                     </div>
                 </div>
-                <div class="beautify-section">
-                    <div class="beautify-section-title">好友列表</div>
-                    <div class="beautify-friends-desc">用于自动点赞的预设好友，默认包含伴侣</div>
-                    <div class="beautify-row" style="margin-bottom:12px;">
-                        <label>好友点赞</label>
-                        <div class="toggle-switch" id="toggleFriendLike" onclick="MomentsApp.toggleFriendLikeSwitch()">
-                            <div class="toggle-knob"></div>
-                        </div>
+
+                <div class="mo-set-group">
+                    <div class="mo-set-label">内容概率</div>
+                    <div class="mo-set-row">
+                        <span>拼字卡概率</span>
+                        <input type="number" min="0" max="100" step="1" id="bf-sticker-prob" value="30">
+                        <em>%</em>
+                    </div>
+                    <div class="mo-set-row">
+                        <span>拼字卡条数</span>
+                        <input type="number" min="1" max="9" step="1" id="bf-sticker-count" value="1">
+                        <em>条</em>
+                    </div>
+                    <div class="mo-set-row">
+                        <span>发送图片概率</span>
+                        <input type="number" min="0" max="100" step="1" id="bf-image-prob" value="40">
+                        <em>%</em>
+                    </div>
+                    <div class="mo-set-row">
+                        <span>发送图片条数</span>
+                        <input type="number" min="1" max="9" step="1" id="bf-image-count" value="3">
+                        <em>张</em>
+                    </div>
+                    <div class="mo-set-row">
+                        <span>发送实况概率</span>
+                        <input type="number" min="0" max="100" step="1" id="bf-live-prob" value="20">
+                        <em>%</em>
+                    </div>
+                    <div class="mo-set-row">
+                        <span>发送实况条数</span>
+                        <input type="number" min="1" max="9" step="1" id="bf-live-count" value="1">
+                        <em>条</em>
+                    </div>
+                </div>
+
+                <div class="mo-set-group">
+                    <div class="mo-set-label">图片库</div>
+                    <div class="mo-set-hint">支持批量上传，也可以批量粘贴图片链接（一行一个）。</div>
+                    <div class="mo-set-actions">
+                        <input type="file" id="bf-image-input" accept="image/*" multiple style="display:none;">
+                        <button type="button" onclick="MomentsApp.openMediaPick('image')">批量上传图片</button>
+                        <button type="button" class="ghost" onclick="MomentsApp.openMediaLinkPanel('image')">链接批量添加</button>
+                    </div>
+                    <div class="mo-media-lib" id="bf-image-grid"></div>
+                </div>
+
+                <div class="mo-set-group">
+                    <div class="mo-set-label">实况库</div>
+                    <div class="mo-set-hint">实况会以封面 + 视频保存，发送时按概率随机带出。</div>
+                    <div class="mo-set-actions">
+                        <input type="file" id="bf-live-input" accept="video/*" multiple style="display:none;">
+                        <button type="button" onclick="MomentsApp.openMediaPick('live')">批量上传实况</button>
+                        <button type="button" class="ghost" onclick="MomentsApp.openMediaLinkPanel('live')">链接批量添加</button>
+                    </div>
+                    <div class="mo-media-lib" id="bf-live-grid"></div>
+                </div>
+
+                <div class="mo-set-group">
+                    <div class="mo-set-label">好友列表</div>
+                    <div class="mo-set-hint">用于自动点赞的预设好友，默认包含伴侣。</div>
+                    <div class="mo-set-row">
+                        <span>好友点赞</span>
+                        <div class="toggle-switch" id="toggleFriendLike" onclick="MomentsApp.toggleFriendLikeSwitch()"><div class="toggle-knob"></div></div>
                     </div>
                     <div class="beautify-friends-list" id="beautifyFriendsList"></div>
-                    <div class="beautify-friends-add">
+                    <div class="mo-friend-add">
                         <input type="text" id="beautifyFriendName" placeholder="好友昵称">
-                        <button onclick="MomentsApp.addFriend()">添加</button>
+                        <button type="button" onclick="MomentsApp.addFriend()">添加</button>
                     </div>
                 </div>
+
+            </div>
+        </div>
+
+        <!-- v107 批量链接 -->
+        <div class="mo-link-panel" id="moLinkPanel">
+            <div class="mo-link-card">
+                <div class="mo-link-head">
+                    <button type="button" onclick="MomentsApp.closeMediaLinkPanel()">取消</button>
+                    <span id="moLinkTitle">链接批量添加</span>
+                    <button type="button" onclick="MomentsApp.confirmMediaLinks()">添加</button>
+                </div>
+                <textarea id="moLinkInput" placeholder="一行一个链接，图片最多 50 个"></textarea>
             </div>
         </div>
 
@@ -2337,33 +2377,41 @@
             </div>
         </div>
 
-        <!-- FAB Publish Button -->
-        <button class="fab-publish" id="fabBtn" onclick="MomentsApp.openPublishPanel()">
-            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-        </button>
-
         <!-- Mask -->
         <div class="mask" id="mask" onclick="MomentsApp.closeAllPanels()"></div>
 
-        <!-- Publish Panel -->
-        <div class="publish-panel" id="publishPanel">
-            <div class="publish-header">
-                <button class="cancel" onclick="MomentsApp.closeAllPanels()">取消</button>
-                <button class="post" onclick="MomentsApp.publishMoment()">发表</button>
+        <!-- v107 发送朋友圈（独立页面） -->
+        <div class="publish-panel mo-publish" id="publishPanel">
+            <div class="mo-pub-head">
+                <button type="button" class="mo-pub-back" onclick="MomentsApp.closeAllPanels()" aria-label="返回">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12l7 7"/></svg>
+                </button>
+                <span class="mo-pub-title">朋友圈</span>
+                <button type="button" class="mo-pub-sent" onclick="MomentsApp.publishMoment()">Sent</button>
             </div>
-            <div class="publish-body">
-                <textarea class="publish-textarea" id="publishText" placeholder="这一刻的想法..."></textarea>
-                <div class="publish-mentions" id="publishMentionsDisplay" style="display:none;" onclick="MomentsApp.openMentionPanel()">
-                    <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/></svg>
-                    <span id="mentionsText">提醒谁看</span>
+            <div class="mo-pub-line"></div>
+            <div class="mo-pub-body">
+                <textarea class="mo-pub-text" id="publishText" placeholder="发送今日心情……"></textarea>
+
+                <div class="mo-pub-media-wrap">
+                    <div class="mo-media-grid" id="publishPhotos">
+                        <button type="button" class="add-photo-btn mo-add-media" onclick="MomentsApp.openMediaChoice()" aria-label="添加图片或实况">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </button>
+                    </div>
+                    <div class="publish-video-area mo-live-item" id="publishVideoArea" style="display:none;">
+                        <div class="publish-video-item" id="publishVideoItem">
+                            <img id="publishVideoCover" src="" alt="实况封面">
+                            <span class="mo-live-badge">实况</span>
+                            <div class="remove-photo" onclick="MomentsApp.removePublishVideo()">
+                                <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                            </div>
+                            <div class="video-duration" id="publishVideoDuration">0:30</div>
+                        </div>
+                    </div>
+                    <div class="mo-trash" id="moTrash">长按拖动到这里删除</div>
                 </div>
-                <div class="publish-location" id="publishLocationDisplay" onclick="MomentsApp.openLocationPanel()">
-                    <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
-                    <span id="locationText">所在位置</span>
-                </div>
-                <div class="publish-photos" id="publishPhotos">
-                    <div class="add-photo-btn" onclick="MomentsApp.triggerAddPhoto()"></div>
-                </div>
+
                 <div class="publish-stickers" id="publishStickers" style="display:none;">
                     <div class="publish-sticker-item" id="publishStickerItem">
                         <img id="publishStickerImg" src="" alt="表情包">
@@ -2372,37 +2420,32 @@
                         </div>
                     </div>
                 </div>
-                <div class="publish-video-area" id="publishVideoArea" style="display:none;">
-                    <div class="publish-video-item" id="publishVideoItem">
-                        <img id="publishVideoCover" src="" alt="视频封面">
-                        <div class="video-play-badge"></div>
-                        <div class="remove-photo" onclick="MomentsApp.removePublishVideo()">
-                            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-                        </div>
-                        <div class="video-duration" id="publishVideoDuration">0:30</div>
+
+                <div class="mo-pub-rows">
+                    <div class="mo-pub-row" onclick="MomentsApp.showPrivacyHint && MomentsApp.showPrivacyHint()">
+                        <span>朋友圈权限</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
+                    </div>
+                    <div class="mo-pub-row" id="publishMentionsDisplay" onclick="MomentsApp.openMentionPanel()">
+                        <span id="mentionsText">提醒谁看</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
+                    </div>
+                    <div class="mo-pub-row" onclick="MomentsApp.togglePublishStickerPanel()">
+                        <span>添加表情包</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
                     </div>
                 </div>
+                <div id="publishLocationDisplay" style="display:none;"><span id="locationText">所在位置</span></div>
             </div>
-            <div class="publish-toolbar">
-                <div class="toolbar-icons">
-                    <button class="tool-btn" onclick="MomentsApp.triggerAddPhoto()">
-                        <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
-                        <span class="tooltip">添加图片</span>
-                    </button>
-                    <button class="tool-btn" onclick="MomentsApp.triggerAddVideo()">
-                        <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-                        <span class="tooltip">添加视频</span>
-                    </button>
-                    <button class="tool-btn" onclick="MomentsApp.openMentionPanel()">
-                        <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/></svg>
-                        <span class="tooltip">提醒谁看</span>
-                    </button>
-                    <button class="tool-btn" onclick="MomentsApp.togglePublishStickerPanel()">
-                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-5.5-2.5l7.51-3.22-7.52-3.22 7.52 3.22zM12 6c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"/></svg>
-                        <span class="tooltip">添加表情包</span>
-                    </button>
-                </div>
-                <span class="publish-footer-note">朋友圈权限</span>
+        </div>
+
+        <!-- v107 图片 / 实况选择 -->
+        <div class="mo-media-choice" id="moMediaChoice">
+            <div class="mo-media-choice-card">
+                <div class="mo-media-choice-title">添加到朋友圈</div>
+                <button type="button" onclick="MomentsApp.chooseMediaType('image')">图片</button>
+                <button type="button" onclick="MomentsApp.chooseMediaType('live')">实况</button>
+                <button type="button" class="cancel" onclick="MomentsApp.closeMediaChoice()">取消</button>
             </div>
         </div>
 
@@ -3102,7 +3145,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221v106 · v103</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221v108 · v103</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -3217,6 +3260,24 @@
                     <i class="fas fa-undo"></i> 恢复默认背景
                 </button>
             </div>
+        </div>
+
+        <!-- v107 红包样式 -->
+        <div class="settings-section v107-section">
+            <div class="settings-section-title"><i class="fas fa-gift"></i>红包样式</div>
+            <div class="v107-hint">上传图片会覆盖整个红包背景框；未上传时使用下面的颜色。</div>
+            <div class="v107-rp-preview" id="rp-theme-preview"></div>
+            <div class="v107-inline-actions">
+                <input type="file" id="rp-theme-image-input" accept="image/*" style="display:none;">
+                <button type="button" class="v107-mini-btn" id="rp-theme-image-btn">上传红包背景</button>
+                <button type="button" class="v107-mini-btn ghost" id="rp-theme-image-clear">清除图片</button>
+            </div>
+            <div class="v107-color-row" data-key="top"><span>未领取上半部分</span><input type="color" id="rp-top" value="#c4453c"><input type="text" class="v107-hex" id="rp-top-hex" maxlength="7" value="#c4453c"></div>
+            <div class="v107-color-row" data-key="bottom"><span>未领取下半部分</span><input type="color" id="rp-bottom" value="#ffffff"><input type="text" class="v107-hex" id="rp-bottom-hex" maxlength="7" value="#ffffff"></div>
+            <div class="v107-color-row" data-key="openedTop"><span>已领取上半部分</span><input type="color" id="rp-opened-top" value="#e0d8d8"><input type="text" class="v107-hex" id="rp-opened-top-hex" maxlength="7" value="#e0d8d8"></div>
+            <div class="v107-color-row" data-key="openedBottom"><span>已领取下半部分</span><input type="color" id="rp-opened-bottom" value="#ffffff"><input type="text" class="v107-hex" id="rp-opened-bottom-hex" maxlength="7" value="#ffffff"></div>
+            <div class="v107-color-row" data-key="icon"><span>红包图标颜色</span><input type="color" id="rp-icon" value="#ffffff"><input type="text" class="v107-hex" id="rp-icon-hex" maxlength="7" value="#ffffff"></div>
+            <div class="v107-color-row" data-key="text"><span>红包字体颜色</span><input type="color" id="rp-text" value="#ffffff"><input type="text" class="v107-hex" id="rp-text-hex" maxlength="7" value="#ffffff"></div>
         </div>
     </div>
 
@@ -3876,6 +3937,27 @@ html body #chat-container {
                                 <i class="fas fa-eye-slash"></i><span>关闭时间戳</span>
                             </div>
                         </div>
+                    </div>
+
+                    <p class="cs-group-label" style="margin-top:4px;">时间戳位置</p>
+                    <div class="cs-card">
+                        <div class="v107-ts-grid" id="ts-position-options">
+                            <button type="button" class="v107-ts-opt" data-pos="center">聊天界面中间</button>
+                            <button type="button" class="v107-ts-opt active" data-pos="bubbleBelow">双方气泡下方</button>
+                            <button type="button" class="v107-ts-opt" data-pos="bubbleAbove">双方气泡上方</button>
+                            <button type="button" class="v107-ts-opt" data-pos="avatarBelow">双方头像下方</button>
+                            <button type="button" class="v107-ts-opt" data-pos="avatarAbove">双方头像上方</button>
+                            <button type="button" class="v107-ts-opt" data-pos="first">仅第一条</button>
+                            <button type="button" class="v107-ts-opt" data-pos="last">仅最后一条</button>
+                        </div>
+                        <div class="v107-hint" id="ts-position-hint">左侧消息时间贴气泡下方右侧，右侧消息时间贴气泡下方左侧。</div>
+                    </div>
+
+                    <p class="cs-group-label" style="margin-top:4px;">时间戳字体</p>
+                    <div class="cs-card">
+                        <div class="v107-color-row"><span>颜色</span><input type="color" id="ts-color" value="#9f98aa"><input type="text" class="v107-hex" id="ts-color-hex" maxlength="7" value="#9F98AA"></div>
+                        <div class="cs-slider-row"><span class="cs-slider-label">大小</span><input type="range" min="9" max="18" step="0.5" value="11.5" id="ts-size"><span class="cs-slider-val" id="ts-size-value">11.5px</span></div>
+                        <div class="cs-slider-row"><span class="cs-slider-label">粗细</span><input type="range" min="300" max="800" step="100" value="400" id="ts-weight"><span class="cs-slider-val" id="ts-weight-value">400</span></div>
                     </div>
                 </div>
 
@@ -5443,7 +5525,7 @@ html body #chat-container {
     </div>
     <script>
         (function () {
-            var files = ["js/features/perf-guard.js","js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/listeners.js","js/app.js","js/pet-game.js","js/pet-pixel.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/page-mode.js","js/features/keepalive.js","js/features/notify.js","js/features/chat-v2.js","js/features/bubble-style.js","js/features/survey.js","js/features/chat-theme-editor.js","js/features/avatar-note.js"];
+            var files = ["js/features/perf-guard.js","js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/listeners.js","js/app.js","js/pet-game.js","js/pet-pixel.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/page-mode.js","js/features/keepalive.js","js/features/notify.js","js/features/chat-v2.js","js/features/bubble-style.js","js/features/survey.js","js/features/chat-theme-editor.js","js/features/avatar-note.js","js/features/v107.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5455,7 +5537,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261221v106';
+                    el.src = f + '?v=20261221v108';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5495,7 +5577,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261221v106';
+    var BUILD = '20261221v108';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

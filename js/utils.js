@@ -385,6 +385,7 @@ async function exportAllData() {
     try {
         if (typeof ChatBackup !== 'undefined' && ChatBackup.buildBackupPayload && ChatBackup.serializeBackupV4) {
             const payload = await ChatBackup.buildBackupPayload({
+                inclAll: true,
                 inclMsgs: true,
                 inclSet: true,
                 inclCustom: true,

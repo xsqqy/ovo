@@ -198,6 +198,10 @@ autoSendSkipChance: 0,
         allowReadNoReply: false, 
         readNoReplyChance: 0.2,
         timeFormat: 'HH:mm',
+        timestampPosition: 'bubbleBelow',
+        timestampColor: '#9F98AA',
+        timestampSize: 11.5,
+        timestampWeight: 400,
         customSoundUrl: '',
         // 音效：两方分别可选（若对应 URL 为空则使用内置预设）
         mySendSoundPreset: 'tone_low',
@@ -1827,9 +1831,32 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         return fragment;
     }
 
+    const tsMode = settings.timestampPosition || 'bubbleBelow';
+    const _fmtMsgTime = function (rawTs) {
+        const ts = new Date(rawTs);
+        const fmt = settings.timeFormat || 'HH:mm';
+        if (fmt === 'HH:mm:ss') return ts.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+        if (fmt === 'h:mm AM/PM') return ts.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+        if (fmt === 'h:mm:ss AM/PM') return ts.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+        return ts.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    };
     let showTimestamp = true;
     if (settings.timeFormat === 'off') {
         showTimestamp = false;
+    } else if (tsMode === 'center') {
+        showTimestamp = false;
+        const prevTs = prevMsg ? new Date(prevMsg.timestamp).getTime() : 0;
+        const curTs = new Date(msg.timestamp).getTime();
+        if (!prevMsg || curTs - prevTs >= 5 * 60 * 1000) {
+            const sep = document.createElement('div');
+            sep.className = 'time-separator';
+            sep.textContent = _fmtMsgTime(msg.timestamp);
+            fragment.appendChild(sep);
+        }
+    } else if (tsMode === 'first') {
+        showTimestamp = !prevMsg;
+    } else if (tsMode === 'last') {
+        showTimestamp = !nextMsg;
     } else if (nextMsg) {
         const currentTs = new Date(msg.timestamp).getTime();
         const nextTs = new Date(nextMsg.timestamp).getTime();
@@ -1848,9 +1875,12 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     }
 
     const wrapper = document.createElement('div');
-    wrapper.className = `message-wrapper ${msg.sender === 'user' ? 'sent' : 'received'}`;
+    wrapper.className = `message-wrapper ${msg.sender === 'user' ? 'sent' : 'received'} ts-${tsMode}${showTimestamp ? ' has-ts' : ''}`;
     wrapper.dataset.id = msg.id;
     wrapper.dataset.msgId = msg.id;
+    wrapper.style.setProperty('--ts-color', settings.timestampColor || '#9F98AA');
+    wrapper.style.setProperty('--ts-size', (Number(settings.timestampSize) || 11.5) + 'px');
+    wrapper.style.setProperty('--ts-weight', String(Number(settings.timestampWeight) || 400));
 
     const avatarDiv = document.createElement('div');
     avatarDiv.className = 'message-avatar';
@@ -2118,18 +2148,7 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
 
     let metaHTML = '';
     if (showTimestamp) {
-        const ts = new Date(msg.timestamp);
-        let timeStr;
-        const fmt = settings.timeFormat || 'HH:mm';
-        if (fmt === 'HH:mm:ss') {
-            timeStr = ts.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-        } else if (fmt === 'h:mm AM/PM') {
-            timeStr = ts.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-        } else if (fmt === 'h:mm:ss AM/PM') {
-            timeStr = ts.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
-        } else {
-            timeStr = ts.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-        }
+        const timeStr = _fmtMsgTime(msg.timestamp);
         metaHTML += `<div class="timestamp">${timeStr}</div>`;
     }
 

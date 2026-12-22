@@ -3276,7 +3276,8 @@
         { id: 'clock', name: '时间日期', desc: '透明大字时间与日期', w: 0.62 },
         { id: 'note', name: '便签', desc: '随手写一句话', w: 0.94 },
         { id: 'countdown', name: '纪念日', desc: '距离某个日子还有多少天', w: 0.6 },
-        { id: 'photo', name: '照片', desc: '点一下放一张图', w: 0.44 }
+        { id: 'photo', name: '照片', desc: '点一下放一张图', w: 0.44 },
+        { id: 'photo2', name: '照片 2', desc: '第二个照片位，2×2 方形', w: 0.44 }
     ];
     const DESK_APP_IDS = ['shop', 'chat', 'mailbox', 'moyu', 'call-records', 'diary', 'fortune', 'mood', 'calendar', 'decide', 'gift-cabinet', 'stats', 'accounting', 'pet', 'ta-phone', 'map'];
 
@@ -3918,7 +3919,7 @@
 
     function buildDeskPhotoWidget(w) {
         const box = document.createElement('div');
-        box.className = 'desk-photo' + (w.type === 'photo3' ? ' is-polaroid' : '');
+        box.className = 'desk-photo' + (w.type === 'photo3' ? ' is-polaroid' : '') + (w.type === 'photo2' ? ' is-square' : '');
         const src = oqPhotoData(w);
 
         function paint() {

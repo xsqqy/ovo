@@ -7,7 +7,7 @@
      3. HTML / JS / CSS 一律 network-first + no-store，内容永远最新
      4. 新 SW 排队等待，等所有页面关闭后自然接管
    ============================================================ */
-var SW_VERSION = '2026-12-21.50';
+var SW_VERSION = '2026-12-21.52';
 var CACHE = 'chuanxun-shell-' + SW_VERSION;
 var PRECACHE = [
   './', './index.html', './manifest.webmanifest', './lockscreen.html',
@@ -24,11 +24,33 @@ var PRECACHE = [
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(CACHE).then(function (c) {
-      return Promise.all(PRECACHE.map(function (u) {
+      var jobs = PRECACHE.map(function (u) {
         return fetch(new Request(u, { cache: 'reload' }))
           .then(function (r) { if (r && (r.ok || r.type === 'opaque')) return c.put(u, r); })
           .catch(function () {});
-      }));
+      });
+      /* v107：把 index.html 里当前版本的 JS/CSS 一并预缓存，
+         这样首次装好 SW 后即使关闭网页、断网重开，聊天/朋友圈/通话等模块也不会缺脚本 */
+      jobs.push(
+        fetch(new Request('./index.html', { cache: 'reload' }))
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            var build = (html.match(/var BUILD = '([^']+)'/) || [])[1] || SW_VERSION;
+            var urls = {};
+            var reCss = /href="(css\/[^"?]+?\.css)(?:\?v=[^"]*)?"/g;
+            var reJs = /"(js\/[^"]+?\.js)"/g;
+            var m;
+            while ((m = reCss.exec(html))) urls[m[1] + '?v=' + build] = 1;
+            while ((m = reJs.exec(html))) urls[m[1] + '?v=' + build] = 1;
+            return Promise.all(Object.keys(urls).map(function (u) {
+              return fetch(new Request(u, { cache: 'reload' }))
+                .then(function (res) { if (res && res.ok) return c.put(u, res); })
+                .catch(function () {});
+            }));
+          })
+          .catch(function () {})
+      );
+      return Promise.all(jobs);
     }).catch(function () {})
   );
 });
@@ -41,8 +63,9 @@ self.addEventListener('activate', function (e) {
         if (k.indexOf('chuanxun-shell-') === 0 && k !== CACHE) return caches.delete(k);
       }));
     }).then(function () {
-      /* 不调用 clients.claim()：不在页面运行中抢控制权，避免触发页面重载 */
-      return Promise.resolve();
+      /* v107：新 SW 立即接管当前页面，让本次会话加载的脚本/样式即时进入缓存，
+         不刷新页面、不打断使用；这样关闭网页后离线重开也有完整功能 */
+      try { return self.clients.claim(); } catch (err) { return Promise.resolve(); }
     }).then(function () {
       return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     }).then(function (list) {

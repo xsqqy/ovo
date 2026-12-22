@@ -206,6 +206,8 @@
     function buildModuleSkipPatterns(flags) {
         flags = flags || {};
         var p = [];
+        // v107：全局导出不跳过任何模块，保证聊天记录 / 图片 / 新增键都完整落盘
+        if (flags.inclAll) return p;
         if (!flags.inclStickers) p.push('stickerLibrary', 'myStickerLibrary');
         if (!flags.inclThemes) p.push('backgroundGallery', 'chatBackground', 'partnerAvatar', 'myAvatar', 'playerCover');
         if (!flags.inclMsgs) p.push('chatMessages');
@@ -490,6 +492,10 @@
             inclGroupChat: true, inclSpark: true, inclFeatures: true,
             inclCoreExtra: true, inclOnboarding: true
         };
+        // v107：全局备份时强制打开全部模块，避免任何条件分支跳过数据
+        if (flags.inclAll) {
+            ['inclMsgs','inclSet','inclCustom','inclThemes','inclDg','inclStickers','inclHome','inclMoyu','inclShop','inclMoments','inclMap','inclTaPhone','inclPet','inclDiary','inclAccounting','inclEnvelope','inclMood','inclTarot','inclCall','inclGroupChat','inclSpark','inclFeatures','inclCoreExtra','inclOnboarding'].forEach(function (k) { flags[k] = true; });
+        }
         var lfData = {};
         var keys = await localforage.keys();
         for (var i = 0; i < keys.length; i++) {

@@ -565,7 +565,7 @@
         var frame = document.querySelector('.vte-frame');
         if (!wrap || !frame) return;
         var avail = wrap.clientWidth - 20;
-        var scale = Math.min(1, avail / 360);
+        var scale = Math.min(0.70, avail / 360);
         frame.style.transform = 'scale(' + scale + ')';
         frame.style.marginLeft = (wrap.clientWidth - 20 - 360 * scale) / 2 + 'px';
         wrap.style.height = (780 * scale + 20) + 'px';
@@ -724,6 +724,14 @@
     }
 
     function init() {
+        /* v108：历史版本可能把预览主题误 Apply 过。首次加载本版时清掉一次已应用主题，
+           回到默认美化；用户之后手动 Apply 的主题仍会正常保存。 */
+        try {
+            if (!AppStore.getItem('OVO_V108_THEME_RESET')) {
+                AppStore.removeItem(APPLIED_KEY);
+                AppStore.setItem('OVO_V108_THEME_RESET', '1');
+            }
+        } catch (e) { }
         load();
         /* 只有用户点过 Apply 才生效；否则保持默认美化，绝不擅自替换 */
         if (applied && applied.theme) applyReal(applied.theme, applied.icons || {});
@@ -747,3 +755,4 @@
         init();
     }
 })();
+
