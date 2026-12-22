@@ -125,12 +125,12 @@
     };
 
     const themePresets = {
-        default: { title: '#3a3a3a', subtitle: '#8a8a8a', accent: '#b8a9c9', time: '#3a3a3a', iconColor: '#6b5b7b', iconBg: '#ffffff', iconBorder: '#f0f0f0' },
-        sakura:  { title: '#5a3e3e', subtitle: '#c48b8b', accent: '#f8bbd0', time: '#5a3e3e', iconColor: '#8b5a5a', iconBg: '#fff5f5', iconBorder: '#fce4ec' },
-        ocean:   { title: '#2c4a5a', subtitle: '#6a9fb5', accent: '#a8d8ea', time: '#2c4a5a', iconColor: '#4a7a9a', iconBg: '#f0f9ff', iconBorder: '#e0f0ff' },
-        forest:  { title: '#2e4a2e', subtitle: '#6b9b6b', accent: '#a8d5a8', time: '#2e4a2e', iconColor: '#4a7a4a', iconBg: '#f0fff4', iconBorder: '#e0f5e8' },
-        sunset:  { title: '#5a3a2a', subtitle: '#c48b5a', accent: '#ffd4a8', time: '#5a3a2a', iconColor: '#8a5a3a', iconBg: '#fff8f0', iconBorder: '#fff0e0' },
-        night:   { title: '#e0e0e0', subtitle: '#a0a0a0', accent: '#78909c', time: '#e0e0e0', iconColor: '#a0a0b0', iconBg: '#2a2a3a', iconBorder: '#3a3a4a' }
+        default: { title: '#3a3a3a', subtitle: '#8a8a8a', accent: '#b8a9c9', time: '#8a8a8a', iconColor: '#6b5b7b', iconBg: '#ffffff', iconBorder: '#f0f0f0' },
+        sakura:  { title: '#5a3e3e', subtitle: '#c48b8b', accent: '#f8bbd0', time: '#8a8a8a', iconColor: '#8b5a5a', iconBg: '#fff5f5', iconBorder: '#fce4ec' },
+        ocean:   { title: '#2c4a5a', subtitle: '#6a9fb5', accent: '#a8d8ea', time: '#8a8a8a', iconColor: '#4a7a9a', iconBg: '#f0f9ff', iconBorder: '#e0f0ff' },
+        forest:  { title: '#2e4a2e', subtitle: '#6b9b6b', accent: '#a8d5a8', time: '#8a8a8a', iconColor: '#4a7a4a', iconBg: '#f0fff4', iconBorder: '#e0f5e8' },
+        sunset:  { title: '#5a3a2a', subtitle: '#c48b5a', accent: '#ffd4a8', time: '#8a8a8a', iconColor: '#8a5a3a', iconBg: '#fff8f0', iconBorder: '#fff0e0' },
+        night:   { title: '#e0e0e0', subtitle: '#a0a0a0', accent: '#78909c', time: '#8a8a8a', iconColor: '#a0a0b0', iconBg: '#2a2a3a', iconBorder: '#3a3a4a' }
     };
 
     const defaultAppIcons = {
@@ -1244,7 +1244,7 @@
 
             // 更新时间和日期显示
             document.querySelectorAll('.time-display').forEach(el => el.style.color = t.time);
-            document.querySelectorAll('.date-display').forEach(el => el.style.color = t.subtitle);
+            document.querySelectorAll('.date-display').forEach(el => el.style.color = t.time);
 
             // 更新所有文字颜色（包括各种标签和名称）
             document.querySelectorAll('.app-name').forEach(el => el.style.color = t.subtitle);
@@ -2402,6 +2402,7 @@
             if (savedCustomTheme) {
                 try {
                     const parsed = JSON.parse(savedCustomTheme);
+                    if (parsed && parsed.time === '#3a3a3a') parsed.time = '#8a8a8a';
                     currentTheme = { ...themePresets.default, ...parsed };
                     renderTheme();
                     const colorInputMap = {
@@ -3246,9 +3247,8 @@
     const DOCK_APP_DEFS = [
         { id: 'dock-appearance', name: '外观设置', icon: '<i class="fas fa-palette"></i>', nav: 0 },
         { id: 'dock-cards', name: '字卡库', icon: '<i class="fas fa-comment-dots"></i>', nav: 1 },
-        { id: 'dock-chat', name: '聊天设置', icon: '<i class="fas fa-sliders-h"></i>', nav: 2 },
-        { id: 'dock-stats', name: '消息统计', icon: '<i class="fas fa-chart-bar"></i>', nav: 3 },
-        { id: 'dock-moments', name: '朋友圈', icon: '<i class="fas fa-users"></i>', nav: 4 }
+        { id: 'dock-stats', name: '消息统计', icon: '<i class="fas fa-chart-bar"></i>', nav: 2 },
+        { id: 'dock-moments', name: '朋友圈', icon: '<i class="fas fa-users"></i>', nav: 3 }
     ];
     DOCK_APP_DEFS.forEach(function (def) {
         if (!defaultAppIcons[def.id]) defaultAppIcons[def.id] = def.icon;
@@ -3395,9 +3395,10 @@
     }
 
     function oqWidgetSpan(type) {
-        /* 组件占位：资料卡 4×3（横 4 竖 3）、时间日期 4×2、便签 4×2，其余 2×2 */
+        /* 组件占位：资料卡 4×3（横 4 竖 3）、时间日期 4×2、便签 4×1（通栏短卡），其余 2×2 */
         if (type === 'hero') return { sc: 4, sr: 3 };
-        if (type === 'note' || type === 'clock' || type === 'iosclock' || type === 'time') return { sc: 4, sr: 2 };
+        if (type === 'note') return { sc: 4, sr: 1 };
+        if (type === 'clock' || type === 'iosclock' || type === 'time') return { sc: 4, sr: 2 };
         return { sc: 2, sr: 2 };
     }
 
@@ -3413,7 +3414,8 @@
         if (typeof w.sr !== 'number' || !w.sr) w.sr = sp.sr;
         /* v105：尺寸按定义强制对齐，修掉「写着 4×2 实际按老数据 2×2 显示」 */
         if (w.type === 'hero') { w.sc = 4; w.sr = 3; }
-        if (w.type === 'clock' || w.type === 'note') { w.sc = 4; w.sr = 2; }
+        if (w.type === 'note') { w.sc = 4; w.sr = 1; }
+        if (w.type === 'clock') { w.sc = 4; w.sr = 2; }
         if (typeof w.page !== 'number') w.page = (typeof w.p === 'number' ? w.p : 0);
         if (typeof w.col !== 'number') {
             const x = (typeof w.x === 'number') ? w.x : 0.03;
@@ -3501,6 +3503,18 @@
 
     function oqRepackWidgets() {
         if (!deskLayout) return;
+        deskWidgets.forEach(oqNormWidget);
+        /* v121：便签从 4×2 改成 4×1 后，把原来被它占住的下一行组件（纪念日）往上收 */
+        const noteWidget = deskWidgets.filter(function (w) { return w.type === 'note'; })[0];
+        if (noteWidget) {
+            const notePage = oqWidgetPage(noteWidget);
+            const noteBottom = noteWidget.row + noteWidget.sr;
+            deskWidgets.forEach(function (w) {
+                if (!w || w.id === noteWidget.id || oqWidgetPage(w) !== notePage) return;
+                if (w.type !== 'countdown') return;
+                if (w.row >= noteBottom && w.row <= noteBottom + 1) w.row = noteBottom;
+            });
+        }
         const sorted = deskWidgets.slice().sort(function (a, b) {
             const A = (a.sc || 1) * (a.sr || 1);
             const B = (b.sc || 1) * (b.sr || 1);

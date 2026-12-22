@@ -1,0 +1,39 @@
+/* v121 —— 便签短卡、时间日期统一灰色 */
+
+/* 便签：按参考图 828×170（@2x ≈ 414×85）做成通栏短卡 */
+.oq-widget[data-type="note"] {
+    height: 86px !important;
+}
+
+.oq-widget[data-type="note"] .home-widget-card {
+    height: 86px !important;
+    padding: 11px 16px !important;
+    border-radius: 20px !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.oq-widget[data-type="note"] .home-widget-title {
+    margin-bottom: 5px !important;
+    font-size: 11px !important;
+    line-height: 1 !important;
+}
+
+.oq-widget[data-type="note"] .home-widget-note {
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    min-height: 19px !important;
+    max-height: 40px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 时间与日期统一灰色（经典时间卡 + 桌面时钟组件） */
+.standalone-time .time-display,
+.standalone-time .date-display,
+.oq-clock-time,
+.oq-clock-date {
+    color: #8a8a8a !important;
+}
