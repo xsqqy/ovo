@@ -40,24 +40,21 @@ html body .moments-container > .app-container {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     height: auto !important;
+    width: 100% !important;
     display: flex !important;
     flex-direction: column !important;
+    align-items: stretch !important;
     overflow: hidden !important;
     overscroll-behavior-y: contain;
-}
-html body #moments-container .mo-topbar {
-    height: auto !important;
-    min-height: calc(max(var(--sat, env(safe-area-inset-top, 0px)), 44px) + 50px) !important;
-    padding-top: calc(max(var(--sat, env(safe-area-inset-top, 0px)), 44px) + 6px) !important;
-    box-sizing: border-box !important;
 }
 html body #moments-container .moments-list,
 html body .moments-container .moments-list {
     flex: 1 1 auto !important;
+    width: 100% !important;
     min-height: 0 !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
-    padding-bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 12px) + 96px) !important;
+    padding-bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 12px) + 28px) !important;
 }
 #moments-container .beautify-panel.mo-settings {
     height: 100% !important;
@@ -107,15 +104,16 @@ html body .header .c2-top {
     min-width: 0;
 }
 .c2-top .c2-back {
-    width: 30px;
-    height: 30px;
-    flex: 0 0 30px;
-    margin-left: -2px;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    margin-left: -3px;
 }
+.c2-top .c2-back svg { width: 24px; height: 24px; }
 .c2-top .c2-top-avatar {
-    width: 30px;
-    height: 30px;
-    flex: 0 0 30px;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
     border-radius: 50%;
     overflow: hidden;
     background: #ECECEC;
@@ -133,18 +131,18 @@ html body .header .c2-top {
     flex: 1 1 auto;
     min-width: 0;
     text-align: left !important;
-    font-size: 15px !important;
+    font-size: 16px !important;
     font-weight: 600;
-    letter-spacing: .3px;
+    letter-spacing: .2px;
     padding: 0 2px !important;
 }
 .c2-top .c2-more {
-    width: 34px;
-    height: 30px;
-    flex: 0 0 34px;
+    width: 40px;
+    height: 36px;
+    flex: 0 0 40px;
     margin-left: auto;
 }
-.c2-top .c2-more svg { width: 19px; height: 14px; }
+.c2-top .c2-more svg { width: 24px; height: 17px; }
 
 /* ---------- 4. 日历 App（仿 iOS 大月历） ---------- */
 html body .mini-calendar-overlay {
@@ -166,10 +164,10 @@ html body .mini-calendar-overlay .cal-app {
 }
 html body .cal-app-head {
     flex: 0 0 auto;
-    display: flex;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 0;
     padding: calc(max(var(--sat, env(safe-area-inset-top, 0px)), 44px) + 2px) 14px 4px;
     box-sizing: border-box;
 }
@@ -189,21 +187,22 @@ html body .cal-app-more {
 html body .cal-app-back svg,
 html body .cal-app-more svg { width: 23px; height: 23px; }
 html body .cal-app-year {
-    flex: 1;
+    flex: none;
+    width: 100%;
     border: 0;
     background: transparent;
     color: #FF3B30;
-    font-size: 16px;
-    font-weight: 500;
-    text-align: left;
-    padding: 0 2px;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    padding: 0;
 }
 html body .cal-app-scroll {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 0 16px calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 9px) + 66px);
+    padding: 0 16px calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 9px) + 28px);
     box-sizing: border-box;
 }
 html body .cal-app-monthhead {
@@ -413,6 +412,7 @@ html body .ta-phone-container {
     background: #fff !important;
     padding: 0 !important;
 }
+html body #ta-phone-container { padding: 0 !important; }
 html body .ta-phone-container .ta-phone-modal {
     width: 100% !important;
     height: 100% !important;
@@ -438,15 +438,23 @@ html body .ta-phone-header {
     backdrop-filter: blur(16px);
 }
 html body .ta-phone-back {
+    width: 44px !important;
+    height: 40px !important;
     color: #111 !important;
     font-size: 13px !important;
     font-weight: 500 !important;
     text-align: left !important;
-    padding: 6px 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
 }
+html body .ta-phone-back svg { width: 28px !important; height: 28px !important; }
 html body .ta-phone-title {
     color: #111 !important;
-    font-size: 17px !important;
+    font-size: 18px !important;
     font-weight: 700 !important;
     text-align: center !important;
     letter-spacing: -.2px;
@@ -600,12 +608,12 @@ html body .cr-phone-head {
 html body .cr-eyebrow { display: none !important; }
 html body .cr-page-title { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -1.2px; line-height: 1.12; color: #111; }
 html body .cr-close { border: 0; background: transparent; color: #007AFF; font-size: 15px; font-weight: 500; padding: 7px 0; }
-html body .cr-toolbar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 16px 8px; border-bottom: 1px solid #ECECEC; }
-html body .cr-filter-wrap { flex: 1; display: flex; align-items: center; gap: 7px; background: #F2F2F7; border-radius: 11px; padding: 7px 9px; min-width: 0; }
+html body .cr-toolbar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 16px 9px; border-bottom: 0; }
+html body .cr-filter-wrap { flex: 1; height: 36px; display: flex; align-items: center; gap: 7px; background: #F2F2F7; border-radius: 12px; padding: 0 10px; min-width: 0; box-sizing: border-box; }
 html body .cr-filter-wrap svg { width: 15px; height: 15px; color: #8E8E93; flex: 0 0 15px; }
-html body .cr-filter-wrap select { flex: 1; border: 0; outline: 0; background: transparent; color: #111; font-size: 12px; min-width: 0; }
-html body .cr-stats { display: flex; gap: 8px; color: #8E8E93; font-size: 10px; white-space: nowrap; }
-html body .cr-stats span { background: #F7F7F9; padding: 5px 7px; border-radius: 8px; }
+html body .cr-filter-wrap select { flex: 1; height: 36px; border: 0; outline: 0; background: transparent; color: #111; font-size: 12px; min-width: 0; }
+html body .cr-stats { height: 36px; margin: 0 !important; display: flex; align-items: center; gap: 2px; color: #8E8E93; font-size: 11px; white-space: nowrap; }
+html body .cr-stats span { height: 36px; display: inline-flex; align-items: center; padding: 0 3px; background: transparent; border-radius: 0; }
 html body .cr-stats b { color: #111; font-weight: 600; }
 html body .cr-list-container {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -632,14 +640,14 @@ html body .cr-avatar {
 html body .cr-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 html body .cr-avatar span { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 html body .cr-call-info { flex: 1; min-width: 0; }
-html body .cr-call-top { display: flex; align-items: center; gap: 5px; padding-right: 76px; }
+html body .cr-call-top { display: flex; align-items: center; gap: 5px; padding-right: 54px; }
 html body .cr-call-name { font-size: 16px; font-weight: 500; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body .cr-call-item.is-missed .cr-call-name { color: #FF3B30; font-weight: 600; }
 html body .cr-call-type { display: inline-flex; color: #FF3B30; font-size: 11px; }
 html body .cr-call-bottom { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 html body .cr-call-duration { font-size: 11px; color: #8E8E93; }
 html body .cr-call-item.is-missed .cr-call-duration { color: #FF3B30; }
-html body .cr-call-time { position: absolute; right: 32px; top: 10px; font-size: 11px; color: #8E8E93; }
+html body .cr-call-time { position: absolute; right: 0; top: 10px; font-size: 11px; color: #8E8E93; }
 html body .cr-info-btn {
     width: 22px; height: 22px; border-radius: 50%; border: 1.2px solid #007AFF;
     color: #007AFF; font-size: 11px; font-weight: 700; font-style: italic;

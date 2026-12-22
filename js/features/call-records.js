@@ -226,7 +226,6 @@
                 <span class="cr-call-time">${escapeHtml(timeStr)}</span>
               </div>
             </div>
-            <span class="cr-info-btn">i</span>
           </div>
         `;
       }

@@ -256,11 +256,6 @@ function renderMiniCalendar() {
                 <div class="cal-app-grid">${gridHtml}</div>
                 ${miniCalNextBlock(year, month)}
             </div>
-            <div class="cal-app-bottom">
-                <button type="button" onclick="miniCalToday()">今天</button>
-                <button type="button" class="active" onclick="miniCalThisMonth()">日历</button>
-                <button type="button" onclick="toggleMiniCalInbox()">收件箱</button>
-            </div>
             <div class="cal-app-inbox" id="mini-cal-inbox">
                 <div class="cal-app-inbox-head">
                     <span>收件箱</span>

@@ -390,7 +390,7 @@
     <title>Love</title>
     <meta name="application-name" content="Love">
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261222v115">
+    <link rel="stylesheet" href="css/shop.css?v=20261222v116">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-love-32.png">
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-love-64.png">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
@@ -407,36 +407,36 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261222v115">
-    <link rel="stylesheet" href="css/diary.css?v=20261222v115">
-    <link rel="stylesheet" href="css/home.css?v=20261222v115">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261222v115">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261222v115">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261222v115">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261222v115">
-    <link rel="stylesheet" href="css/moments.css?v=20261222v115">
-    <link rel="stylesheet" href="css/map.css?v=20261222v115">
-    <link rel="stylesheet" href="css/spark.css?v=20261222v115">
-    <link rel="stylesheet" href="css/call-records.css?v=20261222v115">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261222v115">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261222v115">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261222v115">
-    <link rel="stylesheet" href="css/polish.css?v=20261222v115">
-<link rel="stylesheet" href="css/chat-v2.css?v=20261222v115">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261222v115">
-    <link rel="stylesheet" href="css/perf.css?v=20261222v115">
-<link rel="stylesheet" href="css/v98.css?v=20261222v115">
-<link rel="stylesheet" href="css/v99.css?v=20261222v115">
-<link rel="stylesheet" href="css/v100.css?v=20261222v115">
-    <link rel="stylesheet" href="css/v102.css?v=20261222v115">
-    <link rel="stylesheet" href="css/v103.css?v=20261222v115">
-    <link rel="stylesheet" href="css/v106.css?v=20261222v115">
-    <link rel="stylesheet" href="css/v107.css?v=20261222v115">
-    <link rel="stylesheet" href="css/v109.css?v=20261222v115">
-    <link rel="stylesheet" href="css/v110.css?v=20261222v115">
-    <link rel="stylesheet" href="css/chat-skin.css?v=20261222v115">
-    <link rel="stylesheet" href="css/v112.css?v=20261222v115">
-    <link rel="stylesheet" href="css/v113.css?v=20261222v115">
+    <link rel="stylesheet" href="css/styles.css?v=20261222v116">
+    <link rel="stylesheet" href="css/diary.css?v=20261222v116">
+    <link rel="stylesheet" href="css/home.css?v=20261222v116">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261222v116">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261222v116">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261222v116">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261222v116">
+    <link rel="stylesheet" href="css/moments.css?v=20261222v116">
+    <link rel="stylesheet" href="css/map.css?v=20261222v116">
+    <link rel="stylesheet" href="css/spark.css?v=20261222v116">
+    <link rel="stylesheet" href="css/call-records.css?v=20261222v116">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261222v116">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261222v116">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261222v116">
+    <link rel="stylesheet" href="css/polish.css?v=20261222v116">
+<link rel="stylesheet" href="css/chat-v2.css?v=20261222v116">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261222v116">
+    <link rel="stylesheet" href="css/perf.css?v=20261222v116">
+<link rel="stylesheet" href="css/v98.css?v=20261222v116">
+<link rel="stylesheet" href="css/v99.css?v=20261222v116">
+<link rel="stylesheet" href="css/v100.css?v=20261222v116">
+    <link rel="stylesheet" href="css/v102.css?v=20261222v116">
+    <link rel="stylesheet" href="css/v103.css?v=20261222v116">
+    <link rel="stylesheet" href="css/v106.css?v=20261222v116">
+    <link rel="stylesheet" href="css/v107.css?v=20261222v116">
+    <link rel="stylesheet" href="css/v109.css?v=20261222v116">
+    <link rel="stylesheet" href="css/v110.css?v=20261222v116">
+    <link rel="stylesheet" href="css/chat-skin.css?v=20261222v116">
+    <link rel="stylesheet" href="css/v112.css?v=20261222v116">
+    <link rel="stylesheet" href="css/v113.css?v=20261222v116">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -2114,7 +2114,9 @@
     <div class="ta-phone-container" id="ta-phone-container" style="display:none;">
         <div class="ta-phone-modal">
             <div class="ta-phone-header">
-                <button class="ta-phone-back" onclick="window.TaPhoneApp.goBack()">← 返回</button>
+                <button class="ta-phone-back" onclick="window.TaPhoneApp.goBack()" aria-label="返回">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12l7 7"/></svg>
+                </button>
                 <span class="ta-phone-title" id="ta-phone-header-title">TA的手机</span>
                 <span></span>
             </div>
@@ -3169,7 +3171,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261222v115 · v103</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261222v116 · v103</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -5586,7 +5588,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261222v115';
+                    el.src = f + '?v=20261222v116';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5626,7 +5628,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261222v115';
+    var BUILD = '20261222v116';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
