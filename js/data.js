@@ -366,9 +366,19 @@
             window._skipBackup = true;
             var doReset = function () {
                 AppStore.clear();
-                /* v123：同步镜像不在 AppStore 里，重置后必须一起清掉，
-                   否则开屏声明会在首帧被镜像隐藏，过一会儿又重新冒出来。 */
-                try { if (window.__ovoRawLS) window.__ovoRawLS.removeItem('__ovo_splashSigned_v3'); } catch (e) {}
+                /* v124：同步镜像和消息日记不在 AppStore 里，重置后必须一起清掉。
+                   否则首帧会误以为用户早已签过承诺，把开屏声明藏起来。 */
+                try {
+                    var raw = window.__ovoRawLS;
+                    if (raw) {
+                        var stale = [];
+                        for (var i = 0; i < raw.length; i++) {
+                            var k = raw.key(i);
+                            if (k && (k.indexOf('__ovo_') === 0 || k.indexOf('OVO_MSG_JOURNAL_') === 0)) stale.push(k);
+                        }
+                        stale.forEach(function (key) { raw.removeItem(key); });
+                    }
+                } catch (e) {}
                 if (typeof showNotification === 'function') showNotification('所有数据已清空，即将刷新…', 'info', 2000);
                 setTimeout(function () {
                     if (window.ovoReload) window.ovoReload('?reset=' + Date.now(), 'reset-storage');
