@@ -1,0 +1,32 @@
+/* ============================================================
+   v125 —— 朋友圈顶栏对齐 / 回复库子标签下移
+   1. 朋友圈标题：绝对定位改为贴住顶栏底部内容行，
+      与返回键、右侧图标真正同一水平线；整体再左移 5px。
+   2. Replies 子标签：和上方分组栏拉开距离，避免黑色胶囊贴住上一行。
+   ============================================================ */
+
+/* ---------- 1. 朋友圈标题：同一行 + 左移 5px ---------- */
+#moments-container .mo-title {
+    left: calc(50% + 8px) !important;
+    top: auto !important;
+    bottom: 9px !important;
+    height: 38px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transform: translateX(-50%) !important;
+    padding: 0 10px !important;
+    box-sizing: border-box !important;
+}
+
+/* 手机端：顶栏高度含刘海安全区，标题贴住底部内容行才能真正与图标同排 */
+@media (max-width: 600px) {
+    #moments-container .mo-title {
+        bottom: 6px !important;
+    }
+}
+
+/* ---------- 2. Replies 子标签：与上方分组名称拉开间距 ---------- */
+#custom-replies-modal .modal-main-view .reply-tabs {
+    padding-top: 14px !important;
+}

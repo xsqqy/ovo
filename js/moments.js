@@ -1403,6 +1403,7 @@
     }
 
     // 执行回复
+    let partnerDidVisit = false;
     for (let r = 0; r < replyPlan.length; r++) {
       const plan = replyPlan[r];
       const planReplies = plan.replies;
@@ -1412,6 +1413,7 @@
         const sendSticker = hasStickers && Math.random() < 0.2;
 
         if (sendSticker) {
+          partnerDidVisit = true;
           const sticker = stickerLibraryFiltered[Math.floor(Math.random() * stickerLibraryFiltered.length)];
           m.comments.push({
             author: plan.name === getPartnerName() ? 'partner' : undefined,
@@ -1457,6 +1459,7 @@
           avatar: plan.avatar,
           time: Date.now()
         });
+        partnerDidVisit = true;
         showMomentsNotification(plan.name, plan.avatar, 'comment', 1, m.id, replyText, getMomentPreviewImage(m));
       }
     }
@@ -1468,6 +1471,7 @@
       if (!m.likes.includes(currentName)) {
         m.likes.push(currentName);
         didLike = true;
+        partnerDidVisit = true;
       }
     }
 
@@ -1480,6 +1484,9 @@
       const lastReplier = replyPlan.length > 0 ? replyPlan[replyPlan.length - 1] : { name: getPartnerName(), avatar: getPartnerAvatar() };
       showMomentsNotification(lastReplier.name, lastReplier.avatar, 'like', 1, m.id, '', getMomentPreviewImage(m));
     }
+
+    // 他评论或点赞，说明刚刚来过朋友圈；同步写入访客记录，避免点赞有提示、访客页却为空
+    if (partnerDidVisit) generateOneVisitorRecord(Date.now());
 
     // 重新渲染通知卡片（确保评论通知也能正确显示）
     renderMomentsNotificationCard();
@@ -1581,6 +1588,20 @@
         generateOneVisitorRecord(dayStart.getTime() + Math.random() * (dayEnd.getTime() - dayStart.getTime()));
       }
     }
+  }
+
+  function seedVisitorFromPartnerLike() {
+    try {
+      if (visitorRecords.length > 0) return;
+      if (AppStore.getItem('moments_visitor_like_seed_v125') === '1') return;
+      const partnerName = getPartnerName();
+      const liked = (momentsData || [])
+        .filter(m => Array.isArray(m.likes) && (m.likes.includes(partnerName) || m.likes.includes('partner')))
+        .sort((a, b) => (b.time || 0) - (a.time || 0))[0];
+      if (!liked) return;
+      AppStore.setItem('moments_visitor_like_seed_v125', '1');
+      generateOneVisitorRecord(liked.time || Date.now());
+    } catch (e) {}
   }
 
   function startOnlineVisitorTimer() {
@@ -3806,6 +3827,7 @@
       // 初始化访客记录系统
       await loadPartnerInfo();
       loadVisitorRecords();
+      seedVisitorFromPartnerLike();
       generateOfflineVisitors();
       startOnlineVisitorTimer();
       updateVisitorBadge();
