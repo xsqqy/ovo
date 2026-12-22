@@ -1,0 +1,15 @@
+name = "ovo-push"
+main = "src/index.js"
+compatibility_date = "2026-12-22"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+VAPID_SUBJECT = "mailto:ovo-push@users.noreply.github.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ovo-push"
+database_id = "59a7cc12-768f-420f-a435-5ce17f05ae3f"

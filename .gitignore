@@ -1,0 +1,5 @@
+# Cloudflare Worker 本地依赖与临时产物
+cloudflare/node_modules/
+cloudflare/dist/
+cloudflare/.dev.vars
+.wrangler/

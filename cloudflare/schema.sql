@@ -1,0 +1,43 @@
+-- OVO Cloud Push · D1 schema
+-- 这个库只保存推送订阅、主动消息和简单设置，不保存聊天记录。
+
+CREATE TABLE IF NOT EXISTS users (
+  id             TEXT PRIMARY KEY,
+  enabled        INTEGER NOT NULL DEFAULT 1,
+  partner_name   TEXT NOT NULL DEFAULT '梦角',
+  timezone       TEXT NOT NULL DEFAULT 'Asia/Shanghai',
+  app_url        TEXT NOT NULL DEFAULT '',
+  min_interval   INTEGER NOT NULL DEFAULT 7200,
+  max_interval   INTEGER NOT NULL DEFAULT 18000,
+  quiet_start    INTEGER NOT NULL DEFAULT 1380,
+  quiet_end      INTEGER NOT NULL DEFAULT 480,
+  pool_json      TEXT NOT NULL DEFAULT '[]',
+  next_at        INTEGER NOT NULL DEFAULT 0,
+  created_at     INTEGER NOT NULL,
+  updated_at     INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS devices (
+  id          TEXT PRIMARY KEY,
+  endpoint    TEXT NOT NULL UNIQUE,
+  p256dh      TEXT NOT NULL,
+  auth        TEXT NOT NULL,
+  label       TEXT NOT NULL DEFAULT '',
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  text        TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  pushed_at   INTEGER NOT NULL DEFAULT 0,
+  read_at     INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created_at);
+CREATE INDEX IF NOT EXISTS idx_devices_endpoint ON devices(endpoint);
+
+INSERT INTO users (id, enabled, next_at, created_at, updated_at)
+VALUES ('owner', 0, 0, unixepoch(), unixepoch())
+ON CONFLICT(id) DO NOTHING;

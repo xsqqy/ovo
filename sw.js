@@ -7,7 +7,7 @@
      3. HTML / JS / CSS 一律 network-first + no-store，内容永远最新
      4. 新 SW 排队等待，等所有页面关闭后自然接管
    ============================================================ */
-var SW_VERSION = '2026-12-22.60';
+var SW_VERSION = '2026-12-22.64';
 var CACHE = 'chuanxun-shell-' + SW_VERSION;
 var PRECACHE = [
   './', './index.html', './manifest.webmanifest', './lockscreen.html',
@@ -158,6 +158,39 @@ self.addEventListener('message', function (event) {
   }
 });
 
+/* ---------- Web Push：Cloudflare 后台消息在锁屏/后台到达 ---------- */
+self.addEventListener('push', function (e) {
+  var payload = {};
+  try { payload = e.data ? e.data.json() : {}; } catch (err) {
+    try { payload = { body: e.data ? e.data.text() : '' }; } catch (err2) {}
+  }
+  var title = payload.title || 'Love';
+  var url = payload.url || './';
+  var options = {
+    body: payload.body || '对方发来了消息',
+    tag: 'ovo-msg-' + (payload.id || 'latest'),
+    renotify: true,
+    icon: './assets/icon-love-192.png',
+    badge: './assets/favicon-love-64.png',
+    data: { url: url, id: payload.id || 0, createdAt: payload.createdAt || 0 }
+  };
+  if (payload.createdAt) options.timestamp = Number(payload.createdAt) * 1000;
+  e.waitUntil(
+    (async function () {
+      try {
+        var list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].visibilityState === 'visible' && list[i].postMessage) {
+            list[i].postMessage({ type: 'ovo-push-message', payload: payload });
+            break;
+          }
+        }
+      } catch (err) {}
+      return self.registration.showNotification(title, options);
+    })()
+  );
+});
+
 /* ---------- 点击通知：已有窗口就聚焦，没有就打开 ---------- */
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
@@ -166,18 +199,12 @@ self.addEventListener('notificationclick', function (e) {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
       for (var i = 0; i < list.length; i++) {
         var c = list[i];
-        if ('focus' in c) return c.focus();
+        if ('focus' in c) {
+          try { c.postMessage({ type: 'ovo-open-inbox' }); } catch (err) {}
+          return c.focus();
+        }
       }
       if (self.clients.openWindow) return self.clients.openWindow(target);
     })
   );
 });
-
-
-
-
-
-
-
-
-
