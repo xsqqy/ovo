@@ -14,6 +14,7 @@
   var K_MAX = 'cfPushMaxInterval';
   var K_QS = 'cfPushQuietStart';
   var K_QE = 'cfPushQuietEnd';
+  var K_QON = 'cfPushQuietEnabled';
   var K_MIN_MIG = 'cfPushMinFloorV127';
 
   var DEFAULT_MIN = 120;
@@ -25,6 +26,8 @@
     busy: false,
     pulling: false,
     timer: null,
+    heartbeatTimer: null,
+    pendingTurns: [],
     seen: {}
   };
 
@@ -59,8 +62,26 @@
     return u;
   }
 
-  function isStandalone() {
-    try {
+  function quietEnabled() {
+    return storeGet(K_QON, '1') !== '0';
+  }
+
+  function paintQuietSwitch() {
+    var on = quietEnabled();
+    var sw = document.getElementById('cfp-quiet-toggle');
+    if (sw) sw.classList.toggle('active', on);
+    var qs = document.getElementById('cfp-quiet-start');
+    var qe = document.getElementById('cfp-quiet-end');
+    [qs, qe].forEach(function (el) {
+      if (!el) return;
+      el.disabled = !on;
+      el.style.opacity = on ? '1' : '0.45';
+    });
+    var hint = document.getElementById('cfp-quiet-sub');
+    if (hint) hint.textContent = on ? '这段时间不推送' : '已关闭：全天都可主动发消息';
+  }
+
+  function isStandalone() {    try {
       return navigator.standalone === true ||
         (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
     } catch (e) {
@@ -146,6 +167,7 @@
     if (maxEl) maxEl.value = storeGet(K_MAX, String(DEFAULT_MAX));
     if (qsEl) qsEl.value = storeGet(K_QS, DEFAULT_QS);
     if (qeEl) qeEl.value = storeGet(K_QE, DEFAULT_QE);
+    paintQuietSwitch();
   }
 
   function readFields() {
@@ -179,7 +201,8 @@
       minInterval: min,
       maxInterval: max,
       quietStart: qs,
-      quietEnd: qe
+      quietEnd: qe,
+      quietEnabled: quietEnabled()
     };
   }
 
@@ -195,6 +218,7 @@
       maxInterval: Number(storeGet(K_MAX, DEFAULT_MAX)) * 60,
       quietStart: storeGet(K_QS, DEFAULT_QS),
       quietEnd: storeGet(K_QE, DEFAULT_QE),
+      quietEnabled: quietEnabled(),
       enabled: true
     };
     if (extra) {
@@ -487,6 +511,24 @@
     }
   }
 
+  /* v128：本机已生成消息、但本机弹不出通知时的兜底：让 Worker 补一条只弹通知的 Web Push */
+  async function localNotify(title, body) {
+    if (!storeGet(K_ON, '0')) return false;
+    try {
+      var res = await api('/api/local-notify', {
+        method: 'POST',
+        body: {
+          title: String(title || '传讯').slice(0, 60),
+          body: String(body || '对方发来了消息').slice(0, 160),
+          url: location.href
+        }
+      });
+      return !!(res && res.ok);
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function syncPool() {
     if (state.busy) return;
     setBusy(true, '同步中…');
@@ -544,6 +586,13 @@
     document.body.classList.remove('cf-push-modal-open');
   }
 
+  function paintServerReply() {
+    var row = document.getElementById('server-reply-toggle');
+    if (!row) return;
+    var sw = row.querySelector('.setting-pill-switch');
+    if (sw) sw.classList.toggle('active', !!(typeof settings !== 'undefined' && settings && settings.serverReplyEnabled));
+  }
+
   function bind() {
     var row = document.getElementById('open-cloud-push-row');
     if (row && row.dataset.cfpBound !== '1') {
@@ -565,6 +614,35 @@
     if (syncBtn) syncBtn.onclick = syncPool;
     var offBtn = document.getElementById('cfp-disable');
     if (offBtn) offBtn.onclick = disconnect;
+    var quietToggle = document.getElementById('cfp-quiet-toggle');
+    if (quietToggle && quietToggle.dataset.cfpBound !== '1') {
+      quietToggle.dataset.cfpBound = '1';
+      quietToggle.addEventListener('click', function () {
+        storeSet(K_QON, quietEnabled() ? '0' : '1');
+        paintQuietSwitch();
+        try {
+          readFields();
+          if (storeGet(K_ON, '0')) syncSettings(null, true).catch(function () {});
+        } catch (e) {}
+      });
+    }
+    var serverToggle = document.getElementById('server-reply-toggle');
+    if (serverToggle && serverToggle.dataset.cfpBound !== '1') {
+      serverToggle.dataset.cfpBound = '1';
+      serverToggle.addEventListener('click', function () {
+        if (typeof settings === 'undefined' || !settings) return;
+        settings.serverReplyEnabled = !settings.serverReplyEnabled;
+        try {
+          if (typeof window.throttledSaveData === 'function') window.throttledSaveData();
+          else if (typeof window.saveData === 'function') window.saveData();
+        } catch (e) {}
+        paintServerReply();
+        if (settings.serverReplyEnabled && !storeGet(K_ON, '0')) {
+          notify('云端代答已开；还要先连接 Cloudflare 才会生效', 'info', 3200);
+        }
+      });
+    }
+    paintServerReply();
     var overlay = document.getElementById('cf-push-modal');
     if (overlay) overlay.addEventListener('click', function (e) {
       if (e.target === overlay) closeSettings();
@@ -572,9 +650,76 @@
     renderStatus();
   }
 
+  function newTurnId() {
+    try {
+      if (crypto.randomUUID) return 'turn-' + crypto.randomUUID();
+    } catch (e) {}
+    return 'turn-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function cancelPendingReply() {
+    var ids = state.pendingTurns.slice();
+    state.pendingTurns = [];
+    ids.forEach(function (id) {
+      api('/api/reply-cancel', { method: 'POST', body: { turnId: id } }).catch(function () {});
+    });
+  }
+
+  /* 本机发完消息后，让 Cloudflare 排一条延迟回复；本机真的回复时 core.js 会调 cancelPendingReply */
+  function scheduleReply() {
+    var s = (typeof settings !== 'undefined' && settings) || {};
+    if (!s.serverReplyEnabled) return;
+    if (s.replyEnabled === false) return;
+    if (!storeGet(K_ON, '0')) return;
+    var min = Number(s.replyDelayMin);
+    var max = Number(s.replyDelayMax);
+    if (!isFinite(min) || min < 0) min = 3000;
+    if (!isFinite(max) || max < min) max = 7000;
+    var waitMs = s.waitUntilDoneEnabled ? Math.max(0, Number(s.waitUntilDoneSeconds) || 5) * 1000 : 0;
+    var delayMs = waitMs + min + Math.random() * Math.max(0, max - min) + 1500;
+    delayMs = Math.max(2500, Math.min(25000, delayMs));
+    cancelPendingReply();
+    var turnId = newTurnId();
+    state.pendingTurns.push(turnId);
+    if (state.pendingTurns.length > 6) state.pendingTurns.shift();
+    api('/api/reply', {
+      method: 'POST',
+      body: {
+        turnId: turnId,
+        delay: Math.round(delayMs / 1000),
+        deviceId: deviceId()
+      }
+    }).catch(function () {
+      state.pendingTurns = state.pendingTurns.filter(function (id) { return id !== turnId; });
+    });
+  }
+
+  function heartbeat() {
+    if (!storeGet(K_ON, '0')) return;
+    var now = Date.now();
+    if (state.lastHeartbeat && now - state.lastHeartbeat < 45000) return;
+    state.lastHeartbeat = now;
+    var st = {};
+    try {
+      if (window.KeepAlive && typeof window.KeepAlive.status === 'function') st = window.KeepAlive.status() || {};
+    } catch (e) {}
+    api('/api/heartbeat', {
+      method: 'POST',
+      body: {
+        alive: true,
+        visible: !document.hidden,
+        mode: st.code || st.state || 'unknown',
+        deviceId: deviceId(),
+        at: now
+      }
+    }).catch(function () {});
+  }
+
   function handlePush(payload) {
     if (!payload) return;
     if (payload.type === 'ovo-test') return;
+    /* Cloudflare 只负责弹通知（本机已经有这条消息），不要重复写进聊天 */
+    if (payload.type === 'ovo-local-notify') return;
     pullPayload({
       id: payload.id,
       text: payload.body,
@@ -585,6 +730,7 @@
 
   function init() {
     bind();
+    window.addEventListener('ovo-settings-ready', paintServerReply);
     if (!storeGet(K_ON, '0')) return;
     try {
       navigator.serviceWorker.addEventListener('message', function (event) {
@@ -596,18 +742,23 @@
     setTimeout(function () {
       autoSyncPool();
       pullInbox();
+      heartbeat();
     }, 1200);
     if (state.timer) clearInterval(state.timer);
     state.timer = setInterval(function () {
       if (!document.hidden) pullInbox();
     }, 120000);
+    if (state.heartbeatTimer) clearInterval(state.heartbeatTimer);
+    state.heartbeatTimer = setInterval(heartbeat, 60000);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) {
         pullInbox();
         autoSyncPool();
+        heartbeat();
       }
     });
     window.addEventListener('focus', pullInbox);
+    window.addEventListener('ovo-keepalive-state', heartbeat);
   }
 
   window.CloudPush = {
@@ -619,7 +770,11 @@
     disconnect: disconnect,
     test: testPush,
     syncPool: syncPool,
-    renderStatus: renderStatus
+    renderStatus: renderStatus,
+    scheduleReply: scheduleReply,
+    cancelPendingReply: cancelPendingReply,
+    localNotify: localNotify,
+    heartbeat: heartbeat
   };
 
   if (document.readyState === 'loading') {

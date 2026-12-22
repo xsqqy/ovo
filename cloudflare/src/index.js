@@ -1,7 +1,7 @@
 import { send } from 'send-push';
 
 const OWNER = 'owner';
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const MAX_BODY = 64 * 1024;
 const MAX_POOL = 300;
 const MAX_TEXT = 160;
@@ -15,6 +15,7 @@ const DEFAULTS = {
   maxInterval: 18000,
   quietStart: 1380,
   quietEnd: 480,
+  quietEnabled: 1,
   pool: []
 };
 
@@ -143,7 +144,8 @@ function localMinutes(epoch, timezone) {
   return hour * 60 + minute;
 }
 
-function isQuiet(minutes, start, end) {
+function isQuiet(minutes, start, end, enabled = true) {
+  if (enabled === false || enabled === 0) return false;
   if (!Number.isFinite(start) || !Number.isFinite(end) || start === end) return false;
   if (start < end) return minutes >= start && minutes < end;
   return minutes >= start || minutes < end;
@@ -159,7 +161,7 @@ function nextQuietEnd(epoch, timezone, quietEnd) {
 function nextSendAt(epoch, settings) {
   let next = epoch + randInt(settings.minInterval, settings.maxInterval);
   const local = localMinutes(next, settings.timezone);
-  if (isQuiet(local, settings.quietStart, settings.quietEnd)) {
+  if (isQuiet(local, settings.quietStart, settings.quietEnd, settings.quietEnabled)) {
     next = nextQuietEnd(next, settings.timezone, settings.quietEnd);
   }
   return next;
@@ -257,6 +259,9 @@ function userSettings(row, body = {}) {
     maxInterval: max,
     quietStart: body.quietStart !== undefined ? normalizeTime(body.quietStart, DEFAULTS.quietStart) : Number(row.quiet_start),
     quietEnd: body.quietEnd !== undefined ? normalizeTime(body.quietEnd, DEFAULTS.quietEnd) : Number(row.quiet_end),
+    quietEnabled: body.quietEnabled === undefined
+      ? (row.quiet_enabled === undefined ? 1 : Number(row.quiet_enabled) ? 1 : 0)
+      : (body.quietEnabled ? 1 : 0),
     pool
   };
 }
@@ -273,8 +278,8 @@ async function saveUser(env, settings, body, options = {}) {
   }
   await env.DB.prepare(
     `INSERT INTO users
-      (id, enabled, partner_name, timezone, app_url, min_interval, max_interval, quiet_start, quiet_end, pool_json, next_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, enabled, partner_name, timezone, app_url, min_interval, max_interval, quiet_start, quiet_end, quiet_enabled, pool_json, next_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        enabled = excluded.enabled,
        partner_name = excluded.partner_name,
@@ -284,13 +289,14 @@ async function saveUser(env, settings, body, options = {}) {
        max_interval = excluded.max_interval,
        quiet_start = excluded.quiet_start,
        quiet_end = excluded.quiet_end,
+       quiet_enabled = excluded.quiet_enabled,
        pool_json = excluded.pool_json,
        next_at = excluded.next_at,
        updated_at = excluded.updated_at`
   ).bind(
     OWNER, settings.enabled, settings.partnerName, settings.timezone, settings.appUrl,
     settings.minInterval, settings.maxInterval, settings.quietStart, settings.quietEnd,
-    JSON.stringify(settings.pool), nextAt, Number(current.created_at) || now, now
+    settings.quietEnabled, JSON.stringify(settings.pool), nextAt, Number(current.created_at) || now, now
   ).run();
   return { ...(await ensureUser(env)), next_at: nextAt };
 }
@@ -351,11 +357,31 @@ function pushPayload(row, message) {
   };
 }
 
+function localNotifyPayload(row, body) {
+  const now = nowSec();
+  return {
+    type: 'ovo-local-notify',
+    id: 'local-' + now,
+    title: String(body.title || row.partner_name || '梦角').slice(0, 60),
+    body: String(body.body || '对方发来了消息').slice(0, 160),
+    url: normalizeUrl(body.url) || row.app_url || '/',
+    createdAt: now
+  };
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function statusPayload(env) {
   const row = await ensureUser(env);
   const devices = await env.DB.prepare('SELECT COUNT(*) AS n FROM devices').first();
   const max = await env.DB.prepare('SELECT COALESCE(MAX(id), 0) AS maxId FROM messages').first();
   const pending = await env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE read_at = 0').first();
+  let clientState = null;
+  try {
+    clientState = await env.DB.prepare('SELECT * FROM client_state WHERE id = ?').bind(OWNER).first();
+  } catch (e) {}
   return {
     ok: true,
     version: VERSION,
@@ -365,6 +391,8 @@ async function statusPayload(env) {
     deviceCount: Number(devices && devices.n || 0),
     pendingCount: Number(pending && pending.n || 0),
     maxMessageId: Number(max && max.maxId || 0),
+    localAliveAt: Number(clientState && clientState.last_seen || 0),
+    localAlive: !!(clientState && clientState.local_alive),
     settings: {
       partnerName: row.partner_name,
       timezone: row.timezone,
@@ -372,6 +400,7 @@ async function statusPayload(env) {
       maxInterval: row.max_interval,
       quietStart: timeToText(row.quiet_start),
       quietEnd: timeToText(row.quiet_end),
+      quietEnabled: row.quiet_enabled === undefined ? true : !!Number(row.quiet_enabled),
       poolCount: normalizePool(JSON.parse(row.pool_json || '[]')).length
     }
   };
@@ -386,7 +415,7 @@ async function runDue(env) {
   for (const row of due.results || []) {
     const settings = userSettings(row);
     const minutes = localMinutes(now, settings.timezone);
-    if (isQuiet(minutes, settings.quietStart, settings.quietEnd)) {
+    if (isQuiet(minutes, settings.quietStart, settings.quietEnd, settings.quietEnabled)) {
       const quietNext = nextQuietEnd(now, settings.timezone, settings.quietEnd);
       await env.DB.prepare('UPDATE users SET next_at = ?, updated_at = ? WHERE id = ?')
         .bind(quietNext, now, OWNER).run();
@@ -411,9 +440,10 @@ async function runDue(env) {
 
   const cutoff = now - 7 * 86400;
   await env.DB.prepare('DELETE FROM messages WHERE created_at < ?').bind(cutoff).run();
+  await env.DB.prepare('DELETE FROM reply_turns WHERE created_at < ?').bind(now - 2 * 86400).run();
 }
 
-async function handle(request, env) {
+async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
@@ -483,7 +513,7 @@ async function handle(request, env) {
     const current = await ensureUser(env);
     const settings = await saveUser(env, userSettings(current, body), body, {
       activate: body.enabled === true,
-      reschedule: body.reschedule === true
+      reschedule: body.reschedule === true || body.quietEnabled === false
     });
     return json({ ok: true, nextAt: settings.next_at, settings: await statusPayload(env) });
   }
@@ -511,6 +541,98 @@ async function handle(request, env) {
     return json({ ok: true });
   }
 
+  /* v128：本机页面还活着的心跳。只用于状态展示和以后判断要不要云端兜底。 */
+  if (path === '/api/heartbeat' && request.method === 'POST') {
+    const now = nowSec();
+    const alive = body.alive ? 1 : 0;
+    const visible = body.visible ? 1 : 0;
+    const mode = String(body.mode || '').slice(0, 40);
+    const deviceId = String(body.deviceId || '').slice(0, 160);
+    await env.DB.prepare(
+      `INSERT INTO client_state (id, last_seen, local_alive, visible, mode, device_id, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         last_seen = excluded.last_seen,
+         local_alive = excluded.local_alive,
+         visible = excluded.visible,
+         mode = excluded.mode,
+         device_id = excluded.device_id,
+         updated_at = excluded.updated_at`
+    ).bind(OWNER, now, alive, visible, mode, deviceId, now).run();
+    return json({ ok: true, serverTime: now });
+  }
+
+  /* v128：只弹通知，不写聊天。给本机已经产生的消息补一条系统通知用。 */
+  if (path === '/api/local-notify' && request.method === 'POST') {
+    const row = await ensureUser(env);
+    const result = await pushAll(env, localNotifyPayload(row, body));
+    const ok = result.sent > 0;
+    return json({ ok, ...(ok ? {} : { error: 'push_failed' }), ...result }, ok ? 200 : 400);
+  }
+
+  /* v128：云端代答。本机发完消息后排队；本机回复会 cancel，本机被打断就由这里补一句。 */
+  if (path === '/api/reply' && request.method === 'POST') {
+    const turnId = String(body.turnId || '').trim().slice(0, 80);
+    if (!turnId) return json({ ok: false, error: 'invalid_turn' }, 400);
+    if (!ctx || typeof ctx.waitUntil !== 'function') {
+      return json({ ok: false, error: 'wait_until_unavailable' }, 503);
+    }
+    const delay = clampInt(body.delay, 2, 25, 6);
+    const now = nowSec();
+    await env.DB.prepare(
+      `INSERT INTO reply_turns (id, status, created_at, updated_at)
+       VALUES (?, 'pending', ?, ?)
+       ON CONFLICT(id) DO UPDATE SET status = 'pending', updated_at = excluded.updated_at`
+    ).bind(turnId, now, now).run();
+
+    const run = async () => {
+      await sleep(delay * 1000);
+      const turn = await env.DB.prepare('SELECT * FROM reply_turns WHERE id = ?').bind(turnId).first();
+      if (!turn || turn.status !== 'pending') return;
+      const claimed = await env.DB.prepare(
+        `UPDATE reply_turns SET status = 'sending', updated_at = ?
+         WHERE id = ? AND status = 'pending'`
+      ).bind(nowSec(), turnId).run();
+      if (!claimed.meta || !claimed.meta.changes) return;
+
+      const row = await ensureUser(env);
+      const settings = userSettings(row);
+      const sendAt = nowSec();
+      const minutes = localMinutes(sendAt, settings.timezone);
+      if (settings.quietEnabled && isQuiet(minutes, settings.quietStart, settings.quietEnd, settings.quietEnabled)) {
+        await env.DB.prepare('UPDATE reply_turns SET status = ?, updated_at = ? WHERE id = ?')
+          .bind('skipped_quiet', sendAt, turnId).run();
+        return;
+      }
+
+      const messageText = pickMessage(settings.pool, minutes);
+      const insert = await env.DB.prepare(
+        'INSERT INTO messages (text, created_at, pushed_at) VALUES (?, ?, ?)'
+      ).bind(messageText, sendAt, sendAt).run();
+      const messageId = Number(insert.meta && insert.meta.last_row_id || 0);
+      const message = { id: messageId, text: messageText, created_at: sendAt };
+      await pushAll(env, pushPayload(row, message));
+      await env.DB.prepare('UPDATE reply_turns SET status = ?, updated_at = ? WHERE id = ?')
+        .bind('sent', nowSec(), turnId).run();
+      console.log('server reply', { turnId, messageId, text: messageText });
+    };
+
+    ctx.waitUntil(run().catch((e) => {
+      console.error('server reply failed', e);
+    }));
+    return json({ ok: true, scheduled: true, turnId, delay });
+  }
+
+  if (path === '/api/reply-cancel' && request.method === 'POST') {
+    const turnId = String(body.turnId || '').trim().slice(0, 80);
+    if (!turnId) return json({ ok: true, canceled: 0 });
+    const result = await env.DB.prepare(
+      `UPDATE reply_turns SET status = 'canceled', updated_at = ?
+       WHERE id = ? AND status = 'pending'`
+    ).bind(nowSec(), turnId).run();
+    return json({ ok: true, canceled: Number(result.meta && result.meta.changes || 0) });
+  }
+
   if (path === '/api/test' && request.method === 'POST') {
     const row = await ensureUser(env);
     const result = await pushAll(env, {
@@ -530,7 +652,7 @@ async function handle(request, env) {
 export default {
   async fetch(request, env, ctx) {
     try {
-      return await handle(request, env);
+      return await handle(request, env, ctx);
     } catch (e) {
       console.error('worker error', e);
       return json({ ok: false, error: 'internal_error' }, 500);

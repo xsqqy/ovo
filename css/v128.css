@@ -1,0 +1,22 @@
+/* 传讯 v128
+   聊天里只发一张照片时，统一成 3:4 竖版 + 四角圆角。
+   只覆盖 .message-image-only（纯图片、没有文字的气泡），多图叠放和图文混排保持原样。 */
+
+html body .message-image.message-image-only {
+  width: 116px !important;
+  height: auto !important;
+  max-width: 116px !important;
+  max-height: none !important;
+  aspect-ratio: 3 / 4 !important;
+  object-fit: cover !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+}
+
+@media (max-width: 360px) {
+  html body .message-image.message-image-only {
+    width: 104px !important;
+    max-width: 104px !important;
+    border-radius: 15px !important;
+  }
+}

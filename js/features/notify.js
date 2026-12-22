@@ -36,6 +36,12 @@
     };
     function fallback() {
       try { if (granted()) new Notification(title || '传讯', opt); } catch (e) {}
+      /* v128：本机通知弹不出来时，交给 Cloudflare 补一条只弹通知的推送 */
+      try {
+        if (window.CloudPush && typeof window.CloudPush.localNotify === 'function') {
+          window.CloudPush.localNotify(title || '传讯', body || '对方发来了消息');
+        }
+      } catch (e) {}
     }
     if (reg && reg.showNotification) {
       try { reg.showNotification(title || '传讯', opt).catch(fallback); return true; } catch (e) {}

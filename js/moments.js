@@ -1440,6 +1440,17 @@
 
         if (!replyText) continue;
 
+        /* v128：朋友圈自动评论也吃字卡变形（独立开关，只作用于自动生成，不碰用户手写） */
+        if (!useKaomoji && planReplies.length > 0 &&
+            window.CardVariation && window.CardVariation.scopeOn('moments')) {
+          var _cvMoment = window.CardVariation.generate({
+            pool: planReplies,
+            fallback: replyText,
+            kind: 'moments'
+          });
+          if (_cvMoment) replyText = _cvMoment;
+        }
+
         // Emoji 混入（20%概率）
         if (customEmojis.length > 0 && Math.random() < 0.2) {
           const emoji = customEmojis[Math.floor(Math.random() * customEmojis.length)];
@@ -4009,7 +4020,12 @@
   }
   function msPickText() {
     var arr = msReplyTexts();
-    return arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
+    var text = arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
+    if (text && window.CardVariation && window.CardVariation.scopeOn('moments')) {
+      var varied = window.CardVariation.generate({ pool: arr, fallback: text, kind: 'moments' });
+      if (varied) text = varied;
+    }
+    return text;
   }
   function msPickImages(count) {
     var lib = msMediaImages();

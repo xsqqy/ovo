@@ -186,6 +186,7 @@ window.openEnvelopeAndViewReply = function(replyId) {
 
 function generateEnvelopeReplyText() {
     const sourcePool = [...customReplies];
+    if (!sourcePool.length) return '';
     // 使用自定义设置或默认值
     let minSentences = 8, maxSentences = 12;
     if (typeof settings !== 'undefined' && settings.envelopeCustomRuleEnabled) {
@@ -195,7 +196,16 @@ function generateEnvelopeReplyText() {
     const sentenceCount = Math.floor(Math.random() * (maxSentences - minSentences + 1)) + minSentences;
     let replyContent = "";
     for (let i = 0; i < sentenceCount; i++) {
-        const randomSentence = sourcePool[Math.floor(Math.random() * sourcePool.length)];
+        let randomSentence = sourcePool[Math.floor(Math.random() * sourcePool.length)];
+        /* v128：信封自动写信也吃字卡变形（独立开关，只作用于自动生成） */
+        if (randomSentence && window.CardVariation && window.CardVariation.scopeOn('envelope')) {
+            const varied = window.CardVariation.generate({
+                pool: sourcePool,
+                fallback: randomSentence,
+                kind: 'envelope'
+            });
+            if (varied) randomSentence = varied;
+        }
         const punctuation = Math.random() < 0.2 ? "！" : (Math.random() < 0.2 ? "..." : "。");
         replyContent += randomSentence + punctuation;
     }

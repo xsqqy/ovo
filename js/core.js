@@ -228,7 +228,21 @@ autoSendSkipChance: 0,
         enterKeySendEnabled: false,
         pinyinCardEnabled: false,
         pinyinCardMin: 2,
-        pinyinCardMax: 3
+        pinyinCardMax: 3,
+        /* v128：字卡变形（原卡/变形卡/拼字卡统一分配） */
+        cardVariationEnabled: false,
+        cardVariationOriginalWeight: 70,
+        cardVariationWeight: 30,
+        cardVariationAddWeight: 40,
+        cardVariationDeleteWeight: 20,
+        cardVariationReplaceWeight: 20,
+        cardVariationComposeWeight: 20,
+        cardVariationGranularity: 'block',
+        cardVariationChat: true,
+        cardVariationMoments: false,
+        cardVariationEnvelope: false,
+        /* v128：本机保活断开时，由 Cloudflare 延迟补一句 */
+        serverReplyEnabled: false
             };
         }
 
@@ -442,6 +456,9 @@ const loadData = async () => {
 
         if (savedSettings) Object.assign(settings, savedSettings);
         window.settings = settings; // 暴露到 window，供 home.js 等模块读取
+        try {
+            window.dispatchEvent(new CustomEvent('ovo-settings-ready'));
+        } catch (e) {}
 
         /* v123：主动消息统一交给 Cloudflare 后台保活，避免 App 内定时器和 Worker 同时发两遍。
            设置页里的「主动发消息给我」已经移除。这里不只关掉内存状态，也把存量的 true 写回，
@@ -2750,6 +2767,12 @@ const addMessage = (message) => {
                 currentReplyTo = null;
                 updateReplyPreview();
 
+                /* v128：消息已经落到本机；如果开了「云端代答」，让 Cloudflare 排一条延迟回复。
+                   本机稍后真的回复时，simulateReply 会发 cancel 把它撤掉；本机被视频打断则由它补上。 */
+                if (type !== 'system' && window.CloudPush && typeof window.CloudPush.scheduleReply === 'function') {
+                    try { window.CloudPush.scheduleReply(); } catch (e) {}
+                }
+
                 /* v127：等我说完再回复 —— 每条新消息都重置静默倒计时 */
                 if (type !== 'system' && settings && settings.waitUntilDoneEnabled && typeof window._scheduleIdleReply === 'function') {
                     if (typeof window._stopPartnerReply === 'function') window._stopPartnerReply();
@@ -2921,6 +2944,12 @@ const addMessage = (message) => {
             const __replyEpoch = (window._partnerReplyEpoch || 0) + 1;
             window._partnerReplyEpoch = __replyEpoch;
             window._partnerReplyActive = true;
+            /* v128：本机开始回复了，就把刚才排队等着的 Cloudflare 云端代答取消，避免同一条说出两遍 */
+            try {
+                if (window.CloudPush && typeof window.CloudPush.cancelPendingReply === 'function') {
+                    window.CloudPush.cancelPendingReply();
+                }
+            } catch (e) {}
             /* v97：概率类设置的统一读取（0-100，缺省用原先写死的值） */
             function pctSetting(key, fb) {
                 var v = Number(settings[key]);
@@ -2985,8 +3014,14 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 return;
             }
 
+            /* v128：统一分配器只在功能开启时接管；关闭时 _cardMode = legacy，完全走原来的逻辑 */
+            const _cardMode = (window.CardVariation && typeof window.CardVariation.pickMode === 'function')
+                ? window.CardVariation.pickMode()
+                : 'legacy';
+
             // 拼字卡模式：按设定概率随机抽取字卡合并发送
-            if (settings.pinyinCardEnabled && Math.random() * 100 < pctSetting('pinyinCardChance', 30)) {
+            if (_cardMode === 'pinyin' ||
+                (_cardMode === 'legacy' && settings.pinyinCardEnabled && Math.random() * 100 < pctSetting('pinyinCardChance', 30))) {
                 const allCards = [];
                 // 收集字卡库中的字卡
                 if (window._customReplies && window._customReplies.length > 0) {
@@ -3083,6 +3118,16 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     if (!replyText && i === replyCount - 1) {
                         (function(){try{if(window._typingIndicatorAutoHideTimer){clearTimeout(window._typingIndicatorAutoHideTimer);window._typingIndicatorAutoHideTimer=null;}}catch(e){}var _tiW=document.getElementById('typing-indicator-wrapper');if(_tiW){var _tiInner=_tiW.querySelector('.typing-indicator');if(_tiInner){_tiInner.classList.add('hiding');setTimeout(function(){_tiW.style.display='none';if(_tiInner)_tiInner.classList.remove('hiding');},240);}else{_tiW.style.display='none';}}})();
                         return;
+                    }
+
+                    /* v128：变形卡——在现有字卡上切块借字，不改原卡，不新建词句库 */
+                    if (_cardMode === 'variation' && window.CardVariation) {
+                        var _cvText = window.CardVariation.generate({
+                            pool: replyPool,
+                            fallback: replyText,
+                            kind: 'chat'
+                        });
+                        if (_cvText) replyText = _cvText;
                     }
 
                     let disabledStickerItems = new Set();
