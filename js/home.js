@@ -3709,6 +3709,8 @@
             deskLayout = { pages: [oqEmptyPage()], page: 0 };
             oqBuildDefaultLayout();
         }
+        /* v113：读取旧布局时回收没有图标/组件的空页 */
+        oqCleanupPages();
         deskLayout.page = Math.max(0, Math.min(deskLayout.pages.length - 1, deskLayout.page));
         deskPages = deskLayout.pages.length;
     }
@@ -3744,6 +3746,7 @@
 
     function oqCleanupPages() {
         if (!deskLayout) return;
+        /* v113：没有图标/组件的空页自动回收；至少保留第一页 */
         for (let i = deskLayout.pages.length - 1; i > 0; i--) {
             const p = deskLayout.pages[i];
             const hasApp = p.some(function (v) { return !!v; });
@@ -4092,6 +4095,13 @@
         track.style.transform = 'translate3d(' + ((-deskLayout.page * w) + (dx || 0)) + 'px,0,0)';
     }
 
+    function oqPageHasContent(index) {
+        if (!deskLayout || !deskLayout.pages[index]) return false;
+        const hasApp = deskLayout.pages[index].some(function (v) { return !!v; });
+        const hasWidget = deskWidgets.some(function (w) { return oqWidgetPage(w) === index; });
+        return hasApp || hasWidget;
+    }
+
     function oqRenderDots() {
         const dots = document.getElementById('apps-dots');
         if (!dots || !deskLayout) return;
@@ -4102,8 +4112,22 @@
             d.addEventListener('click', function () { window.switchAppsPage(i); });
             dots.appendChild(d);
         });
-        /* v112：加号只在长按进入编辑态后出现，平时不占分页条 */
+        /* v112：加号/减号只在长按进入编辑态后出现，平时不占分页条 */
         if (!deskEditing) return;
+        if (deskLayout.pages.length > 1) {
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'apps-dot apps-dot-del';
+            del.textContent = '−';
+            del.setAttribute('aria-label', '删除当前桌面页');
+            del.title = oqPageHasContent(deskLayout.page) ? '删除当前页（含图标/组件）' : '删除当前空白页';
+            del.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                window.removeDeskPage(deskLayout.page);
+            });
+            dots.appendChild(del);
+        }
         const add = document.createElement('button');
         add.type = 'button';
         add.className = 'apps-dot apps-dot-add';
@@ -4147,7 +4171,7 @@
 
     function oqRenderDeskInner(pager) {
         if (!deskLayout) oqInitLayout();
-        oqCleanupPages();
+        /* v113：渲染时不清空页，避免刚点“+”新增的空白页被立即回收 */
         let track = pager.querySelector('.oq-track');
         if (!track) {
             Array.prototype.slice.call(pager.querySelectorAll('.apps-page, .oq-page')).forEach(function (n) {
@@ -4273,12 +4297,21 @@
         saveDeskState();
     };
 
-    window.removeDeskPage = function () {
-        if (!deskLayout || deskLayout.pages.length <= 1) return;
-        const last = deskLayout.pages.length - 1;
-        deskLayout.pages.pop();
-        deskWidgets = deskWidgets.filter(function (w) { return oqWidgetPage(w) !== last; });
-        if (deskLayout.page > last - 1) deskLayout.page = last - 1;
+    window.removeDeskPage = function (pageIndex) {
+        if (!deskLayout || deskLayout.pages.length <= 1) {
+            try { showNotification('至少保留一页桌面', 'info', 1200); } catch (e) { }
+            return;
+        }
+        let idx = (typeof pageIndex === 'number' && pageIndex >= 0 && pageIndex < deskLayout.pages.length)
+            ? pageIndex : deskLayout.page;
+        if (oqPageHasContent(idx)) {
+            if (!confirm('这一页还有图标或组件，删除后会一起移除，确定删除吗？')) return;
+        }
+        deskLayout.pages.splice(idx, 1);
+        deskWidgets = deskWidgets.filter(function (w) { return oqWidgetPage(w) !== idx; });
+        deskWidgets.forEach(function (w) { if (oqWidgetPage(w) > idx) w.page -= 1; });
+        if (deskLayout.page >= idx && deskLayout.page > 0) deskLayout.page -= 1;
+        deskLayout.page = Math.max(0, Math.min(deskLayout.pages.length - 1, deskLayout.page));
         renderDesk();
         saveDeskState();
     };
@@ -4486,7 +4519,14 @@
 
     /* ---------- 编辑态 ---------- */
     function oqSetEditing(on) {
+        const wasEditing = deskEditing;
         deskEditing = !!on;
+        if (wasEditing && !deskEditing && deskLayout) {
+            /* v113：退出编辑态时自动回收所有空白页；有内容的页不会被删 */
+            oqCleanupPages();
+            renderDesk();
+            saveDeskState();
+        }
         const pager = oqPager();
         if (pager) pager.classList.toggle('is-editing', deskEditing);
         oqRenderDots();
@@ -4991,6 +5031,8 @@
 
     function oqOnDown(e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
+        /* v113：分页圆点/删除/加页按钮属于桌面外框控件，不能参与空白点击退出编辑态 */
+        if (e.target && e.target.closest && e.target.closest('#apps-dots')) return;
         if (!deskLayout) oqInitLayout();
         if (deskDrag) return;
         const pager = oqPager();
@@ -5160,6 +5202,8 @@
                 e.stopPropagation();
                 return;
             }
+            /* v113：分页圆点/删除/加页按钮自身负责点击，不能被编辑态捕获层吞掉 */
+            if (e.target.closest && e.target.closest('#apps-dots')) return;
             /* 编辑态下点任何地方（包括图标、文件夹）都只退出编辑态，绝不打开应用 */
             if (deskEditing) {
                 const onBadge = e.target.closest && e.target.closest('.oq-w-badge, .oq-w-edit');

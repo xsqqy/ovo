@@ -98,6 +98,10 @@
         const settingsKey = `${APP_PREFIX}${session.id}_chatSettings`;
         const sessionSettings = await localforage.getItem(settingsKey);
         const partnerName = (sessionSettings && sessionSettings.partnerName) || session.name || '梦角';
+        let partnerAvatar = (sessionSettings && sessionSettings.partnerAvatar) || '';
+        if (!partnerAvatar) {
+          try { partnerAvatar = AppStore.getItem(`${APP_PREFIX}${session.id}_partnerAvatar`) || ''; } catch (e) {}
+        }
 
         const msgKey = `${APP_PREFIX}${session.id}_chatMessages`;
         const messages = await localforage.getItem(msgKey);
@@ -109,6 +113,7 @@
               id: msg.id,
               sessionId: session.id,
               partnerName: partnerName,
+              partnerAvatar: partnerAvatar,
               callIcon: msg.callIcon || 'fa-phone',
               callDetail: msg.callDetail,
               text: msg.text,
@@ -142,6 +147,7 @@
             id: item.id || ('log' + item.ts),
             sessionId: sid || (sessions[0] && sessions[0].id) || '',
             partnerName: name,
+            partnerAvatar: (hit && hit.avatar) || '',
             callIcon: item.icon || 'fa-phone',
             callDetail: item.detail || '',
             text: text,
@@ -202,21 +208,25 @@
         const initial = getAvatarInitial(record.partnerName);
         const bgColor = getAvatarColor(record.partnerName);
         const timeStr = formatTime(record.timestamp);
-        const durColor = dur.isMissed ? 'color:#ff6b6b;' : '';
-
+        const avatarSrc = record.partnerAvatar || (window.settings && window.settings.partnerAvatar) || '';
+        const avatarHtml = avatarSrc
+          ? `<img src="${escapeHtml(avatarSrc)}" alt="">`
+          : `<span style="background:${bgColor};">${escapeHtml(initial)}</span>`;
+        const missed = dur.isMissed;
         html += `
-          <div class="cr-call-item" onclick="window.CallRecords.jumpToChat('${record.sessionId}')" title="点击跳转到聊天">
-            <div class="cr-avatar" style="background: ${bgColor};">${escapeHtml(initial)}</div>
+          <div class="cr-call-item${missed ? ' is-missed' : ''}" onclick="window.CallRecords.jumpToChat('${record.sessionId}')" title="点击跳转到聊天">
+            <div class="cr-avatar">${avatarHtml}</div>
             <div class="cr-call-info">
               <div class="cr-call-top">
                 <span class="cr-call-name">${escapeHtml(record.partnerName)}</span>
-                <i class="fas ${escapeHtml(iconName)} cr-call-type-icon ${typeClass}"></i>
+                <span class="cr-call-type"><i class="fas ${escapeHtml(iconName)} ${typeClass}"></i></span>
               </div>
               <div class="cr-call-bottom">
-                <span class="cr-call-duration" style="${durColor}">${escapeHtml(dur.text)}</span>
+                <span class="cr-call-duration">${escapeHtml(missed ? '未接听' : dur.text)}</span>
                 <span class="cr-call-time">${escapeHtml(timeStr)}</span>
               </div>
             </div>
+            <span class="cr-info-btn">i</span>
           </div>
         `;
       }
@@ -357,6 +367,10 @@
     const closeBtn = document.getElementById('close-call-records-modal');
     if (closeBtn) {
       closeBtn.addEventListener('click', closeCallRecordsModal);
+    }
+    const closeBtn2 = document.getElementById('close-call-records-modal-2');
+    if (closeBtn2) {
+      closeBtn2.addEventListener('click', closeCallRecordsModal);
     }
 
     // 绑定筛选器

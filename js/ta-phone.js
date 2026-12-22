@@ -141,18 +141,17 @@
         return `${year}-${month}-${day} ${hour}:${minute}`;
     }
 
-    // 渲染列表
+    // 渲染列表（v113：对方视角的聊天 / 朋友圈 / ins 礼物柜）
     function renderList(type) {
         const listEl = document.getElementById('ta-phone-list');
         if (!listEl) return;
 
         let items = collections[type];
         if (items.length === 0) {
-            listEl.innerHTML = '<div class="ta-phone-empty">TA还没有收藏任何内容...</div>';
+            listEl.innerHTML = '<div class="ta-phone-empty">' + (type === 'chat' ? '他还没有收藏聊天' : '他还没有收藏朋友圈') + '</div>';
             return;
         }
 
-        // 聊天支持排序
         if (type === 'chat' && chatSortMode === 'original-asc') {
             items = [...items].sort((a, b) => (a.originalTime || 0) - (b.originalTime || 0));
         } else if (type === 'chat' && chatSortMode === 'original-desc') {
@@ -161,22 +160,71 @@
             items = [...items].sort((a, b) => (b.collectedTime || 0) - (a.collectedTime || 0));
         }
 
-        listEl.innerHTML = items.map(item => {
-            const meta = `发送于: ${formatTime(item.originalTime)} | 收藏于: ${formatTime(item.collectedTime)}`;
-            // 商品消息显示为【商品：xxx】
-            var displayText = item.content;
-            if (item.msgType === 'share' && item.shareData && item.shareData.name) {
-                displayText = '【商品：' + item.shareData.name + '】';
-            }
-            return `
-                <div class="ta-phone-item">
-                    <button class="ta-phone-item-delete" onclick="window.TaPhoneApp.deleteCollection('${type}', ${item.id})" title="删除">×</button>
-                    <div class="ta-phone-item-time">${formatTime(item.originalTime)}</div>
-                    <div class="ta-phone-item-text">${escapeHtml(displayText)}</div>
-                    <div class="ta-phone-item-meta">${meta}</div>
-                </div>
-            `;
-        }).join('');
+        if (type === 'chat') {
+            const meName = (window.settings && window.settings.myName) || '我';
+            const meAvatar = (window.settings && window.settings.myAvatar) || '';
+            const partnerName = (window.settings && window.settings.partnerName) || 'TA';
+            let html = '<div class="ta-chat-head"><div><b>' + escapeHtml(meName) + '</b><small>TA 收藏的聊天 · 对方视角</small></div><span>' + escapeHtml(partnerName) + ' 的手机</span></div>';
+            html += '<div class="ta-chat-thread">';
+            items.forEach(item => {
+                const displayText = getDisplayText(item);
+                const avatar = meAvatar
+                    ? `<img src="${escapeHtml(meAvatar)}" alt="">`
+                    : `<span>${escapeHtml((meName || '我').slice(0, 1))}</span>`;
+                html += `
+                    <div class="ta-chat-row">
+                        <div class="ta-chat-ava">${avatar}</div>
+                        <div class="ta-chat-main">
+                            <div class="ta-chat-bubble">${escapeHtml(displayText)}</div>
+                            <div class="ta-chat-meta">${formatShortTime(item.originalTime)} · 已收藏</div>
+                        </div>
+                        <button class="ta-chat-del" onclick="window.TaPhoneApp.deleteCollection('chat', ${item.id})" aria-label="删除收藏">×</button>
+                    </div>`;
+            });
+            html += '</div>';
+            listEl.innerHTML = html;
+            return;
+        }
+
+        if (type === 'moments') {
+            const meName = (window.settings && window.settings.myName) || '我';
+            const meAvatar = (window.settings && window.settings.myAvatar) || '';
+            let html = '<div class="ta-moment-head"><b>收藏的朋友圈</b><small>TA 偷偷留下来的瞬间</small></div>';
+            items.forEach(item => {
+                const avatar = meAvatar
+                    ? `<img src="${escapeHtml(meAvatar)}" alt="">`
+                    : `<span>${escapeHtml((meName || '我').slice(0, 1))}</span>`;
+                html += `
+                    <article class="ta-moment-card">
+                        <div class="ta-moment-top">
+                            <div class="ta-moment-ava">${avatar}</div>
+                            <div class="ta-moment-name"><b>${escapeHtml(meName)}</b><small>${formatShortTime(item.originalTime)}</small></div>
+                            <button class="ta-chat-del" onclick="window.TaPhoneApp.deleteCollection('moments', ${item.id})" aria-label="删除收藏">×</button>
+                        </div>
+                        <div class="ta-moment-text">${escapeHtml(getDisplayText(item))}</div>
+                        <div class="ta-moment-foot">已收藏于 ${formatShortTime(item.collectedTime)}</div>
+                    </article>`;
+            });
+            listEl.innerHTML = html;
+            return;
+        }
+
+        renderGiftCabinet();
+    }
+
+    function getDisplayText(item) {
+        if (item.msgType === 'share' && item.shareData && item.shareData.name) {
+            return '【商品：' + item.shareData.name + '】';
+        }
+        return item.content || '';
+    }
+
+    function formatShortTime(timestamp) {
+        const d = new Date(timestamp);
+        const now = new Date();
+        const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        if (d.toDateString() === now.toDateString()) return '今天 ' + hm;
+        return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
     }
 
     function setChatSortMode(mode) {
@@ -213,30 +261,32 @@
         }
 
         if (!gifts || gifts.length === 0) {
-            listEl.innerHTML = '<div class="ta-phone-empty">礼物柜还是空的，快去商城给TA买礼物吧~</div>';
+            listEl.innerHTML = '<div class="ta-phone-empty">礼物柜还是空的，去商城给 TA 挑一份礼物吧</div>';
             return;
         }
 
-        listEl.innerHTML = gifts.map((item, idx) => {
-            const replyPreview = item.replies && item.replies.length > 0
-                ? `<div style="margin-top:8px;padding:8px;background:rgba(233,69,96,0.08);border-radius:8px;font-size:0.78rem;color:#c0392b;line-height:1.4;">${item.replies[0].text}</div>`
-                : '';
+        listEl.innerHTML = '<div class="ta-gift-head"><b>Gift Cabinet</b><small>他收到的每一份心意</small></div><div class="ta-gift-grid">' + gifts.map((item, idx) => {
+            const hasImg = !!item.img;
+            const icon = hasImg
+                ? `<img src="${escapeHtml(item.img)}" alt="">`
+                : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>`;
+            const reply = item.replies && item.replies.length > 0
+                ? `<div class="ta-gift-reply">${escapeHtml(item.replies[0].text || '')}</div>` : '';
+            const more = item.replies && item.replies.length > 1
+                ? `<button class="ta-gift-more" onclick="window.TaPhoneApp.showGiftReplies(${idx})">查看全部回复 (${item.replies.length})</button>` : '';
             return `
-                <div class="ta-phone-item">
-                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-                        <span style="font-size:1.5rem;">${item.icon || '📦'}</span>
-                        <div style="flex:1;">
-                            <div style="font-weight:600;font-size:0.9rem;">${item.name}</div>
-                            <div style="font-size:0.72rem;color:var(--text-light);">¥${item.price} x ${item.qty}</div>
-                        </div>
+                <article class="ta-gift-card">
+                    <div class="ta-gift-icon">${icon}</div>
+                    <div class="ta-gift-body">
+                        <div class="ta-gift-name">${escapeHtml(item.name || '礼物')}</div>
+                        <div class="ta-gift-price">¥${item.price} · ×${item.qty || 1}</div>
+                        ${item.remark ? `<div class="ta-gift-note">${escapeHtml(item.remark)}</div>` : ''}
+                        ${reply}
+                        ${more}
                     </div>
-                    <div class="ta-phone-item-time">${formatTime(item.time)}</div>
-                    ${item.remark ? `<div style="font-size:0.78rem;color:#b37400;margin-top:4px;">备注: ${escapeHtml(item.remark)}</div>` : ''}
-                    ${replyPreview}
-                    ${item.replies && item.replies.length > 1 ? `<button style="margin-top:8px;background:none;border:none;color:var(--accent-color);font-size:0.75rem;cursor:pointer;" onclick="window.TaPhoneApp.showGiftReplies(${idx})">查看全部回复 (${item.replies.length}条)</button>` : ''}
-                </div>
-            `;
-        }).join('');
+                    <div class="ta-gift-time">${formatShortTime(item.time)}</div>
+                </article>`;
+        }).join('') + '</div>';
     }
 
     // 显示礼物柜中的回复

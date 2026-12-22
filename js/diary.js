@@ -142,99 +142,214 @@ function diaryEscHtml(str) {
 /* ========== 迷你日历弹窗 ========== */
 let miniCalYear = 0;
 let miniCalMonth = 0;
+let miniCalSelected = '';
 
 function openMiniCalendar() {
     const today = new Date();
     miniCalYear = today.getFullYear();
     miniCalMonth = today.getMonth();
+    miniCalSelected = diaryTodayStr();
     renderMiniCalendar();
 }
 
+function miniCalLunarLabel(dateObj) {
+    try {
+        const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
+            month: 'long', day: 'numeric'
+        }).formatToParts(dateObj);
+        const dayPart = parts.find(p => p.type === 'day');
+        const monthPart = parts.find(p => p.type === 'month');
+        if (!dayPart) return '';
+        if (dateObj.getDate() === 1 && monthPart) return monthPart.value;
+        return dayPart.value;
+    } catch (e) { return ''; }
+}
+
+function miniCalEventDots(dateStr, month) {
+    const hasTodo = diaryTodos.some(t => !t.done && t.dueDate && t.dueDate.slice(0, 10) === dateStr);
+    const hasHabit = diaryHabits.some(h => diaryHabitRecords[dateStr] && diaryHabitRecords[dateStr][h.id]);
+    const hasAnniversary = diaryAnniversaries.some(a => {
+        const aMonth = a.date.slice(5, 7);
+        const aDay = a.date.slice(8, 10);
+        const dMonth = String(month + 1).padStart(2, '0');
+        const dDay = String(Number(dateStr.slice(8, 10))).padStart(2, '0');
+        return aMonth === dMonth && aDay === dDay;
+    });
+    const hasPeriod = diaryPeriodRecords.some(r => r.date === dateStr);
+    let html = '<span class="cal-app-dots">';
+    if (hasTodo) html += '<i class="todo"></i>';
+    if (hasHabit) html += '<i class="habit"></i>';
+    if (hasAnniversary) html += '<i class="anniv"></i>';
+    if (hasPeriod) html += '<i class="period"></i>';
+    html += '</span>';
+    return html;
+}
+
 function renderMiniCalendar() {
-    // 移除已有弹窗
     let overlay = document.getElementById('mini-calendar-overlay');
     if (!overlay) {
         overlay = document.createElement('div');
         overlay.id = 'mini-calendar-overlay';
         overlay.className = 'mini-calendar-overlay';
         document.body.appendChild(overlay);
-        overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
     }
 
-    const today = new Date();
     const todayStr = diaryTodayStr();
     const year = miniCalYear;
     const month = miniCalMonth;
-
     const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const daysInMonth = lastDay.getDate();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
     const startDow = firstDay.getDay();
-
     const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+    const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
 
-    // 星期标题行
-    let weekHtml = '<div class="mini-cal-weekdays">';
-    weekDays.forEach(w => { weekHtml += `<div>${w}</div>`; });
-    weekHtml += '</div>';
-
-    // 日期网格
     let gridHtml = '';
-    for (let i = 0; i < startDow; i++) {
-        gridHtml += '<div class="mini-cal-day empty"></div>';
+    const prevMonthDays = new Date(year, month, 0).getDate();
+    for (let i = startDow - 1; i >= 0; i--) {
+        const d = prevMonthDays - i;
+        gridHtml += `<div class="cal-app-day outside"><span class="cal-app-num">${d}</span></div>`;
     }
-
     for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const isToday = dateStr === todayStr;
-
-        // 检查该日是否有事件
-        const hasTodo = diaryTodos.some(t => !t.done && t.dueDate && t.dueDate.slice(0, 10) === dateStr);
-        const hasHabit = diaryHabits.some(h => diaryHabitRecords[dateStr] && diaryHabitRecords[dateStr][h.id]);
-        const hasAnniversary = diaryAnniversaries.some(a => {
-            const aMonth = a.date.slice(5, 7);
-            const aDay = a.date.slice(8, 10);
-            const dMonth = String(month + 1).padStart(2, '0');
-            const dDay = String(d).padStart(2, '0');
-            return aMonth === dMonth && aDay === dDay;
-        });
-        const hasPeriod = diaryPeriodRecords.some(r => r.date === dateStr);
-
-        let dayClass = 'mini-cal-day';
-        if (isToday) dayClass += ' mini-cal-today';
-
-        // 小圆点指示器
-        let dotsHtml = '<div class="mini-cal-dots">';
-        if (hasTodo) dotsHtml += '<span class="mini-cal-dot dot-todo"></span>';
-        if (hasHabit) dotsHtml += '<span class="mini-cal-dot dot-habit"></span>';
-        if (hasAnniversary) dotsHtml += '<span class="mini-cal-dot dot-anniversary"></span>';
-        if (hasPeriod) dotsHtml += '<span class="mini-cal-dot dot-period"></span>';
-        dotsHtml += '</div>';
-
-        gridHtml += `<div class="${dayClass}" onclick="showMiniCalDayDetail('${dateStr}')">${d}${dotsHtml}</div>`;
+        const isSelected = dateStr === miniCalSelected;
+        const dObj = new Date(year, month, d);
+        const lunar = miniCalLunarLabel(dObj);
+        let cls = 'cal-app-day';
+        if (isToday) cls += ' is-today';
+        if (isSelected) cls += ' is-selected';
+        gridHtml += `<div class="${cls}" onclick="miniCalPickDay('${dateStr}')">
+            <span class="cal-app-num">${d}</span>
+            <span class="cal-app-lunar">${lunar}</span>
+            ${miniCalEventDots(dateStr, month)}
+        </div>`;
+    }
+    const total = startDow + daysInMonth;
+    const tail = (7 - (total % 7)) % 7;
+    for (let d = 1; d <= tail; d++) {
+        gridHtml += `<div class="cal-app-day outside"><span class="cal-app-num">${d}</span></div>`;
     }
 
-    const monthTitle = `${year}年${month + 1}月`;
-
     overlay.innerHTML = `
-        <div class="mini-calendar-card">
-            <div class="mini-cal-nav">
-                <button class="mini-cal-nav-btn" onclick="changeMiniCalMonth(-1)"><i class="fas fa-chevron-left"></i></button>
-                <span class="mini-cal-nav-title">${monthTitle}</span>
-                <button class="mini-cal-nav-btn" onclick="changeMiniCalMonth(1)"><i class="fas fa-chevron-right"></i></button>
+        <div class="cal-app">
+            <div class="cal-app-head">
+                <button type="button" class="cal-app-back" onclick="closeMiniCalendar()" aria-label="返回">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12l7 7"/></svg>
+                </button>
+                <button type="button" class="cal-app-year" onclick="miniCalToday()">${year}年</button>
+                <button type="button" class="cal-app-more" onclick="if(window.openDiaryModal)window.openDiaryModal()" aria-label="添加日程">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
             </div>
-            ${weekHtml}
-            <div class="mini-cal-grid">${gridHtml}</div>
-            <div class="mini-cal-legend">
-                <span class="mini-cal-legend-item"><span class="mini-cal-dot dot-todo"></span>待办</span>
-                <span class="mini-cal-legend-item"><span class="mini-cal-dot dot-habit"></span>打卡</span>
-                <span class="mini-cal-legend-item"><span class="mini-cal-dot dot-anniversary"></span>纪念日</span>
-                <span class="mini-cal-legend-item"><span class="mini-cal-dot dot-period"></span>经期</span>
+            <div class="cal-app-scroll">
+                <div class="cal-app-monthhead">
+                    <div>
+                        <h1>${monthNames[month]}</h1>
+                        <div class="cal-app-monthsub">${year}年 · 农历对照</div>
+                    </div>
+                    <div class="cal-app-monthnav">
+                        <button type="button" onclick="changeMiniCalMonth(-1)" aria-label="上个月">‹</button>
+                        <button type="button" onclick="changeMiniCalMonth(1)" aria-label="下个月">›</button>
+                    </div>
+                </div>
+                <div class="cal-app-weekdays">${weekDays.map(w => `<span>${w}</span>`).join('')}</div>
+                <div class="cal-app-grid">${gridHtml}</div>
+                ${miniCalNextBlock(year, month)}
             </div>
-            <button class="mini-cal-close-btn" onclick="document.getElementById('mini-calendar-overlay').remove()">
-                <i class="fas fa-times"></i> 关闭
-            </button>
+            <div class="cal-app-bottom">
+                <button type="button" onclick="miniCalToday()">今天</button>
+                <button type="button" class="active" onclick="miniCalThisMonth()">日历</button>
+                <button type="button" onclick="toggleMiniCalInbox()">收件箱</button>
+            </div>
+            <div class="cal-app-inbox" id="mini-cal-inbox">
+                <div class="cal-app-inbox-head">
+                    <span>收件箱</span>
+                    <button type="button" onclick="toggleMiniCalInbox()">关闭</button>
+                </div>
+                <div class="cal-app-inbox-body" id="mini-cal-inbox-body"></div>
+            </div>
         </div>`;
+}
+
+function miniCalNextBlock(year, month) {
+    const ny = month === 11 ? year + 1 : year;
+    const nm = month === 11 ? 0 : month + 1;
+    const startDow = new Date(ny, nm, 1).getDay();
+    const daysInMonth = new Date(ny, nm + 1, 0).getDate();
+    const monthLabel = `${nm + 1}月`;
+    let cells = '';
+    for (let i = 0; i < startDow; i++) cells += '<div class="cal-app-day outside"></div>';
+    for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${ny}-${String(nm + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const lunar = miniCalLunarLabel(new Date(ny, nm, d));
+        cells += `<div class="cal-app-day" onclick="miniCalPickAdjacent('${ds}')">
+            <span class="cal-app-num">${d}</span>
+            <span class="cal-app-lunar">${lunar}</span>
+            ${miniCalEventDots(ds, nm)}
+        </div>`;
+    }
+    return `<div class="cal-app-nextblock">
+        <div class="cal-app-nexthead"><h2>${monthLabel}</h2><span>${ny}年</span></div>
+        <div class="cal-app-weekdays">${['日','一','二','三','四','五','六'].map(w => `<span>${w}</span>`).join('')}</div>
+        <div class="cal-app-grid">${cells}</div>
+    </div>`;
+}
+
+function miniCalPickAdjacent(dateStr) {
+    const d = new Date(dateStr + 'T12:00:00');
+    miniCalYear = d.getFullYear();
+    miniCalMonth = d.getMonth();
+    miniCalSelected = dateStr;
+    renderMiniCalendar();
+    showMiniCalDayDetail(dateStr);
+}
+
+function miniCalPickDay(dateStr) {
+    miniCalSelected = dateStr;
+    renderMiniCalendar();
+    showMiniCalDayDetail(dateStr);
+}
+
+function miniCalToday() {
+    const d = new Date();
+    miniCalYear = d.getFullYear();
+    miniCalMonth = d.getMonth();
+    miniCalSelected = diaryTodayStr();
+    renderMiniCalendar();
+}
+
+function miniCalThisMonth() {
+    const d = new Date();
+    miniCalYear = d.getFullYear();
+    miniCalMonth = d.getMonth();
+    if (!miniCalSelected || !miniCalSelected.startsWith(`${miniCalYear}-${String(miniCalMonth + 1).padStart(2, '0')}`)) {
+        miniCalSelected = diaryTodayStr();
+    }
+    const inbox = document.getElementById('mini-cal-inbox');
+    if (inbox) inbox.classList.remove('open');
+    renderMiniCalendar();
+}
+
+function closeMiniCalendar() {
+    const overlay = document.getElementById('mini-calendar-overlay');
+    if (overlay) overlay.remove();
+}
+
+function toggleMiniCalInbox() {
+    let panel = document.getElementById('mini-cal-inbox');
+    if (!panel) return;
+    panel.classList.toggle('open');
+    if (!panel.classList.contains('open')) return;
+    const body = document.getElementById('mini-cal-inbox-body');
+    if (!body) return;
+    let rows = [];
+    diaryTodos.filter(t => !t.done && t.dueDate).slice(0, 8).forEach(t => {
+        rows.push(`<div class="cal-inbox-row"><span class="cal-inbox-dot todo"></span><div><b>${diaryEscHtml(t.text)}</b><small>${t.dueDate.slice(5, 10).replace('-', '/')} · 待办</small></div></div>`);
+    });
+    diaryAnniversaries.slice(0, 4).forEach(a => {
+        rows.push(`<div class="cal-inbox-row"><span class="cal-inbox-dot anniv"></span><div><b>${diaryEscHtml(a.name)}</b><small>${a.date.slice(5, 10).replace('-', '/')} · 纪念日</small></div></div>`);
+    });
+    body.innerHTML = rows.length ? rows.join('') : '<div class="cal-inbox-empty">收件箱是空的</div>';
 }
 
 function changeMiniCalMonth(delta) {

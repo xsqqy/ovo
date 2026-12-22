@@ -1,0 +1,676 @@
+/* ============================================================
+   v113 — 桌面空页删除 / 朋友圈滚动与刘海 / 日历 / TA 手机 /
+   通话记录 / 许愿关闭键 / 聊天顶栏
+   ============================================================ */
+
+/* ---------- 1. 桌面分页：编辑态减号 ---------- */
+.apps-dot.apps-dot-del,
+.apps-dot.apps-dot-add {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    margin-left: 6px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(17, 17, 17, .08);
+    color: #111;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+}
+.apps-dot.apps-dot-add { background: #111; color: #fff; }
+.apps-dot.apps-dot-del:active { background: rgba(17,17,17,.18); transform: scale(.94); }
+
+/* ---------- 2. 朋友圈：固定可视高度 + 真滚动 ---------- */
+html body .moments-container {
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+}
+html body .moments-container.active {
+    display: flex !important;
+    flex-direction: column !important;
+}
+html body .moments-container > .app-container {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    overscroll-behavior-y: contain;
+}
+html body #moments-container .mo-topbar {
+    height: auto !important;
+    min-height: calc(max(var(--sat, env(safe-area-inset-top, 0px)), 44px) + 50px) !important;
+    padding-top: calc(max(var(--sat, env(safe-area-inset-top, 0px)), 44px) + 6px) !important;
+    box-sizing: border-box !important;
+}
+html body #moments-container .moments-list,
+html body .moments-container .moments-list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 12px) + 96px) !important;
+}
+#moments-container .beautify-panel.mo-settings {
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+}
+#moments-container .beautify-panel.mo-settings > .mo-set-head {
+    display: grid !important;
+    grid-template-columns: 44px 1fr auto !important;
+    align-items: center !important;
+    height: auto !important;
+    min-height: calc(56px + max(var(--sat, env(safe-area-inset-top, 0px)), 44px)) !important;
+    flex: 0 0 auto !important;
+    padding: calc(max(var(--sat, env(safe-area-inset-top, 0px)), 44px) + 7px) 14px 7px 6px !important;
+    box-sizing: border-box !important;
+    background: #fff;
+}
+#moments-container .mo-set-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 4px 16px calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 12px) + 72px) !important;
+    box-sizing: border-box !important;
+}
+#moments-container .mo-set-save {
+    min-width: 44px;
+    min-height: 38px;
+}
+
+/* ---------- 3. 聊天顶栏：更紧凑 + 对方头像 + 三横线 ---------- */
+html body .header.c2-on .c2-top,
+html body .header .c2-top {
+    padding-top: calc(max(var(--sat, env(safe-area-inset-top, 0px)), 44px) + 4px) !important;
+    padding-bottom: 6px !important;
+    padding-left: 10px !important;
+    padding-right: 12px !important;
+    gap: 8px !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+}
+.c2-top .c2-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.c2-top .c2-back {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    margin-left: -2px;
+}
+.c2-top .c2-top-avatar {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #ECECEC;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.c2-top .c2-top-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.c2-top .c2-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left !important;
+    font-size: 15px !important;
+    font-weight: 600;
+    letter-spacing: .3px;
+    padding: 0 2px !important;
+}
+.c2-top .c2-more {
+    width: 34px;
+    height: 30px;
+    flex: 0 0 34px;
+    margin-left: auto;
+}
+.c2-top .c2-more svg { width: 19px; height: 14px; }
+
+/* ---------- 4. 日历 App（仿 iOS 大月历） ---------- */
+html body .mini-calendar-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 100005 !important;
+    background: #FFFFFF !important;
+    display: block !important;
+    overflow: hidden !important;
+}
+html body .mini-calendar-overlay .cal-app {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #FFFFFF;
+    color: #111;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif;
+}
+html body .cal-app-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: calc(max(var(--sat, env(safe-area-inset-top, 0px)), 44px) + 2px) 14px 4px;
+    box-sizing: border-box;
+}
+html body .cal-app-back,
+html body .cal-app-more {
+    width: 36px;
+    height: 34px;
+    border: 0;
+    background: transparent;
+    color: #FF3B30;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 11px;
+}
+html body .cal-app-back svg,
+html body .cal-app-more svg { width: 23px; height: 23px; }
+html body .cal-app-year {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: #FF3B30;
+    font-size: 16px;
+    font-weight: 500;
+    text-align: left;
+    padding: 0 2px;
+}
+html body .cal-app-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 16px calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 9px) + 66px);
+    box-sizing: border-box;
+}
+html body .cal-app-monthhead {
+    padding: 6px 2px 10px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+}
+html body .cal-app-monthnav { display: flex; gap: 6px; padding-bottom: 2px; }
+html body .cal-app-monthnav button {
+    width: 32px; height: 30px; border: 0; border-radius: 10px;
+    background: #F4F4F5; color: #666; font-size: 18px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+html body .cal-app-monthhead h1 {
+    margin: 0;
+    font-size: clamp(34px, 10vw, 42px);
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -1.2px;
+    color: #111;
+}
+html body .cal-app-monthsub {
+    margin-top: 5px;
+    font-size: 11px;
+    color: #9A9A9A;
+    letter-spacing: .2px;
+}
+html body .cal-app-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    padding: 5px 0 7px;
+    border-bottom: 1px solid #EDEDED;
+}
+html body .cal-app-weekdays span {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #9A9A9A;
+}
+html body .cal-app-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-auto-rows: minmax(68px, auto);
+    border-bottom: 1px solid #EDEDED;
+}
+html body .cal-app-day {
+    position: relative;
+    min-width: 0;
+    padding: 8px 2px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 2px;
+    cursor: pointer;
+    border-bottom: 1px solid #F2F2F2;
+}
+html body .cal-app-day.outside { opacity: .28; pointer-events: none; }
+html body .cal-app-num {
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 21px;
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+html body .cal-app-day.is-today .cal-app-num { color: #FF3B30; font-weight: 700; }
+html body .cal-app-day.is-selected .cal-app-num {
+    background: #FF3B30;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 3px 10px rgba(255,59,48,.22);
+}
+html body .cal-app-lunar {
+    font-size: 9px;
+    color: #A0A0A0;
+    line-height: 1;
+    min-height: 9px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+}
+html body .cal-app-day.is-selected .cal-app-lunar { color: #FF3B30; }
+html body .cal-app-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 4px;
+    margin-top: 1px;
+}
+html body .cal-app-dots i { width: 3px; height: 3px; border-radius: 50%; background: #FF9500; }
+html body .cal-app-dots i.habit { background: #34C759; }
+html body .cal-app-dots i.anniv { background: #FF3B30; }
+html body .cal-app-dots i.period { background: #AF52DE; }
+html body .cal-app-nextblock { margin-top: 18px; border-top: 1px solid #EDEDED; }
+html body .cal-app-nexthead {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 15px 2px 5px;
+}
+html body .cal-app-nexthead h2 {
+    margin: 0; font-size: clamp(24px, 7vw, 30px); font-weight: 800; letter-spacing: -.7px; color: #111;
+}
+html body .cal-app-nexthead span { font-size: 10px; color: #A0A0A0; }
+html body .cal-app-bottom {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: center;
+    gap: 2px;
+    padding: 7px 14px calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 9px) + 5px);
+    background: rgba(255,255,255,.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid #F0F0F0;
+    z-index: 4;
+}
+html body .cal-app-bottom button {
+    border: 0;
+    background: transparent;
+    color: #FF3B30;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 4px;
+}
+html body .cal-app-bottom button.active { font-weight: 700; }
+html body .cal-app-inbox {
+    position: absolute;
+    left: 12px; right: 12px;
+    bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 9px) + 62px);
+    max-height: 52vh;
+    border-radius: 20px;
+    background: rgba(255,255,255,.97);
+    box-shadow: 0 12px 46px rgba(0,0,0,.16);
+    border: 1px solid #ECECEC;
+    transform: translateY(14px);
+    opacity: 0;
+    pointer-events: none;
+    transition: .22s ease;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+html body .cal-app-inbox.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+html body .cal-app-inbox-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 15px 10px; border-bottom: 1px solid #F1F1F1;
+    font-size: 14px; font-weight: 600;
+}
+html body .cal-app-inbox-head button { border: 0; background: transparent; color: #FF3B30; font-size: 13px; }
+html body .cal-app-inbox-body { overflow-y: auto; padding: 6px 15px calc(max(var(--sab),9px) + 14px); }
+html body .cal-inbox-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #F4F4F4; }
+html body .cal-inbox-row:last-child { border-bottom: 0; }
+html body .cal-inbox-dot { width: 7px; height: 7px; border-radius: 50%; background: #FF9500; margin-top: 5px; flex: 0 0 7px; }
+html body .cal-inbox-dot.anniv { background: #FF3B30; }
+html body .cal-inbox-row b { display: block; font-size: 13px; font-weight: 500; color: #222; line-height: 1.35; }
+html body .cal-inbox-row small { display: block; margin-top: 2px; font-size: 10px; color: #9B9B9B; }
+html body .cal-inbox-empty { padding: 24px 0; text-align: center; color: #A0A0A0; font-size: 12px; }
+
+/* 单日详情：底部白卡、贴底、带安全区 */
+html body .mini-cal-detail-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 100008 !important;
+    background: rgba(0,0,0,.3) !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+}
+html body .mini-cal-detail-card {
+    width: 100% !important;
+    max-width: 560px !important;
+    max-height: 72vh !important;
+    margin: 0 !important;
+    border-radius: 22px 22px 0 0 !important;
+    background: #fff !important;
+    padding-bottom: max(var(--sab, env(safe-area-inset-bottom, 0px)), 9px) !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
+}
+html body .mini-cal-detail-header {
+    flex: 0 0 auto;
+    padding: 15px 18px 12px !important;
+    border-bottom: 1px solid #F1F1F1 !important;
+}
+html body .mini-cal-detail-body {
+    overflow-y: auto !important;
+    min-height: 0;
+    padding: 8px 18px 18px !important;
+}
+
+/* ---------- 5. TA 的手机：无手机框 / ins 白灰 ---------- */
+html body .ta-phone-container {
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    background: #fff !important;
+    padding: 0 !important;
+}
+html body .ta-phone-container .ta-phone-modal {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #FAFAFA !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+html body .ta-phone-header {
+    flex: 0 0 auto !important;
+    display: grid !important;
+    grid-template-columns: 74px 1fr 74px !important;
+    align-items: center !important;
+    padding: calc(max(var(--sat, env(safe-area-inset-top, 0px)), 44px) + 3px) 12px 8px !important;
+    background: rgba(250,250,250,.95) !important;
+    border-bottom: 1px solid #EFEFEF !important;
+    box-sizing: border-box !important;
+    backdrop-filter: blur(16px);
+}
+html body .ta-phone-back {
+    color: #111 !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    text-align: left !important;
+    padding: 6px 0 !important;
+}
+html body .ta-phone-title {
+    color: #111 !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+    letter-spacing: -.2px;
+}
+html body .ta-phone-desktop {
+    position: relative !important;
+    flex: 1 1 auto !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    gap: 22px !important;
+    padding: 18vh 24px 32px !important;
+    background: #FAFAFA !important;
+    box-sizing: border-box !important;
+}
+html body .ta-phone-desktop::after {
+    content: "COLLECTED / 他的收藏";
+    position: absolute;
+    left: 0; right: 0; bottom: 11vh;
+    text-align: center;
+    color: #C7C7CC;
+    font-size: 10px;
+    letter-spacing: 2.2px;
+    font-weight: 600;
+}
+html body .ta-phone-app {
+    width: 88px !important;
+    gap: 9px !important;
+}
+html body .ta-phone-app-icon {
+    width: 76px !important;
+    height: 76px !important;
+    border-radius: 22px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #EAEAEA !important;
+    box-shadow: 0 8px 26px rgba(0,0,0,.06) !important;
+    color: #222 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+html body .ta-phone-app-icon svg { width: 30px !important; height: 30px !important; stroke-width: 1.5 !important; }
+html body .ta-phone-app-name { font-size: 12px !important; font-weight: 500 !important; color: #333 !important; letter-spacing: .2px; }
+html body .ta-phone-content {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    background: #FAFAFA !important;
+    padding: 0 !important;
+    flex-direction: column !important;
+}
+html body .ta-phone-tabs {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    gap: 2px !important;
+    margin: 8px 14px 0 !important;
+    padding: 3px !important;
+    background: #F1F1F3 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+}
+html body .ta-phone-tab {
+    flex: 1 1 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #8E8E93 !important;
+    border-radius: 9px !important;
+    padding: 7px 0 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.3 !important;
+}
+html body .ta-phone-tab.active { background: #fff !important; border-color: transparent !important; color: #111 !important; font-weight: 600 !important; box-shadow: 0 1px 3px rgba(0,0,0,.08) !important; }
+html body #ta-phone-sort-bar { padding: 7px 14px 0 !important; background: #FAFAFA !important; }
+html body #ta-phone-sort-bar button { border: 0 !important; background: #EFEFEF !important; color: #777 !important; font-size: 10px !important; padding: 4px 9px !important; border-radius: 999px !important; }
+html body #ta-phone-sort-bar button.active { background: #111 !important; color: #fff !important; }
+html body .ta-phone-list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 12px 14px calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 10px) + 54px) !important;
+    box-sizing: border-box !important;
+}
+html body .ta-phone-empty { padding: 28vh 20px 0 !important; text-align: center !important; color: #999 !important; font-size: 13px !important; line-height: 1.6; }
+html body .ta-chat-head { display: flex; justify-content: space-between; align-items: flex-end; padding: 2px 2px 12px; }
+html body .ta-chat-head b { display: block; font-size: 18px; font-weight: 700; color: #111; letter-spacing: -.3px; }
+html body .ta-chat-head small { display: block; margin-top: 3px; font-size: 10px; color: #9B9B9B; }
+html body .ta-chat-head > span { font-size: 10px; color: #B0B0B0; }
+html body .ta-chat-thread { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 10px; }
+html body .ta-chat-row { display: flex; align-items: flex-start; gap: 8px; max-width: 92%; }
+html body .ta-chat-ava { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex: 0 0 34px; background: #E9E9E9; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #555; }
+html body .ta-chat-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html body .ta-chat-main { min-width: 0; }
+html body .ta-chat-bubble { background: #fff; border: 1px solid #EBEBEB; color: #222; font-size: 14px; line-height: 1.45; padding: 9px 12px; border-radius: 4px 14px 14px 14px; word-break: break-word; box-shadow: 0 2px 10px rgba(0,0,0,.03); }
+html body .ta-chat-meta { margin-top: 4px; font-size: 9px; color: #ADADAD; }
+html body .ta-chat-del { border: 0; background: transparent; color: #C8C8C8; font-size: 16px; flex: 0 0 auto; padding: 0 2px; align-self: center; }
+html body .ta-moment-head { padding: 2px 2px 12px; }
+html body .ta-moment-head b { display: block; font-size: 18px; font-weight: 700; color: #111; letter-spacing: -.3px; }
+html body .ta-moment-head small { display: block; margin-top: 3px; font-size: 10px; color: #9B9B9B; }
+html body .ta-moment-card { background: #fff; border: 1px solid #EFEFEF; border-radius: 18px; padding: 13px; margin-bottom: 11px; }
+html body .ta-moment-top { display: flex; align-items: center; gap: 9px; }
+html body .ta-moment-ava { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex: 0 0 34px; background: #E9E9E9; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #555; }
+html body .ta-moment-ava img { width: 100%; height: 100%; object-fit: cover; }
+html body .ta-moment-name { flex: 1; min-width: 0; }
+html body .ta-moment-name b { display: block; font-size: 13px; font-weight: 600; color: #111; }
+html body .ta-moment-name small { display: block; margin-top: 1px; font-size: 9px; color: #AAA; }
+html body .ta-moment-text { padding: 9px 1px 4px; font-size: 14px; line-height: 1.55; color: #333; white-space: pre-wrap; word-break: break-word; }
+html body .ta-moment-foot { border-top: 1px solid #F4F4F4; margin-top: 7px; padding-top: 7px; font-size: 9px; color: #B2B2B2; }
+html body .ta-gift-head { padding: 2px 2px 13px; }
+html body .ta-gift-head b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -.5px; color: #111; }
+html body .ta-gift-head small { display: block; margin-top: 3px; font-size: 10px; color: #9B9B9B; }
+html body .ta-gift-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+html body .ta-gift-card { position: relative; display: flex; gap: 11px; background: #fff; border: 1px solid #EFEFEF; border-radius: 18px; padding: 12px; }
+html body .ta-gift-icon { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 15px; background: #F3F3F3; color: #555; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+html body .ta-gift-icon svg { width: 23px; height: 23px; }
+html body .ta-gift-icon img { width: 100%; height: 100%; object-fit: cover; }
+html body .ta-gift-body { flex: 1; min-width: 0; padding-right: 42px; }
+html body .ta-gift-name { font-size: 14px; font-weight: 600; color: #111; }
+html body .ta-gift-price { margin-top: 2px; font-size: 10px; color: #999; }
+html body .ta-gift-note { margin-top: 5px; font-size: 11px; color: #777; }
+html body .ta-gift-reply { margin-top: 7px; background: #F7F7F7; border-radius: 10px; padding: 7px 9px; font-size: 11px; line-height: 1.45; color: #444; }
+html body .ta-gift-more { margin-top: 5px; border: 0; background: transparent; color: #111; font-size: 10px; padding: 2px 0; text-decoration: underline; text-underline-offset: 3px; }
+html body .ta-gift-time { position: absolute; top: 12px; right: 12px; font-size: 9px; color: #B2B2B2; }
+
+/* ---------- 6. 通话记录：iOS 电话列表 ---------- */
+html body #call-records-modal.cr-phone-modal { background: #fff !important; align-items: stretch !important; }
+html body #call-records-modal > .ovo-topbar { display: none !important; }
+html body #call-records-modal .cr-phone-page {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+html body .cr-phone-head {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(max(var(--sat, env(safe-area-inset-top, 0px)), 44px) + 8px) 16px 4px;
+    box-sizing: border-box;
+    background: #fff;
+}
+html body .cr-eyebrow { display: none !important; }
+html body .cr-page-title { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -1.2px; line-height: 1.12; color: #111; }
+html body .cr-close { border: 0; background: transparent; color: #007AFF; font-size: 15px; font-weight: 500; padding: 7px 0; }
+html body .cr-toolbar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 16px 8px; border-bottom: 1px solid #ECECEC; }
+html body .cr-filter-wrap { flex: 1; display: flex; align-items: center; gap: 7px; background: #F2F2F7; border-radius: 11px; padding: 7px 9px; min-width: 0; }
+html body .cr-filter-wrap svg { width: 15px; height: 15px; color: #8E8E93; flex: 0 0 15px; }
+html body .cr-filter-wrap select { flex: 1; border: 0; outline: 0; background: transparent; color: #111; font-size: 12px; min-width: 0; }
+html body .cr-stats { display: flex; gap: 8px; color: #8E8E93; font-size: 10px; white-space: nowrap; }
+html body .cr-stats span { background: #F7F7F9; padding: 5px 7px; border-radius: 8px; }
+html body .cr-stats b { color: #111; font-weight: 600; }
+html body .cr-list-container {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 0 0 calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 10px) + 22px) !important;
+    background: #fff;
+    margin: 0 !important;
+}
+html body .cr-date-group { margin: 0; }
+html body .cr-date-label { padding: 12px 16px 5px; font-size: 11px; font-weight: 600; color: #8E8E93; letter-spacing: .1px; }
+html body .cr-call-item {
+    position: relative;
+    display: flex; align-items: center; gap: 12px;
+    margin: 0 16px; padding: 11px 0;
+    border-bottom: 1px solid #F0F0F0;
+    cursor: pointer;
+}
+html body .cr-call-item:last-child { border-bottom: 0; }
+html body .cr-avatar {
+    width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%;
+    overflow: hidden; background: #E9E9E9;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 16px; font-weight: 600;
+}
+html body .cr-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html body .cr-avatar span { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+html body .cr-call-info { flex: 1; min-width: 0; }
+html body .cr-call-top { display: flex; align-items: center; gap: 5px; padding-right: 76px; }
+html body .cr-call-name { font-size: 16px; font-weight: 500; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .cr-call-item.is-missed .cr-call-name { color: #FF3B30; font-weight: 600; }
+html body .cr-call-type { display: inline-flex; color: #FF3B30; font-size: 11px; }
+html body .cr-call-bottom { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+html body .cr-call-duration { font-size: 11px; color: #8E8E93; }
+html body .cr-call-item.is-missed .cr-call-duration { color: #FF3B30; }
+html body .cr-call-time { position: absolute; right: 32px; top: 10px; font-size: 11px; color: #8E8E93; }
+html body .cr-info-btn {
+    width: 22px; height: 22px; border-radius: 50%; border: 1.2px solid #007AFF;
+    color: #007AFF; font-size: 11px; font-weight: 700; font-style: italic;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 22px; margin-left: 2px;
+}
+html body #call-records-modal .cr-phone-foot { display: none !important; }
+html body .cr-phone-foot button { border: 0; background: transparent; color: #007AFF; font-size: 14px; font-weight: 500; padding: 4px 16px; }
+html body .cr-empty { padding: 28vh 20px 0 !important; text-align: center; color: #999; font-size: 13px; }
+html body .cr-empty i { display: block; font-size: 24px; margin-bottom: 8px; color: #C8C8C8; }
+
+/* ---------- 7. 许愿商品：关闭键固定在白色面板右上角 ---------- */
+html body #shop-wish-modal .shop-modal-close {
+    position: absolute !important;
+    top: 9px !important;
+    right: 11px !important;
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    background: #F2F2F4 !important;
+    color: #333 !important;
+    z-index: 100010 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 15px !important;
+    line-height: 1 !important;
+}
+html body #shop-wish-modal .shop-modal-content {
+    position: relative !important;
+    padding-top: 18px !important;
+    padding-bottom: calc(max(var(--sab, env(safe-area-inset-bottom, 0px)), 10px) + 16px) !important;
+}
+html body #shop-wish-modal .shop-modal-content > div:first-child { padding-top: 2px; }

@@ -58,6 +58,12 @@
         var hm2 = $('#c2-hub-me-val');
         if (hm2 && mn) { var hm2v = (mn.textContent || '').trim() || '我'; if (hm2.textContent !== hm2v) hm2.textContent = hm2v; }
 
+        var topAva = $('#c2-top-peer-ava');
+        if (topAva) {
+            var tps = imgSrcOf($('#partner-avatar') || $('#partner-avatar-container')) || AVA_FALLBACK;
+            if (topAva.getAttribute('src') !== tps) topAva.src = tps;
+        }
+
         var pImg = $('.c2-ava-ring img#c2-ava-peer-img');
         var mImg = $('.c2-ava-ring img#c2-ava-me-img');
         var ps = imgSrcOf($('#partner-avatar') || $('#partner-avatar-container'));
@@ -84,12 +90,15 @@
         header.appendChild(legacy);
 
         var bar = mk('c2-top',
+            '<div class="c2-left">' +
             '<button type="button" class="c2-btn c2-back" id="c2-back" aria-label="回桌面">' +
-            '<svg width="11" height="18" viewBox="0 0 11 18" fill="none"><path d="M9.6 1.6 2.4 9l7.2 7.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+            '<svg data-vte-ico="back" width="11" height="18" viewBox="0 0 11 18" fill="none"><path d="M9.6 1.6 2.4 9l7.2 7.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
             '</button>' +
+            '<span class="c2-top-avatar"><img id="c2-top-peer-ava" alt=""></span>' +
             '<div class="c2-name" id="c2-name">梦角</div>' +
+            '</div>' +
             '<button type="button" class="c2-btn c2-more" id="c2-more" aria-label="设置">' +
-            '<svg width="20" height="6" viewBox="0 0 20 6" fill="none"><circle cx="2.6" cy="3" r="2" fill="currentColor"/><circle cx="10" cy="3" r="2" fill="currentColor"/><circle cx="17.4" cy="3" r="2" fill="currentColor"/></svg>' +
+            '<svg data-vte-ico="menu" width="19" height="14" viewBox="0 0 19 14" fill="none"><path d="M1.2 2h16.6M1.2 7h16.6M1.2 12h16.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>' +
             '</button>');
         header.appendChild(bar);
 

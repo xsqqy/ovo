@@ -1345,9 +1345,9 @@
       }
     }
 
-    // 自动点赞（80%概率）
+    // 自动点赞（概率可在「个性化设置」里调，默认 80%）
     let didLike = false;
-    if (Math.random() < 0.8) {
+    if (Math.random() * 100 < msNum('moments_like_my_prob', 80)) {
       if (isFriendLikeEnabled()) {
         // 开启好友点赞：从好友列表中每个好友独立判断（50%概率）
         if (momentsFriends.length === 0) await loadMomentsFriends();
@@ -3901,6 +3901,7 @@
       var sticker = '';
       if (Math.random() * 100 < msNum('moments_sticker_prob', 30)) sticker = msPickSticker();
 
+      var selfLike = Math.random() * 100 < msNum('moments_like_self_prob', 60);
       var newMoment = {
         id: Date.now() + Math.floor(Math.random() * 999),
         avatar: partner.avatar,
@@ -3910,7 +3911,7 @@
         images: images,
         sticker: sticker || null,
         video: live,
-        likes: [],
+        likes: selfLike ? [partner.name] : [],
         likedByMe: false,
         collected: false,
         comments: [],
@@ -3955,7 +3956,9 @@
       ['bf-image-prob', 'moments_image_prob', 40],
       ['bf-image-count', 'moments_image_count', 3],
       ['bf-live-prob', 'moments_live_prob', 20],
-      ['bf-live-count', 'moments_live_count', 1]
+      ['bf-live-count', 'moments_live_count', 1],
+      ['bf-like-my-prob', 'moments_like_my_prob', 80],
+      ['bf-like-self-prob', 'moments_like_self_prob', 60]
     ];
     pairs.forEach(function (p) {
       var el = document.getElementById(p[0]);
@@ -3976,7 +3979,9 @@
       ['bf-image-prob', 'moments_image_prob', 40],
       ['bf-image-count', 'moments_image_count', 3],
       ['bf-live-prob', 'moments_live_prob', 20],
-      ['bf-live-count', 'moments_live_count', 1]
+      ['bf-live-count', 'moments_live_count', 1],
+      ['bf-like-my-prob', 'moments_like_my_prob', 80],
+      ['bf-like-self-prob', 'moments_like_self_prob', 60]
     ];
     pairs.forEach(function (p) {
       var el = document.getElementById(p[0]);
