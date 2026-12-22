@@ -389,7 +389,7 @@
 
     <title>传讯</title>
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261221v105">
+    <link rel="stylesheet" href="css/shop.css?v=20261221v106">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M18 24h28v18a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V24zm0 0l14 10 14-10' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="assets/avatar-me.jpg">
     <link rel="manifest" href="manifest.webmanifest">
@@ -405,29 +405,30 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261221v105">
-    <link rel="stylesheet" href="css/diary.css?v=20261221v105">
-    <link rel="stylesheet" href="css/home.css?v=20261221v105">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261221v105">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221v105">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261221v105">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221v105">
-    <link rel="stylesheet" href="css/moments.css?v=20261221v105">
-    <link rel="stylesheet" href="css/map.css?v=20261221v105">
-    <link rel="stylesheet" href="css/spark.css?v=20261221v105">
-    <link rel="stylesheet" href="css/call-records.css?v=20261221v105">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261221v105">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261221v105">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261221v105">
-    <link rel="stylesheet" href="css/polish.css?v=20261221v105">
-<link rel="stylesheet" href="css/chat-v2.css?v=20261221v105">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261221v105">
-    <link rel="stylesheet" href="css/perf.css?v=20261221v105">
-<link rel="stylesheet" href="css/v98.css?v=20261221v105">
-<link rel="stylesheet" href="css/v99.css?v=20261221v105">
-<link rel="stylesheet" href="css/v100.css?v=20261221v105">
-    <link rel="stylesheet" href="css/v102.css?v=20261221v105">
-    <link rel="stylesheet" href="css/v103.css?v=20261221v105">
+    <link rel="stylesheet" href="css/styles.css?v=20261221v106">
+    <link rel="stylesheet" href="css/diary.css?v=20261221v106">
+    <link rel="stylesheet" href="css/home.css?v=20261221v106">
+    <link rel="stylesheet" href="css/home-desktop.css?v=20261221v106">
+    <link rel="stylesheet" href="css/desk-canvas.css?v=20261221v106">
+    <link rel="stylesheet" href="css/pet-style.css?v=20261221v106">
+    <link rel="stylesheet" href="css/pet-pixel.css?v=20261221v106">
+    <link rel="stylesheet" href="css/moments.css?v=20261221v106">
+    <link rel="stylesheet" href="css/map.css?v=20261221v106">
+    <link rel="stylesheet" href="css/spark.css?v=20261221v106">
+    <link rel="stylesheet" href="css/call-records.css?v=20261221v106">
+    <link rel="stylesheet" href="css/fullscreen.css?v=20261221v106">
+    <link rel="stylesheet" href="css/css-editor.css?v=20261221v106">
+    <link rel="stylesheet" href="css/ios-theme.css?v=20261221v106">
+    <link rel="stylesheet" href="css/polish.css?v=20261221v106">
+<link rel="stylesheet" href="css/chat-v2.css?v=20261221v106">
+    <link rel="stylesheet" href="css/page-mode.css?v=20261221v106">
+    <link rel="stylesheet" href="css/perf.css?v=20261221v106">
+<link rel="stylesheet" href="css/v98.css?v=20261221v106">
+<link rel="stylesheet" href="css/v99.css?v=20261221v106">
+<link rel="stylesheet" href="css/v100.css?v=20261221v106">
+    <link rel="stylesheet" href="css/v102.css?v=20261221v106">
+    <link rel="stylesheet" href="css/v103.css?v=20261221v106">
+    <link rel="stylesheet" href="css/v106.css?v=20261221v106">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -776,6 +777,8 @@
         <div class="hero-card" id="hero-card" onclick="openCustomizePanel()">
             <!-- 背景图（覆盖整个卡片） -->
             <div class="hero-bg-full" id="hero-bg-inner"></div>
+            <!-- 下半部分背景（头像分割线到底部） -->
+            <div class="hero-bg-bottom" id="hero-bg-bottom"></div>
             <!-- 编辑提示 -->
             <div class="hero-edit-hint" id="hero-edit-hint">
                 <span>点击自定义</span>
@@ -1304,12 +1307,26 @@
                         <svg class="cz-inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v5h6V4"/><path d="M8 14h8"/></svg> 存为预设
                     </button>
                 </div>
-                <div style="display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:#FAF9FC;border:1px solid rgba(0,0,0,0.05);">
-                    <span style="font-size:12px;color:var(--text-secondary);flex:0 0 auto;">下半部分颜色</span>
-                    <input type="color" id="page-bg-bottom-input" class="icon-editor-color" value="#ffffff" oninput="setPageBgBottomColor(this.value)">
-                    <span id="page-bg-bottom-value" style="font-size:11px;color:var(--text-secondary);flex:1 1 auto;">未设置</span>
-                    <button class="customize-upload-btn" type="button" onclick="clearPageBgBottomColor()" style="height:28px;padding:0 10px;font-size:11.5px;">清除</button>
+                <div class="cz-hero-block">
+                    <div class="cz-hero-row">
+                        <span class="cz-hero-label">资料卡下半部分</span>
+                        <input type="color" id="hero-bottom-color-input" class="cz-hero-color" value="#ffffff" oninput="setHeroBottomColor(this.value)">
+                        <span id="hero-bottom-color-value" class="cz-hero-val">默认</span>
+                        <button class="cz-hero-mini" type="button" onclick="clearHeroBottom()">恢复默认</button>
+                    </div>
+                    <div class="cz-hero-row">
+                        <span class="cz-hero-label">不透明度</span>
+                        <input type="range" id="hero-bottom-opacity" min="0" max="100" step="1" value="100" oninput="setHeroBottomOpacity(this.value)" class="cz-hero-range">
+                        <span id="hero-bottom-opacity-value" class="cz-hero-pct">100%</span>
+                    </div>
+                    <div class="cz-hero-actions">
+                        <button class="cz-hero-btn" onclick="uploadHeroBottom()"><svg class="cz-inline-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>上传下半背景</button>
+                        <button class="cz-hero-btn dark" onclick="saveHeroBottomToPreset()"><svg class="cz-inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v5h6V4"/><path d="M8 14h8"/></svg>存为预设</button>
+                        <button class="cz-hero-link" onclick="clearHeroBottomImage()">清图</button>
+                    </div>
+                    <div class="bg-presets" id="hero-bottom-presets"></div>
                 </div>
+                <input type="file" id="hero-bottom-upload-input" accept="image/*" style="display:none;" onchange="handleHeroBottomUpload(event)">
                 <input type="file" id="page-bg-upload-input" accept="image/*" style="display:none;" onchange="handlePageBgUpload(event)">
             </div>
 
@@ -3085,7 +3102,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221v105 · v103</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261221v106 · v103</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -3130,21 +3147,31 @@
     <i class="fas fa-chevron-right" style="color: var(--accent-color); opacity: 0.7;"></i>
 </div>
 
-<div id="theme-editor-entry" onclick="window.VteTheme && window.VteTheme.open()" style="display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px 16px;margin:4px 0 10px;border-radius:16px;background:#FAF9FC;border:1px solid rgba(0,0,0,0.06);">
-    <i class="fas fa-sliders" style="font-size:15px;color:#1C1C1E;"></i>
-    <div style="flex:1 1 auto;min-width:0;">
-        <div style="font-size:13.5px;font-weight:800;color:#1C1C1E;letter-spacing:0.2px;">主题编辑器</div>
-        <div style="font-size:11px;color:var(--text-secondary);margin-top:3px;">顶栏 / 底栏 / 输入框 / 图标，全部可视化调节</div>
+<div id="appearance-entry-list" class="an-entry-list">
+    <div class="an-row" id="theme-editor-entry" onclick="window.VteTheme && window.VteTheme.open()">
+        <span class="an-row-ico"><i class="fas fa-sliders"></i></span>
+        <span class="an-row-main"><b>主题编辑器</b><em>顶栏 / 底栏 / 输入框 / 图标，全部可视化调节</em></span>
+        <i class="fas fa-chevron-right an-row-arrow"></i>
     </div>
-    <i class="fas fa-chevron-right" style="color:var(--accent-color);opacity:0.7;"></i>
-</div>
-
-<div id="appearance-nav-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 0 12px;">
-    <div class="settings-card" onclick="showAppearancePanel('font-bg')" style="cursor:pointer;">
-        <i class="fas fa-font"></i><span>背景 & 字体</span>
+    <div class="an-row" onclick="showAppearancePanel('font-bg')">
+        <span class="an-row-ico"><i class="fas fa-font"></i></span>
+        <span class="an-row-main"><b>背景 &amp; 字体</b><em>聊天背景图库与自定义字体</em></span>
+        <i class="fas fa-chevron-right an-row-arrow"></i>
     </div>
-    <div class="settings-card" onclick="showAppearancePanel('bubble-css')" style="cursor:pointer;">
-        <i class="fas fa-comment"></i><span>气泡 & CSS</span>
+    <div class="an-row" onclick="showAppearancePanel('bubble-css')">
+        <span class="an-row-ico"><i class="fas fa-comment"></i></span>
+        <span class="an-row-main"><b>气泡 &amp; CSS</b><em>气泡颜色、圆角、阴影与实时预览</em></span>
+        <i class="fas fa-chevron-right an-row-arrow"></i>
+    </div>
+    <div class="an-row" onclick="window.AnSys && window.AnSys.openAvatar()">
+        <span class="an-row-ico"><i class="fas fa-user-circle"></i></span>
+        <span class="an-row-main"><b>头像更换</b><em>双方头像库、更换轨迹与自主概率</em></span>
+        <i class="fas fa-chevron-right an-row-arrow"></i>
+    </div>
+    <div class="an-row" onclick="window.AnSys && window.AnSys.openNote()">
+        <span class="an-row-ico"><i class="fas fa-pen-to-square"></i></span>
+        <span class="an-row-main"><b>备注更换</b><em>备注库、批量去重与打分轨迹</em></span>
+        <i class="fas fa-chevron-right an-row-arrow"></i>
     </div>
 </div>
 
@@ -5416,7 +5443,7 @@ html body #chat-container {
     </div>
     <script>
         (function () {
-            var files = ["js/features/perf-guard.js","js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/listeners.js","js/app.js","js/pet-game.js","js/pet-pixel.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/page-mode.js","js/features/keepalive.js","js/features/notify.js","js/features/chat-v2.js","js/features/bubble-style.js","js/features/survey.js","js/features/chat-theme-editor.js"];
+            var files = ["js/features/perf-guard.js","js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/listeners.js","js/app.js","js/pet-game.js","js/pet-pixel.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/page-mode.js","js/features/keepalive.js","js/features/notify.js","js/features/chat-v2.js","js/features/bubble-style.js","js/features/survey.js","js/features/chat-theme-editor.js","js/features/avatar-note.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5428,7 +5455,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261221v105';
+                    el.src = f + '?v=20261221v106';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5468,7 +5495,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261221v105';
+    var BUILD = '20261221v106';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
@@ -5570,6 +5597,7 @@ html body #chat-container {
 })();
 </script></body>
 </html>
+
 
 
 

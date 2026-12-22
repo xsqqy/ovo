@@ -116,8 +116,6 @@
         night: 'linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%)'
     };
 
-    let pageBgBottomColor = '';
-
     const pageBgPresets = {        default: 'linear-gradient(135deg, #fafafa 0%, #f5f0f9 100%)',
         pink: 'linear-gradient(135deg, #fff5f5 0%, #ffe0e6 100%)',
         blue: 'linear-gradient(135deg, #f0f7ff 0%, #e0f0ff 100%)',
@@ -456,44 +454,189 @@
         document.body.classList.remove('customize-open');
     };
 
-    // ========== 页面背景下半部分颜色（v105） ==========
-    window.setPageBgBottomColor = function (color) {
+    // ========== 资料卡下半部分背景（v106：头像以下到卡片底部） ==========
+    let heroBottomColor = '';
+    let heroBottomImage = '';
+    let heroBottomOpacity = 1;
+
+    function heroBottomState() {
+        return { color: heroBottomColor, image: heroBottomImage, opacity: heroBottomOpacity };
+    }
+
+    window.setHeroBottomColor = function (color) {
         const v = String(color || '').trim();
         if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) return;
-        pageBgBottomColor = v;
-        homeSetItem('home_page_bg_bottom', v);
-        applyPageBgBottom();
+        heroBottomColor = v;
+        homeSetItem('home_hero_bottom_color', v);
+        applyHeroBottom();
     };
 
-    window.clearPageBgBottomColor = function () {
-        pageBgBottomColor = '';
-        homeRemoveItem('home_page_bg_bottom');
-        applyPageBgBottom();
+    window.setHeroBottomOpacity = function (v) {
+        const n = Math.max(0, Math.min(100, Number(v) || 0)) / 100;
+        heroBottomOpacity = n;
+        homeSetItem('home_hero_bottom_opacity', String(n));
+        applyHeroBottom();
     };
 
-    function applyPageBgBottom() {
-        let layer = document.getElementById('home-page-bg-bottom');
-        if (!layer) {
-            const host = document.querySelector('.home-page') || document.body;
-            layer = document.createElement('div');
-            layer.id = 'home-page-bg-bottom';
-            layer.className = 'home-page-bg-bottom';
-            const base = document.getElementById('home-page-bg');
-            if (base && base.parentNode) base.parentNode.insertBefore(layer, base.nextSibling);
-            else host.appendChild(layer);
-        }
-        if (!pageBgBottomColor) {
-            layer.style.background = 'none';
-            layer.style.display = 'none';
+    window.clearHeroBottomImage = function () {
+        heroBottomImage = '';
+        homeSetLargeItem('home_hero_bottom_img', '');
+        applyHeroBottom();
+        if (typeof showNotification === 'function') showNotification('已恢复默认下半背景', 'success', 1600);
+    };
+
+    window.clearHeroBottom = function () {
+        heroBottomImage = '';
+        heroBottomColor = '';
+        heroBottomOpacity = 1;
+        homeRemoveItem('home_hero_bottom_color');
+        homeRemoveItem('home_hero_bottom_opacity');
+        homeSetLargeItem('home_hero_bottom_img', '');
+        applyHeroBottom();
+        if (typeof showNotification === 'function') showNotification('已恢复默认下半背景', 'success', 1600);
+    };
+
+    function compressImageFile(file, maxSide) {
+        return new Promise(function (resolve) {
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    let w = img.width, h = img.height;
+                    const side = maxSide || 1000;
+                    if (Math.max(w, h) > side) {
+                        const k = side / Math.max(w, h);
+                        w = Math.round(w * k); h = Math.round(h * k);
+                    }
+                    try {
+                        const cv = document.createElement('canvas');
+                        cv.width = w; cv.height = h;
+                        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+                        resolve(cv.toDataURL('image/jpeg', 0.86));
+                    } catch (e) { resolve(String(ev.target.result || '')); }
+                };
+                img.onerror = function () { resolve(String(ev.target.result || '')); };
+                img.src = String(ev.target.result || '');
+            };
+            reader.onerror = function () { resolve(''); };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    window.uploadHeroBottom = function () {
+        const input = document.getElementById('hero-bottom-upload-input');
+        if (input) input.click();
+    };
+
+    window.handleHeroBottomUpload = async function (event) {
+        const file = event && event.target && event.target.files && event.target.files[0];
+        if (event && event.target) event.target.value = '';
+        if (!file) return;
+        const url = await compressImageFile(file, 1000);
+        if (!url) return;
+        heroBottomImage = url;
+        await homeSetLargeItem('home_hero_bottom_img', url);
+        applyHeroBottom();
+        if (typeof showNotification === 'function') showNotification('下半背景已更新', 'success', 1600);
+    };
+
+    window.saveHeroBottomToPreset = async function () {
+        if (!heroBottomImage && !heroBottomColor) {
+            if (typeof showNotification === 'function') showNotification('请先设置下半背景', 'warning', 1600);
             return;
         }
-        layer.style.display = 'block';
-        layer.style.background = 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 46%, ' + pageBgBottomColor + ' 100%)';
-        const val = document.getElementById('page-bg-bottom-value');
-        if (val) val.textContent = pageBgBottomColor.toUpperCase();
-        const picker = document.getElementById('page-bg-bottom-input');
-        if (picker) picker.value = pageBgBottomColor;
+        let list = await homeGetPresets('home_hero_bottom_presets');
+        if (!Array.isArray(list)) list = [];
+        const item = heroBottomState();
+        const same = list.some(function (p) {
+            return p && p.color === item.color && p.opacity === item.opacity && p.image === item.image;
+        });
+        if (same) {
+            if (typeof showNotification === 'function') showNotification('该组合已在预设里', 'info', 1600);
+            return;
+        }
+        list.push(item);
+        if (list.length > 12) list.shift();
+        await homeSetPresets('home_hero_bottom_presets', list);
+        renderHeroBottomPresets();
+        if (typeof showNotification === 'function') showNotification('已存为预设', 'success', 1600);
+    };
+
+    async function renderHeroBottomPresets() {
+        const host = document.getElementById('hero-bottom-presets');
+        if (!host) return;
+        host.innerHTML = '';
+        const list = await homeGetPresets('home_hero_bottom_presets');
+        if (!Array.isArray(list)) return;
+        list.forEach(function (p, idx) {
+            const cell = document.createElement('div');
+            cell.className = 'bg-preset bg-preset-custom';
+            cell.style.position = 'relative';
+            const layers = [];
+            if (p.color) layers.push('linear-gradient(' + p.color + ',' + p.color + ')');
+            if (p.image) layers.push('url(' + p.image + ') center/cover no-repeat');
+            cell.style.background = layers.length ? layers.join(', ') : 'linear-gradient(135deg,#f5f0f9,#e9e3f2)';
+            cell.style.opacity = String(p.opacity == null ? 1 : p.opacity);
+            cell.onclick = function () {
+                heroBottomColor = p.color || '';
+                heroBottomImage = p.image || '';
+                heroBottomOpacity = p.opacity == null ? 1 : p.opacity;
+                homeSetItem('home_hero_bottom_color', heroBottomColor);
+                homeSetItem('home_hero_bottom_opacity', String(heroBottomOpacity));
+                homeSetLargeItem('home_hero_bottom_img', heroBottomImage);
+                applyHeroBottom();
+                if (typeof showNotification === 'function') showNotification('已套用预设', 'success', 1400);
+            };
+            const del = document.createElement('span');
+            del.textContent = '×';
+            del.style.cssText = 'position:absolute;top:-4px;right:-4px;width:16px;height:16px;background:#ff4757;color:#fff;border-radius:50%;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;';
+            del.onclick = async function (e) {
+                e.stopPropagation();
+                const cur = await homeGetPresets('home_hero_bottom_presets');
+                if (Array.isArray(cur)) { cur.splice(idx, 1); await homeSetPresets('home_hero_bottom_presets', cur); }
+                renderHeroBottomPresets();
+            };
+            cell.appendChild(del);
+            host.appendChild(cell);
+        });
     }
+
+    function applyHeroBottom() {
+        const layer = document.getElementById('hero-bg-bottom');
+        if (layer) {
+            const parts = [];
+            if (heroBottomColor) parts.push('linear-gradient(' + heroBottomColor + ',' + heroBottomColor + ')');
+            if (heroBottomImage) parts.push('url(' + heroBottomImage + ') center/cover no-repeat');
+            layer.style.background = parts.length ? parts.join(', ') : 'none';
+            layer.style.opacity = String(heroBottomOpacity);
+        }
+        const picker = document.getElementById('hero-bottom-color-input');
+        if (picker && heroBottomColor) picker.value = heroBottomColor;
+        const val = document.getElementById('hero-bottom-color-value');
+        if (val) val.textContent = heroBottomColor ? heroBottomColor.toUpperCase() : '默认';
+        const op = document.getElementById('hero-bottom-opacity');
+        if (op) op.value = String(Math.round(heroBottomOpacity * 100));
+        const opv = document.getElementById('hero-bottom-opacity-value');
+        if (opv) opv.textContent = Math.round(heroBottomOpacity * 100) + '%';
+        /* 深色下半背景时，资料卡文字转白，避免灰底黑字看不清 */
+        const card = document.getElementById('hero-card');
+        if (card) {
+            let dark = false;
+            /* 透明度太低时深色层几乎看不见，文字保持黑色更稳 */
+            const strong = heroBottomOpacity >= 0.45;
+            if (heroBottomImage && strong) dark = true;
+            else if (heroBottomColor && strong) {
+                const hex = String(heroBottomColor).replace('#', '');
+                const r = parseInt(hex.substr(0, 2), 16) || 0;
+                const g = parseInt(hex.substr(2, 2), 16) || 0;
+                const b = parseInt(hex.substr(4, 2), 16) || 0;
+                dark = (0.299 * r + 0.587 * g + 0.114 * b) < 140;
+            }
+            card.classList.toggle('hero-band-dark', dark);
+        }
+    }
+    window.renderHeroBottomPresets = renderHeroBottomPresets;
+    window.applyHeroBottom = applyHeroBottom;
 
     // ========== 页面背景 ==========
     window.setPageBg = function(preset) {
@@ -2150,10 +2293,18 @@
             window.setPageBg(savedPageBg);
         }
 
-        // 页面背景下半部分颜色
-        const savedBgBottom = homeGetItem('home_page_bg_bottom');
-        if (savedBgBottom) pageBgBottomColor = savedBgBottom;
-        applyPageBgBottom();
+        // 资料卡下半部分背景
+        const savedHeroBottomColor = homeGetItem('home_hero_bottom_color');
+        const savedHeroBottomOpacity = homeGetItem('home_hero_bottom_opacity');
+        heroBottomColor = savedHeroBottomColor || '';
+        heroBottomOpacity = savedHeroBottomOpacity == null || savedHeroBottomOpacity === ''
+            ? 1 : Math.max(0, Math.min(1, Number(savedHeroBottomOpacity) || 1));
+        try {
+            const img = await homeGetLargeItem('home_hero_bottom_img');
+            heroBottomImage = img || '';
+        } catch (e) { heroBottomImage = ''; }
+        applyHeroBottom();
+        renderHeroBottomPresets();
 
         // 卡片背景
         const savedBg = homeGetItem('home_card_bg');
@@ -5029,3 +5180,4 @@
     };
 
 })();
+

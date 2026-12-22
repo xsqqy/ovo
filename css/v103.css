@@ -692,16 +692,6 @@ html[data-vx-theme="1"] body .vx-icon-custom {
     border-radius: calc(var(--app-icon-radius, 15px) * 0.9) !important;
 }
 
-/* ---------- 页面背景下半部分颜色层 ---------- */
-.home-page-bg-bottom {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    display: none;
-    transition: background .35s ease;
-}
-
 /* ---------- 主题编辑器：预设区 ---------- */
 .vte-preset-sec {
     margin-top: 4px;

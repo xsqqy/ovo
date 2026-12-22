@@ -41,14 +41,15 @@ body.home-active {
 
 /* ========== 顶部大卡片 - 背景覆盖整体 ========== */
 .hero-card {
+    --hero-split: 96px;
     border-radius: 24px;
     overflow: hidden;
-    box-shadow:
-0 8px 32px rgba(0, 0, 0, 0.08),
-0 0 0 1px rgba(255, 255, 255, 0.4) inset;
-    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    border: none;
     position: relative;
     cursor: pointer;
+    display: flex;
+    flex-direction: column;
 }
 
 /* 背景图 - 覆盖整个卡片 */
@@ -62,27 +63,47 @@ body.home-active {
     transition: background 0.5s ease;
 }
 
-/* 上段：纯占位 */
+/* 上段：纯占位（分割线位置） */
 .hero-card-top {
     position: relative;
-    height: 80px;
+    height: var(--hero-split, 96px);
+    flex: 0 0 var(--hero-split, 96px);
     z-index: 1;
 }
 
-/* 下段：毛玻璃遮罩层 */
+/* 下半部分背景层：分割线到底部 */
+.hero-bg-bottom {
+    position: absolute;
+    top: var(--hero-split, 96px);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    background-size: cover;
+    background-position: center;
+    transition: opacity .3s ease;
+    pointer-events: none;
+}
+
+/* 下段：毛玻璃遮罩层 —— 撑满到卡片底部 */
 .hero-card-bottom {
     position: relative;
-    padding: 28px 20px 16px;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 24px 20px 18px;
     background: linear-gradient(
 180deg,
-rgba(255, 255, 255, 0.35) 0%,
-rgba(255, 255, 255, 0.55) 50%,
-rgba(255, 255, 255, 0.45) 100%
+rgba(255, 255, 255, 0.22) 0%,
+rgba(255, 255, 255, 0.34) 50%,
+rgba(255, 255, 255, 0.28) 100%
     );
-    backdrop-filter: blur(50px) saturate(200%);
-    -webkit-backdrop-filter: blur(50px) saturate(200%);
-    border-top: 1px solid rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border-top: 1px solid rgba(255, 255, 255, 0.35);
     z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
 .hero-content-bottom {
@@ -97,11 +118,16 @@ rgba(255, 255, 255, 0.45) 100%
     display: flex;
     justify-content: center;
     align-items: center;
-    margin-top: -30px;
-    margin-bottom: -16px;
-    position: relative;
+    position: absolute;
+    top: var(--hero-split, 96px);
+    left: 0;
+    right: 0;
+    transform: translateY(-50%);
+    margin: 0;
     z-index: 10;
+    pointer-events: none;
 }
+.hero-avatars-float > * { pointer-events: auto; }
 
 .hero-avatar-wrap {
     position: relative;
@@ -1344,3 +1370,7 @@ html[data-card-bg="1"] .hero-title,
 html[data-card-bg="1"] .hero-subtitle {
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
 }
+/* v106：下半背景为深色/图片时，资料卡文字反白 */
+.hero-card.hero-band-dark .hero-title { color: #FFFFFF; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.22); }
+.hero-card.hero-band-dark .hero-subtitle { color: rgba(255, 255, 255, 0.76); }
+.hero-card.hero-band-dark .hero-card-bottom { border-top-color: rgba(255, 255, 255, 0.2); }

@@ -319,20 +319,60 @@
         });
     }
 
-    /* ---------- 预览 DOM ---------- */
+    /* ---------- 预览 DOM（手机比例 · 头像/气泡/壁纸取当前真实状态） ---------- */
+    function cssOf(el, prop, fb) {
+        try {
+            if (!el) return fb;
+            var v = getComputedStyle(el)[prop];
+            return v || fb;
+        } catch (e) { return fb; }
+    }
     function previewHTML() {
+        var avMe = 'assets/avatar-me.jpg';
+        var avPeer = 'assets/avatar-partner.jpg';
+        try {
+            var meEl = document.getElementById('avatar-me');
+            var peerEl = document.getElementById('avatar-partner');
+            if (meEl && meEl.src) avMe = meEl.src;
+            if (peerEl && peerEl.src) avPeer = peerEl.src;
+        } catch (e) { }
+        var name = '梦角';
+        try {
+            name = (window.settings && window.settings.partnerName) || document.querySelector('#c2-name') && document.querySelector('#c2-name').textContent || '梦角';
+            if (document.querySelector('#c2-name') && document.querySelector('#c2-name').textContent.trim()) {
+                name = document.querySelector('#c2-name').textContent.trim();
+            }
+        } catch (e) { }
+        var wall = '';
+        try {
+            var area = document.querySelector('.main-chat-area') || document.querySelector('#chat-container');
+            wall = cssOf(area, 'backgroundImage', 'none');
+            if (!wall || wall === 'none') {
+                var bgLayer = document.getElementById('home-page-bg');
+                wall = cssOf(bgLayer, 'backgroundImage', 'none');
+            }
+        } catch (e) { wall = 'none'; }
+        var realIn = document.querySelector('.main-chat-area .message.received, #chat-container .message.received');
+        var realOut = document.querySelector('.main-chat-area .message.sent, #chat-container .message.sent');
+        var inBg = cssOf(realIn, 'backgroundColor', '#E7DFF3');
+        var outBg = cssOf(realOut, 'backgroundColor', '#D9CFE8');
+        var radius = cssOf(realIn, 'borderRadius', '16px');
+        var fontColor = cssOf(realIn, 'color', '#2A2438');
+        var fontColorOut = cssOf(realOut, 'color', '#221C30');
+        var fontFam = cssOf(realIn, 'fontFamily', 'inherit');
         return '' +
             '<div class="vte-frame">' +
+            '<div class="vte-wall" style="background:' + wall + ' center/cover no-repeat;"></div>' +
             '<div class="vte-top">' +
             '<button class="vte-top-btn vte-back" data-vte-ico="back"></button>' +
-            '<div class="vte-name">梦角</div>' +
+            '<div class="vte-name">' + String(name).replace(/</g, '&lt;') + '</div>' +
             '<button class="vte-top-btn vte-menu" data-vte-ico="menu"></button>' +
             '</div>' +
             '<div class="vte-chat">' +
             '<div class="vte-date">12/22</div>' +
-            '<div class="vte-line left"><div class="vte-bubble in">今天也想你了</div></div>' +
-            '<div class="vte-line right"><div class="vte-bubble out">我也想你</div></div>' +
-            '<div class="vte-line left"><div class="vte-bubble in">那明天见</div></div>' +
+            '<div class="vte-line left"><img class="vte-av" src="' + avPeer + '" alt=""><div class="vte-bubble in" style="background:' + inBg + ';color:' + fontColor + ';border-radius:' + radius + ';font-family:' + fontFam + '">今天也想你了</div></div>' +
+            '<div class="vte-line right"><div class="vte-bubble out" style="background:' + outBg + ';color:' + fontColorOut + ';border-radius:' + radius + ';font-family:' + fontFam + '">我也想你</div><img class="vte-av" src="' + avMe + '" alt=""></div>' +
+            '<div class="vte-line left"><img class="vte-av" src="' + avPeer + '" alt=""><div class="vte-bubble in" style="background:' + inBg + ';color:' + fontColor + ';border-radius:' + radius + ';font-family:' + fontFam + '">那明天见</div></div>' +
             '</div>' +
             '<div class="vte-bot">' +
             '<span class="vte-bot-ico vte-drawer" data-vte-ico="drawer"></span>' +
@@ -525,9 +565,10 @@
         var frame = document.querySelector('.vte-frame');
         if (!wrap || !frame) return;
         var avail = wrap.clientWidth - 20;
-        var scale = Math.min(1, avail / 344);
+        var scale = Math.min(1, avail / 360);
         frame.style.transform = 'scale(' + scale + ')';
-        wrap.style.height = (300 * scale + 20) + 'px';
+        frame.style.marginLeft = (wrap.clientWidth - 20 - 360 * scale) / 2 + 'px';
+        wrap.style.height = (780 * scale + 20) + 'px';
     }
 
     function open() {

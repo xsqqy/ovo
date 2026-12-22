@@ -1950,11 +1950,17 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     const isRedPacket = msg.type === 'red-packet';
     const isVoice = msg.type === 'voice';
     const isSurvey = msg.type === 'survey';
+    const isAvatarReq = msg.type === 'avatar-request';
     let content = msg.text ? `<div>${msg.text.replace(/\n/g, '<br>')}</div>` : '';
     if (isSurvey) {
         content = (typeof window.surveyCardHTML === 'function')
             ? window.surveyCardHTML(msg)
             : `<div class="sv-card"><div class="sv-q">${(msg.survey && msg.survey.question) || ''}</div></div>`;
+    }
+    if (isAvatarReq) {
+        content = (typeof window.avatarSwapCardHTML === 'function')
+            ? window.avatarSwapCardHTML(msg)
+            : '<div class="avreq-card"><div class="avreq-kicker">AVATAR REQUEST</div></div>';
     }
     if (isVoice) {
         // 微信风格语音消息
@@ -1981,9 +1987,10 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
 
     const messageDiv = document.createElement('div');
     /* v99：气泡只管纯文字。问卷卡片、红包、图片、表情包都自成一体，不被气泡包住 */
-    const isBareMsg = isRedPacket || isSurvey || !!msg.image;
+    const isBareMsg = isRedPacket || isSurvey || isAvatarReq || !!msg.image;
     if (isBareMsg) {
-        messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} message-image-bubble-none`;
+        messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} message-image-bubble-none` + (isAvatarReq ? ' avreq-bare' : '');
+        if (isAvatarReq) wrapper.classList.add('avreq-row');
     } else if (isVoice) {
         messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} ${settings.bubbleStyle}`;
         messageDiv.style.padding = '0';
@@ -3875,6 +3882,3 @@ document.addEventListener('DOMContentLoaded', function() {
         observer.observe(historyLoader);
     }
 });
-
-
-

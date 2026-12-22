@@ -162,6 +162,8 @@
                 if (k == null) continue;
                 /* v103：消息日记必须留在 localStorage 里当同步兜底，不搬走也不删 */
                 if (k.indexOf('OVO_MSG_JOURNAL_') === 0) continue;
+                /* v106：__ovo_ 前缀是给「重载后仍要立刻读到」的关键时间戳做同步镜像的，同样不搬走 */
+                if (k.indexOf('__ovo_') === 0) continue;
                 if (Object.prototype.hasOwnProperty.call(mem, k)) continue;
                 var v = nativeLS.getItem(k);
                 if (v == null) continue;

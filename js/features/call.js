@@ -732,18 +732,65 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
         }
     }
 
+    var K_DUE = 'ovo_call_next_due';
+
+    function readDue() {
+        /* v106：真实 localStorage 镜像是同步写的，最可靠；IndexedDB 可能落后一拍 */
+        var v = 0;
+        try { if (window.__ovoRawLS) v = Number(window.__ovoRawLS.getItem('__' + K_DUE) || 0) || 0; } catch (e0) { v = 0; }
+        if (!v) {
+            try { v = Number(AppStore.getItem(K_DUE) || 0) || 0; } catch (e) { v = 0; }
+        }
+        return v;
+    }
+    function writeDue(v) {
+        var n = Number(v) || 0;
+        try { AppStore.setItem(K_DUE, String(n)); } catch (e) { }
+        try {
+            if (window.__ovoRawLS) {
+                if (n) window.__ovoRawLS.setItem('__' + K_DUE, String(n));
+                else window.__ovoRawLS.removeItem('__' + K_DUE);
+            }
+        } catch (e2) { }
+    }
+
     function scheduleRandomCall() {
+        /* 存储还没回填时先别读/写 due，否则会把已存的时间戳覆盖掉 */
+        try {
+            if (window.DoubaoStore && window.DoubaoStore.isHydrated && !window.DoubaoStore.isHydrated()) {
+                clearTimeout(S.randomCallTimer);
+                window.DoubaoStore.ready.then(function () { scheduleRandomCall(); });
+                return;
+            }
+        } catch (e) { }
         clearTimeout(S.randomCallTimer);
-        if (!S.enabled) return;
-        const ms = (15 + Math.random() * 45) * 60 * 1000;
-        S.randomCallTimer = setTimeout(() => {
+        if (!S.enabled) { writeDue(0); return; }
+        var due = readDue();
+        /* 首次读到 0 时先等 IndexedDB 回填，避免把上次存的时间戳覆盖成新排期 */
+        if (!due) {
+            if (!window.__callDueSeeded) {
+                window.__callDueSeeded = true;
+                setTimeout(scheduleRandomCall, 2200);
+                return;
+            }
+            due = Date.now() + (15 + Math.random() * 45) * 60 * 1000;
+            writeDue(due);
+        }
+        var ms = due - Date.now();
+        if (ms > 60 * 60 * 1000 * 24) { /* 时间异常（例如改过系统时间）就重排 */
+            due = Date.now() + (15 + Math.random() * 45) * 60 * 1000;
+            writeDue(due);
+            ms = due - Date.now();
+        }
+        S.randomCallTimer = setTimeout(function () {
+            writeDue(0);
             let chance = 25;
             try { chance = Number(settings.callChance); } catch (e) {}
             if (!isFinite(chance) || chance < 0) chance = 25;
             chance = Math.max(0, Math.min(100, chance));
             if (S.enabled && !S.active && Math.random() * 100 < chance) showIncomingCall();
             scheduleRandomCall();
-        }, ms);
+        }, Math.max(600, ms));
     }
 
     function minimizeWindow() {
@@ -984,3 +1031,6 @@ html:not([data-theme="dark"])[data-color-theme="black-white"] .message-sent{
 
     init();
 })();
+
+
+

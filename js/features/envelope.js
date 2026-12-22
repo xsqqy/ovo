@@ -134,7 +134,8 @@ window.showAppearancePanel = function(panel) {
         'font-bg': ['font', 'background'],
         'bubble-css': ['bubble', 'css']
     };
-    document.getElementById('appearance-nav-grid').style.display = 'none';
+    var navList = document.getElementById('appearance-entry-list') || document.getElementById('appearance-nav-grid');
+    if (navList) navList.style.display = 'none';
     var unBtn = document.getElementById('update-notice-btn');
     if (unBtn) unBtn.style.display = 'none';
     var galleryBanner = document.getElementById('gallery-banner-entry');
@@ -160,7 +161,8 @@ window.showAppearancePanel = function(panel) {
     if (apContent) apContent.scrollTop = 0;
 };
 window.hideAppearancePanel = function() {
-    document.getElementById('appearance-nav-grid').style.display = 'grid';
+    var navList = document.getElementById('appearance-entry-list') || document.getElementById('appearance-nav-grid');
+    if (navList) navList.style.display = 'block';
     document.getElementById('appearance-panel-container').style.display = 'none';
     document.querySelectorAll('.appearance-sub-panel').forEach(p => p.style.display = 'none');
     var unBtn = document.getElementById('update-notice-btn');
