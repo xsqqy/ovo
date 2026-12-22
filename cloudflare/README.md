@@ -338,9 +338,19 @@ OVO Cloud Push is running.
 - PowerShell `curl` 报 `Connection timed out`
 - 域名解析到明显不对的 IP（不是 Cloudflare 的 104.x/172.x）
 
-这不是 Worker 没部署成功，而是网络到不了这个域名。三种解法：
+这不是 Worker 没部署成功，而是网络到不了这个域名。四种解法：
 
-1. **给 Worker 绑一个自己的域名（推荐，长期稳定）**
+0. **不买域名：用 Cloudflare Pages 的免费地址做中转（零成本，推荐先试）**
+   - 仓库根目录已经放了 `functions/api/[[path]].js`，它会把 `/api/*` 原样转发给 Worker。
+   - 在 Cloudflare 控制台 → Workers & Pages → Create → Pages → Connect to Git，选择本仓库。
+   - Framework preset 选 `None`，Build command 留空，Build output directory 填 `/`。
+   - 部署完成后会得到 `https://你的项目名.pages.dev`。
+   - 打开 `functions/api/[[path]].js`，把第一行 `WORKER_BASE` 改成你自己的 Worker 地址。
+   - App 里的 **Worker 地址**填这个 `https://你的项目名.pages.dev`，访问令牌照旧。
+   - 这样 App 只访问 `pages.dev`，由 Pages 在云端转给 Worker；不需要买域名，也不需要给 Worker 绑域名。
+   - 当前示例部署：`https://ovo-love.pages.dev`。`pages.dev` 也可能被部分地区阻断，必须先在不挂代理的手机上打开测试。
+   - 注意：Pages 只做 API 中转，Worker 和 D1 仍然是独立的一套，每个用户仍然要部署自己的 Worker。
+1. **给 Worker 绑一个自己的域名（长期稳定，但要买域名）**
    - 先把域名添加到 Cloudflare（免费套餐即可）
    - Workers & Pages → 选中 `ovo-push` → Settings → Triggers → Custom Domains
    - 添加例如 `push.你的域名.com`

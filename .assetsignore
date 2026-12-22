@@ -1,0 +1,5 @@
+index-v*.html
+README.md
+cloudflare/
+node_modules/
+.wrangler/
