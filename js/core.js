@@ -2097,7 +2097,10 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef, tsFlags) {
                 : (settings.partnerName || '对方'))
         ).trim() || '对方';
         const quoteLine = repliedSender + '：' + repliedText;
-        quoteHTML = `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" title="${escQ(quoteLine)}" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-text"><span class="reply-indicator-name">${escQ(repliedSender)}：</span><span class="reply-indicator-preview">${escQ(repliedText)}</span></span></div>`;
+        /* v150：引用名称完整显示；消息压成单行，超过 6 个字直接省略 */
+        const replyPreviewChars = Array.from(String(repliedText == null ? '' : repliedText).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim());
+        const replyPreview = replyPreviewChars.length > 6 ? replyPreviewChars.slice(0, 6).join('') + '…' : replyPreviewChars.join('');
+        quoteHTML = `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" title="${escQ(quoteLine)}" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-text"><span class="reply-indicator-name">${escQ(repliedSender)}：</span><span class="reply-indicator-preview">${escQ(replyPreview)}</span></span></div>`;
     }
 
     const imageList = (Array.isArray(msg.images) && msg.images.length)

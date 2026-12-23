@@ -1,0 +1,96 @@
+/* ============================================================
+   v150
+   1) 夜间顶栏 / 底栏 / Home 条统一纯炭黑（#1C1C1E），不再叠暗色 tint
+   2) 底部最右按钮去掉多余外圈，只保留图标本身
+   3) 引用名称与消息强制同一行，名称完整，消息超过 6 个字省略
+   ============================================================ */
+
+/* ---------- 1. 顶底纯炭黑：根画布已改成实心 #1C1C1E，这里保证栏体不再自己上色 ---------- */
+html[data-chat-night="1"][data-ovo-canvas="1"] {
+    --vx-top-bg: transparent !important;
+    --vx-bot-bg: transparent !important;
+}
+
+html[data-chat-night="1"][data-ovo-canvas="1"] body .header,
+html[data-chat-night="1"][data-ovo-canvas="1"] body .c2-top {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* 底栏自己铺实心炭黑，盖住输入区、Home 指示条；消息区仍保留壁纸 */
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active) .input-area-wrapper {
+    background: #1C1C1E !important;
+    background-color: #1C1C1E !important;
+    background-image: none !important;
+    border-radius: 0 !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+
+/* ---------- 2. 底部最右按钮：清掉多出来的圆环 / 描边 / 光晕，不碰图标与点击 ---------- */
+html[data-chat-night="1"][data-ovo-canvas="1"] body #send-btn,
+html[data-chat-night="1"][data-ovo-canvas="1"] body #attachment-btn,
+html[data-chat-night="1"][data-ovo-canvas="1"] body #collapse-expand-btn {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background-image: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+html[data-chat-night="1"][data-ovo-canvas="1"] body #send-btn {
+    background: transparent !important;
+    background-color: transparent !important;
+}
+
+html[data-chat-night="1"][data-ovo-canvas="1"] body #send-btn::before,
+html[data-chat-night="1"][data-ovo-canvas="1"] body #send-btn::after,
+html[data-chat-night="1"][data-ovo-canvas="1"] body #attachment-btn::before,
+html[data-chat-night="1"][data-ovo-canvas="1"] body #attachment-btn::after,
+html[data-chat-night="1"][data-ovo-canvas="1"] body #collapse-expand-btn::before,
+html[data-chat-night="1"][data-ovo-canvas="1"] body #collapse-expand-btn::after {
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+}
+
+/* ---------- 3. 引用：名称 + 消息同一行，名称完整，消息单行省略 ---------- */
+#chat-container .message-wrapper .message .reply-indicator .reply-indicator-text {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: baseline !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+}
+
+#chat-container .message-wrapper .message .reply-indicator .reply-indicator-name {
+    flex: 0 0 auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+}
+
+#chat-container .message-wrapper .message .reply-indicator .reply-indicator-preview {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+}

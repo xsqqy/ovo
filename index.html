@@ -231,8 +231,10 @@
                     var wall = (cs.getPropertyValue('--chat-bg-image') || 'none').trim() || 'none';
                     var t = Math.max(1, hb) + 'px';
                     var b = Math.max(1, bf) + 'px';
-                    var topTint = 'linear-gradient(rgba(18,18,20,.72),rgba(18,18,20,.72))';
-                    var botTint = 'linear-gradient(rgba(18,18,20,.72),rgba(18,18,20,.72))';
+                    /* v150：顶部和底部要的是实心炭黑，不能再叠 rgba(18,18,20,.72)
+                       的暗色 tint（叠完是 #151517，看起来发灰、不是炭黑）。 */
+                    var topTint = 'none';
+                    var botTint = 'none';
                     var chrome = 'linear-gradient(#1C1C1E,#1C1C1E)';
                     var wallTint = 'linear-gradient(rgba(18,18,20,.66),rgba(18,18,20,.66))';
                     return {
@@ -246,7 +248,7 @@
                               'center center', 'center center'].join(', '),
                         rep: 'no-repeat',
                         h: screenH,
-                        sig: 'chat|' + t + '|' + b + '|' + topImg + '|' + botImg + '|' + wall
+                        sig: 'chat|' + t + '|' + b + '|' + topImg + '|' + botImg + '|' + wall + '|v150solid'
                     };
                 } catch (e) { return null; }
             }
@@ -555,7 +557,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v149.css?v=20261223v149d">
+    <link rel="stylesheet" href="css/bundle-v150.css?v=20261223v150f">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3220,7 +3222,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v149 · v149</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v150 · v150</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -5776,11 +5778,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v149.js?v=20261223v149d">
+    <link rel="preload" as="script" href="js/bundle-v150.js?v=20261223v150f">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v149.js"];
+            var files = ["js/bundle-v150.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5792,7 +5794,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261223v149d';
+                    el.src = f + '?v=20261223v150f';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5832,7 +5834,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261223v149';
+    var BUILD = '20261223v150';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
