@@ -561,6 +561,7 @@ window.syncChatSettingsUI = function() {
     if (autoToggle) autoToggle.classList.toggle('active', !!settings.autoSendEnabled);
     updateAutoSendUI();
     updateDelayUI();
+    try { if (window.__paintReplyPacing) window.__paintReplyPacing(); } catch (e) {}
     const immToggle = document.getElementById('immersive-toggle');
     if (immToggle) immToggle.classList.toggle('active', document.body.classList.contains('immersive-mode'));
     // 同步信封相关开关
@@ -1172,6 +1173,34 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                 maxDelayValue.textContent = maxSec >= 60 ? `${(maxSec/60).toFixed(1)}分钟` : `${maxSec.toFixed(0)}s`;
             }
             updateDelayUI();
+
+            /* v140：回复方式（连续 / 分段） */
+            window.__paintReplyPacing = function() {
+                const mode = settings && settings.replyPacingMode === 'step' ? 'step' : 'burst';
+                const burstBtn = document.getElementById('reply-pace-burst');
+                const stepBtn = document.getElementById('reply-pace-step');
+                const hint = document.getElementById('reply-pace-hint');
+                if (burstBtn) {
+                    burstBtn.className = mode === 'burst' ? 'modal-btn modal-btn-primary' : 'modal-btn modal-btn-secondary';
+                    burstBtn.style.cssText = 'flex:1;padding:9px 10px;font-size:12px;';
+                }
+                if (stepBtn) {
+                    stepBtn.className = mode === 'step' ? 'modal-btn modal-btn-primary' : 'modal-btn modal-btn-secondary';
+                    stepBtn.style.cssText = 'flex:1;padding:9px 10px;font-size:12px;';
+                }
+                if (hint) {
+                    hint.textContent = mode === 'step'
+                        ? '每条回复都按设定区间单独等待'
+                        : '整轮只等一次，之后快速连发';
+                }
+            };
+            window.setReplyPacingMode = function(mode) {
+                if (!settings) return;
+                settings.replyPacingMode = mode === 'step' ? 'step' : 'burst';
+                window.__paintReplyPacing();
+                if (typeof throttledSaveData === 'function') throttledSaveData();
+            };
+            window.__paintReplyPacing();
 
             minDelaySlider.addEventListener('input', (e) => {
                 settings.replyDelayMin = parseInt(e.target.value, 10);

@@ -1,0 +1,19 @@
+/* ============================================================
+   v140
+   1) 回复方式：连续 / 分段（逻辑在 core.js，本文件只收尾）
+   2) 全屏聊天壳：顶栏下方与输入区下方不再露出桌面主题底色
+   ============================================================ */
+
+/* 聊天页整屏底色：跟随聊天皮肤（夜间单独用聊天夜间底色） */
+:root {
+    --c2-shell-bg: var(--c2-page, #F7F4FB);
+}
+html[data-chat-night="1"]:not([data-chat-bg="1"]) {
+    --c2-shell-bg: var(--vx-chat-bg, #0E0E11);
+}
+
+/* 没有嵌 inline !important 时，这层就能兜住；
+   有 inline 时由 js/features/v140-shell.js 写入同一变量。 */
+html:not([data-chat-bg="1"]) body:not(.home-active) {
+    background-color: var(--c2-shell-bg, #F7F4FB) !important;
+}

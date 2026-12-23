@@ -446,7 +446,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v139.css?v=20261223v139">
+    <link rel="stylesheet" href="css/bundle-v140.css?v=20261223v140">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3115,7 +3115,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v139 · v139</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v140 · v140</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -3895,6 +3895,43 @@ html body #chat-container {
             <div class="cs-panels">
 
                 <div class="cs-panel active" id="cs-panel-chat">
+                    <p class="cs-group-label">后台保活</p>
+                    <div class="cs-card">
+                        <div class="setting-pill-row" id="keepalive-audio-toggle" onclick="window._toggleKeepaliveAudio && window._toggleKeepaliveAudio()">
+                            <span class="setting-pill-icon" style="position:relative;">
+                                <i class="fas fa-broadcast-tower"></i>
+                                <span id="keepalive-dot" class="keepalive-dot"></span>
+                            </span>
+                            <span class="setting-pill-label">后台保活 <span style="font-size:11px;color:var(--text-secondary);font-weight:400;" id="keepalive-audio-desc">双通道：静音音频 + 屏幕锁</span></span>
+                            <div class="setting-pill-switch" id="keepalive-audio-switch"><div class="setting-pill-knob"></div></div>
+                        </div>
+                        <div class="setting-pill-row" style="border-top:1px solid var(--border-color);">
+                            <span class="setting-pill-icon"><i class="fas fa-sliders-h"></i></span>
+                            <span class="setting-pill-label">保活模式</span>
+                            <div class="ka-seg" id="keepalive-mode-seg">
+                                <button type="button" class="ka-seg-btn active" id="keepalive-mode-audio" onclick="window.KeepAlive && window.KeepAlive.setMode('audio')">占用音频</button>
+                                <button type="button" class="ka-seg-btn" id="keepalive-mode-wake" onclick="window.KeepAlive && window.KeepAlive.setMode('wake')">屏幕锁</button>
+                            </div>
+                        </div>
+                        <div id="keepalive-bar-row" style="display:none;align-items:center;gap:3px;padding:8px 14px 10px;border-top:1px solid var(--border-color);">
+                            <span style="font-size:11px;color:var(--text-secondary);margin-right:4px;">保活状态</span>
+                            <div class="keepalive-wave-bar" style="animation-delay:0s;"></div>
+                            <div class="keepalive-wave-bar" style="animation-delay:0.1s;"></div>
+                            <div class="keepalive-wave-bar" style="animation-delay:0.2s;"></div>
+                            <div class="keepalive-wave-bar" style="animation-delay:0.15s;"></div>
+                            <div class="keepalive-wave-bar" style="animation-delay:0.05s;"></div>
+                            <span id="keepalive-state-text" style="font-size:11px;color:var(--accent-color);margin-left:6px;font-weight:600;">LIVE</span>
+                        </div>
+                        <div class="setting-pill-row" id="server-reply-toggle" style="border-top:1px solid var(--border-color);">
+                            <span class="setting-pill-icon"><i class="fas fa-cloud"></i></span>
+                            <span class="setting-pill-label">云端代答 <span style="font-size:11px;color:var(--text-secondary);font-weight:400;">本机被视频打断时，由 Cloudflare 延迟补一句</span></span>
+                            <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
+                        </div>
+                        <div style="padding:0 14px 10px;font-size:11px;line-height:1.55;color:var(--text-secondary);">
+                            本机正常回复时会自动撤掉云端那条，不会说两遍。需要先在上面连接 Cloudflare。
+                        </div>
+                    </div>
+
                     <p class="cs-group-label">消息交互</p>
                     <div class="cs-card">
                         <div class="setting-pill-row" id="reply-toggle">
@@ -3987,6 +4024,15 @@ html body #chat-container {
                             <input type="range" min="1000" max="600000" step="1000" value="7000" class="font-size-slider" id="reply-delay-max-slider">
                             <span class="cs-slider-val" id="reply-delay-max-value">7s</span>
                         </div>
+                    </div>
+
+                    <p class="cs-group-label" style="margin-top:4px;">回复方式</p>
+                    <div class="cs-card" style="margin-bottom:10px;">
+                        <div style="display:flex;gap:8px;padding:10px 14px 4px;">
+                            <button type="button" id="reply-pace-burst" class="modal-btn modal-btn-primary" style="flex:1;padding:9px 10px;font-size:12px;" onclick="setReplyPacingMode('burst')">连续回复</button>
+                            <button type="button" id="reply-pace-step" class="modal-btn modal-btn-secondary" style="flex:1;padding:9px 10px;font-size:12px;" onclick="setReplyPacingMode('step')">分段回复</button>
+                        </div>
+                        <div class="cs-hint" id="reply-pace-hint" style="padding:4px 14px 10px;">整轮只等一次，之后快速连发</div>
                     </div>
 
                     <div class="cs-card" style="margin-bottom:10px;">
@@ -4374,42 +4420,6 @@ html body #chat-container {
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                    <p class="cs-group-label" style="margin-top:16px;">后台保活</p>
-                    <div class="cs-card">
-                        <div class="setting-pill-row" id="keepalive-audio-toggle" onclick="window._toggleKeepaliveAudio && window._toggleKeepaliveAudio()">
-                            <span class="setting-pill-icon" style="position:relative;">
-                                <i class="fas fa-broadcast-tower"></i>
-                                <span id="keepalive-dot" class="keepalive-dot"></span>
-                            </span>
-                            <span class="setting-pill-label">后台保活 <span style="font-size:11px;color:var(--text-secondary);font-weight:400;" id="keepalive-audio-desc">双通道：静音音频 + 屏幕锁</span></span>
-                            <div class="setting-pill-switch" id="keepalive-audio-switch"><div class="setting-pill-knob"></div></div>
-                        </div>
-                        <div class="setting-pill-row" style="border-top:1px solid var(--border-color);">
-                            <span class="setting-pill-icon"><i class="fas fa-sliders-h"></i></span>
-                            <span class="setting-pill-label">保活模式</span>
-                            <div class="ka-seg" id="keepalive-mode-seg">
-                                <button type="button" class="ka-seg-btn active" id="keepalive-mode-audio" onclick="window.KeepAlive && window.KeepAlive.setMode('audio')">占用音频</button>
-                                <button type="button" class="ka-seg-btn" id="keepalive-mode-wake" onclick="window.KeepAlive && window.KeepAlive.setMode('wake')">屏幕锁</button>
-                            </div>
-                        </div>
-                        <div id="keepalive-bar-row" style="display:none;align-items:center;gap:3px;padding:8px 14px 10px;border-top:1px solid var(--border-color);">
-                            <span style="font-size:11px;color:var(--text-secondary);margin-right:4px;">保活状态</span>
-                            <div class="keepalive-wave-bar" style="animation-delay:0s;"></div>
-                            <div class="keepalive-wave-bar" style="animation-delay:0.1s;"></div>
-                            <div class="keepalive-wave-bar" style="animation-delay:0.2s;"></div>
-                            <div class="keepalive-wave-bar" style="animation-delay:0.15s;"></div>
-                            <div class="keepalive-wave-bar" style="animation-delay:0.05s;"></div>
-                            <span id="keepalive-state-text" style="font-size:11px;color:var(--accent-color);margin-left:6px;font-weight:600;">LIVE</span>
-                        </div>
-                        <div class="setting-pill-row" id="server-reply-toggle" style="border-top:1px solid var(--border-color);">
-                            <span class="setting-pill-icon"><i class="fas fa-cloud"></i></span>
-                            <span class="setting-pill-label">云端代答 <span style="font-size:11px;color:var(--text-secondary);font-weight:400;">本机被视频打断时，由 Cloudflare 延迟补一句</span></span>
-                            <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
-                        </div>
-                        <div style="padding:0 14px 10px;font-size:11px;line-height:1.55;color:var(--text-secondary);">
-                            本机正常回复时会自动撤掉云端那条，不会说两遍。需要先在上面连接 Cloudflare。
                         </div>
                     </div>
                     </div>
@@ -5655,11 +5665,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v139.js?v=20261223v139">
+    <link rel="preload" as="script" href="js/bundle-v140.js?v=20261223v140">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v139.js"];
+            var files = ["js/bundle-v140.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5671,7 +5681,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261223v139';
+                    el.src = f + '?v=20261223v140';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5711,7 +5721,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261223v139';
+    var BUILD = '20261223v140';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

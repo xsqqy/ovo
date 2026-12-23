@@ -159,6 +159,7 @@ function loadMoreHistory() {
                 messageLineHeight: 1.5,
                 replyDelayMin: 3000,
                 replyDelayMax: 7000,
+                replyPacingMode: 'burst',
                 waitUntilDoneEnabled: false,
                 waitUntilDoneSeconds: 5,
                 inChatAvatarEnabled: true,
@@ -3011,7 +3012,9 @@ const addMessage = (message) => {
                 }, index * 300);
             });
             const delayRange = settings.replyDelayMax - settings.replyDelayMin;
-            const randomDelay = settings.replyDelayMin + Math.random() * delayRange;
+            const randomDelay = window._replyPacingMode() === 'step'
+                ? 0
+                : settings.replyDelayMin + Math.random() * delayRange;
             setTimeout(simulateReply, batchMessages.length * 300 + randomDelay);
             isBatchMode = false; batchMessages = [];
             DOMElements.batchBtn.classList.remove('active'); DOMElements.batchPreview.style.display = 'none';
@@ -3075,6 +3078,19 @@ const addMessage = (message) => {
             } else {
                 finish();
             }
+        };
+
+        /* v140：两种回复节奏
+           burst = 整轮只等一次，第一条接上后其余快速连发；
+           step  = 每条回复都按设定区间单独等待。
+           旧存档没有 replyPacingMode 时按 burst 走，保持 v139 的手感。 */
+        window._replyPacingMode = function() {
+            return (settings && settings.replyPacingMode === 'step') ? 'step' : 'burst';
+        };
+        window._replyPacingDelay = function() {
+            const min = Math.max(1000, Number(settings && settings.replyDelayMin) || 3000);
+            const max = Math.max(min, Number(settings && settings.replyDelayMax) || 7000);
+            return min + Math.random() * (max - min);
         };
 
         window.simulateReply = function() {
@@ -3172,9 +3188,11 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     const shuffled = allCards.sort(() => Math.random() - 0.5);
                     const picked = shuffled.slice(0, Math.min(cardCount, shuffled.length));
                     const mergedText = picked.join('，');
-                    /* v139：外层已经等过一次 30–45s 的“开始回复”延迟，
-                       这里只留一点点打字时间，绝不再叠加一整轮延迟 */
-                    const delay = 900 + Math.random() * 700;
+                    /* v139：外层已经等过一次起始延迟时，这里只留一点点打字时间；
+                       v140 分段模式则每条都按设定的等待单独计时。 */
+                    const delay = window._replyPacingMode() === 'step'
+                        ? window._replyPacingDelay()
+                        : 900 + Math.random() * 700;
                     setTimeout(() => {
                         if (window._partnerReplyEpoch !== __replyEpoch) return;
                         addMessage({
@@ -3203,12 +3221,14 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 clearTimeout(window._partnerReplySafetyTimer);
                 window._partnerReplySafetyTimer = null;
             }
-            /* v139：延迟只在“开始回复”这一层等一次。
-               replyCount 条之间只留打字间隔，所以兜底按短间隔重算，
-               不再按 30–45s × 条数，避免一轮消息把“正在输入”挂几分钟。 */
+            /* v139：连续模式下延迟只在“开始回复”这一层等一次。
+               v140：分段模式下每条都按设定区间计时，所以兜底要跟着放大，
+               否则 30–45s × 多条会被 15s 兜底提前截断。 */
+            const _pacing = window._replyPacingMode();
             const _replyGapBase = 900;
-            const _roundSafetyMs = Math.max(15000, Math.min(30000,
-                15000 + replyCount * 2200));
+            const _roundSafetyMs = _pacing === 'step'
+                ? Math.max(15000, replyCount * Math.max(1000, Number(settings.replyDelayMax) || 7000) + 12000)
+                : Math.max(15000, Math.min(30000, 15000 + replyCount * 2200));
             window._partnerReplySafetyTimer = setTimeout(function() {
                 if (window._partnerReplyEpoch !== __replyEpoch) return;
                 window._endPartnerReplyRound(__replyEpoch, 0);
@@ -3246,11 +3266,16 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 ? messages.filter(m => m.sender === 'user' && m.text).slice(-10)
                 : [];
             for (let i = 0; i < replyCount; i++) {
-                /* 第 1 条只等约 1s（外层已完成 30–45s 的起始延迟）；
-                   之后每条只隔 1.5–2s，让追问快速跟上，不再叠加整轮延迟。 */
-                delay += i === 0
-                    ? _replyGapBase + Math.random() * 500
-                    : 1500 + Math.random() * 600;
+                if (_pacing === 'step') {
+                    /* 每条回复都从「上一条之后」重新等一个完整区间 */
+                    delay += window._replyPacingDelay();
+                } else {
+                    /* 第 1 条只等约 1s（外层已完成起始延迟）；
+                       之后每条只隔 1.5–2s，让追问快速跟上。 */
+                    delay += i === 0
+                        ? _replyGapBase + Math.random() * 500
+                        : 1500 + Math.random() * 600;
+                }
                 setTimeout(() => {
                     if (window._partnerReplyEpoch !== __replyEpoch) return;
                     try {
@@ -3515,7 +3540,11 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             const replyEpoch = (window._partnerReplyEpoch || 0) + 1;
             window._partnerReplyEpoch = replyEpoch;
             const delayRange = settings.replyDelayMax - settings.replyDelayMin;
-            const randomDelay = settings.replyDelayMin + Math.random() * delayRange;
+            /* v140：分段模式把等待完全交给 simulateReply 的每条计时，
+               这里不再叠加一次，避免第一条被等两遍。 */
+            const randomDelay = window._replyPacingMode() === 'step'
+                ? 0
+                : settings.replyDelayMin + Math.random() * delayRange;
             const chance = Math.max(0, Math.min(1, Number(settings.readNoReplyChance) || 0));
             const shouldIgnore = settings.allowReadNoReply && (Math.random() < chance);
 
