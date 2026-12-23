@@ -1,0 +1,219 @@
+/* ============================================================
+   v154 · 引用条结构契约
+   ------------------------------------------------------------
+   目的：把引用条的 DOM 结构与默认表现「交还给美化」。
+   - 本段任何声明都不加 !important，也不锁死布局；
+   - 默认值全部由 --ri-* 变量给出，改一个变量就换一种形态；
+   - 结构（可命中的类名）：
+       .reply-indicator              容器（.quote-me / .quote-peer / .reply-below）
+         .reply-indicator-avatar     头像槽（内含 img）
+           img
+         .reply-indicator-body      文字区（默认 flex row，可改 column / grid / contents）
+           .reply-indicator-head     名称行（默认内含 .reply-indicator-name）
+             .reply-indicator-name
+           .reply-indicator-text     内容区
+             .reply-indicator-preview
+       .reply-sep                    气泡内分隔虚线（.reply-below 模式下隐藏）
+   数据属性：data-from="me|peer"  data-reply-id="<消息id>"  title="全文"
+   ============================================================ */
+
+/* ---------- 分隔虚线 ---------- */
+.reply-sep {
+    display: block;
+    height: 0;
+    margin: 7px 0 6px;
+    padding: 0;
+    border: 0;
+    border-top: 1px dashed var(--rs-color, var(--reply-sep-color, rgba(43, 36, 49, .24)));
+    background: none;
+}
+html[data-chat-night="1"] .reply-sep {
+    --reply-sep-color: rgba(255, 255, 255, .18);
+}
+
+/* ---------- 容器 ---------- */
+.reply-indicator {
+    /* 布局 */
+    --ri-display: flex;
+    --ri-direction: row;
+    --ri-align: center;
+    --ri-justify: flex-start;
+    --ri-gap: 5px;
+    --ri-wrap: nowrap;
+    /* 外观 */
+    --ri-bg: transparent;
+    --ri-border: 0;
+    --ri-radius: 0;
+    --ri-padding: 0;
+    --ri-margin: 0;
+    --ri-shadow: none;
+    --ri-hover-opacity: .72;
+    /* 头像 */
+    --ri-avatar-size: 16px;
+    --ri-avatar-radius: 50%;
+    --ri-avatar-bg: rgba(0, 0, 0, .05);
+    /* 文字 */
+    --ri-font-size: .84em;
+    --ri-line-height: 1.4;
+    --ri-text-color: var(--reply-quote-fg, rgba(43, 36, 49, .55));
+    --ri-name-color: var(--reply-quote-name-fg, rgba(43, 36, 49, .76));
+    --ri-name-weight: 500;
+    --ri-text-ws: nowrap;
+    --ri-text-overflow: hidden;
+    --ri-text-clip: clip;
+    --ri-word-break: keep-all;
+
+    display: var(--ri-display);
+    flex-direction: var(--ri-direction);
+    flex-wrap: var(--ri-wrap);
+    align-items: var(--ri-align);
+    justify-content: var(--ri-justify);
+    gap: var(--ri-gap);
+    box-sizing: border-box;
+    width: var(--ri-width, 100%);
+    max-width: 100%;
+    min-width: 0;
+    padding: var(--ri-padding);
+    margin: var(--ri-margin);
+    border: var(--ri-border);
+    border-radius: var(--ri-radius);
+    background: var(--ri-bg);
+    box-shadow: var(--ri-shadow);
+    overflow: var(--ri-overflow, hidden);
+    cursor: pointer;
+    text-align: inherit;
+    transition: opacity .18s, background-color .18s, border-color .18s;
+    -webkit-tap-highlight-color: transparent;
+}
+.reply-indicator:hover,
+.reply-indicator:active {
+    opacity: var(--ri-hover-opacity);
+}
+html[data-chat-night="1"] .reply-indicator {
+    --reply-quote-fg: rgba(232, 227, 239, .55);
+    --reply-quote-name-fg: rgba(232, 227, 239, .78);
+}
+
+/* ---------- 头像槽 ---------- */
+.reply-indicator-avatar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ri-avatar-size);
+    height: var(--ri-avatar-size);
+    border-radius: var(--ri-avatar-radius);
+    background: var(--ri-avatar-bg);
+    overflow: hidden;
+    align-self: var(--ri-avatar-align, center);
+}
+.reply-indicator-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.reply-indicator-avatar:empty {
+    display: none;
+}
+
+/* ---------- 文字区 ---------- */
+.reply-indicator-body {
+    --ri-body-display: flex;
+    --ri-body-direction: row;
+    --ri-body-align: baseline;
+    --ri-body-gap: 0px;
+    display: var(--ri-body-display);
+    flex-direction: var(--ri-body-direction);
+    align-items: var(--ri-body-align);
+    justify-content: var(--ri-body-justify, flex-start);
+    gap: var(--ri-body-gap);
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: var(--ri-body-overflow, hidden);
+}
+
+.reply-indicator-head {
+    display: var(--ri-head-display, inline);
+    flex: 0 0 auto;
+    min-width: 0;
+    font-size: var(--ri-font-size);
+    line-height: var(--ri-line-height);
+    white-space: var(--ri-name-ws, nowrap);
+}
+
+.reply-indicator-name {
+    display: inline;
+    font-weight: var(--ri-name-weight);
+    color: var(--ri-name-color);
+    white-space: var(--ri-name-ws, nowrap);
+    word-break: keep-all;
+}
+
+.reply-indicator-text {
+    display: var(--ri-text-display, block);
+    flex: var(--ri-text-flex, 1 1 auto);
+    min-width: 0;
+    max-width: 100%;
+    font-size: var(--ri-font-size);
+    line-height: var(--ri-line-height);
+    font-style: normal;
+    color: var(--ri-text-color);
+    white-space: var(--ri-text-ws);
+    overflow: var(--ri-text-overflow);
+    text-overflow: var(--ri-text-clip);
+    word-break: var(--ri-word-break);
+}
+
+.reply-indicator-preview {
+    display: inline;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-text-fill-color: currentColor;
+}
+
+/* ---------- 气泡下方模式：节点被 JS 移到气泡外 ---------- */
+body.reply-outside .reply-sep {
+    display: none;
+}
+body.reply-outside .message-content-wrapper > .reply-indicator.reply-below {
+    /* 气泡下方的基础兜底：独立成块、贴气泡那一侧；所有值都可用 --ri-* 覆盖 */
+    --ri-width: auto;
+    --ri-bg: rgba(var(--primary-bg-rgb), .55);
+    --ri-border: 1px solid rgba(43, 36, 49, .18);
+    --ri-radius: 4px;
+    --ri-padding: 6px 8px;
+    --ri-margin: 3px 0 0 0;
+    align-self: flex-start;
+    max-width: 100%;
+}
+body.reply-outside .message-wrapper.sent .message-content-wrapper > .reply-indicator.reply-below {
+    align-self: flex-end;
+}
+html[data-chat-night="1"] body.reply-outside .reply-indicator.reply-below {
+    --ri-bg: rgba(255, 255, 255, .07);
+    --ri-border: 1px solid rgba(255, 255, 255, .18);
+}
+
+/* ---------- 「引用位置」分段控件 ---------- */
+.ri-pos-group {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+.ri-pos-btn {
+    flex: 1 1 0;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: #1C1C1E;
+    background: #FFFFFF;
+    border: 1px solid rgba(28, 28, 30, .14);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.ri-pos-btn.active {
+    color: #FFFFFF;
+    background: #1C1C1E;
+    border-color: #1C1C1E;
+}

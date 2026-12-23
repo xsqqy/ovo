@@ -557,7 +557,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v153.css?v=20261223v153h">
+    <link rel="stylesheet" href="css/bundle-v154.css?v=20261223v154g">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3222,7 +3222,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v153 · v153</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v154 · v154</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -3353,6 +3353,17 @@
             </div>
             <div class="cbg-actions">
                 <button class="modal-btn modal-btn-secondary" id="cbg-clear" style="font-size:12px;padding:6px 12px;">清除颜色</button>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-section-title">
+                <i class="fas fa-quote-left"></i>引用位置
+            </div>
+            <div class="cbg-hint">气泡内：引用贴在气泡内部下方（默认）。气泡下方：引用条挪到气泡外面单独一块，便于做独立卡片的引用美化。</div>
+            <div class="ri-pos-group">
+                <button type="button" class="ri-pos-btn" id="reply-pos-inside">气泡内</button>
+                <button type="button" class="ri-pos-btn" id="reply-pos-below">气泡下方</button>
             </div>
         </div>
 
@@ -5796,11 +5807,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v153.js?v=20261223v153h">
+    <link rel="preload" as="script" href="js/bundle-v154.js?v=20261223v154g">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v153.js"];
+            var files = ["js/bundle-v154.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5812,7 +5823,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261223v153h';
+                    el.src = f + '?v=20261223v154g';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5852,7 +5863,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261223v153';
+    var BUILD = '20261223v154';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
