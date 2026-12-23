@@ -148,10 +148,17 @@ if (target.classList.contains('delete-btn')) {
                     return;
                 }
                 if (target.classList.contains('reply-btn')) {
+                    var quotedMember = (typeof getGroupMemberForMessage === 'function') ? getGroupMemberForMessage(message.id) : null;
+                    var quotedSenderName = message.sender === 'user'
+                        ? ((typeof settings !== 'undefined' && settings.myName) ? settings.myName : '我')
+                        : ((quotedMember && quotedMember.name) ? quotedMember.name : ((typeof settings !== 'undefined' && settings.partnerName) ? settings.partnerName : '对方'));
                     currentReplyTo = {
                         id: message.id,
                         sender: message.sender,
-                        text: message.text
+                        senderName: quotedSenderName,
+                        text: message.text,
+                        image: message.image || null,
+                        type: message.type || 'normal'
                     };
                     updateReplyPreview();
                     DOMElements.messageInput.focus();
@@ -503,7 +510,6 @@ window.syncChatSettingsUI = function() {
         '#reply-toggle': { prop: 'replyEnabled', name: '引用回复' },
         '#sound-toggle': { prop: 'soundEnabled', name: '音效' },
         '#read-receipts-toggle': { prop: 'readReceiptsEnabled', name: '已读回执' },
-        '#typing-indicator-toggle': { prop: 'typingIndicatorEnabled', name: '正在输入' },
         '#read-no-reply-toggle': { prop: 'allowReadNoReply', name: '已读不回' },
         '#emoji-mix-toggle': { prop: 'emojiMixEnabled', name: '表情消息' },
         '#kaomoji-mix-toggle': { prop: 'kaomojiMixEnabled', name: '颜文字混入' },
@@ -1217,8 +1223,6 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                 '#read-receipts-toggle': {
                     prop: 'readReceiptsEnabled', name: '已读回执'
                 },
-                '#typing-indicator-toggle': {
-                    prop: 'typingIndicatorEnabled', name: '正在输入'},
                     '#read-no-reply-toggle': { prop: 'allowReadNoReply', name: '已读不回' },
                     '#emoji-mix-toggle': { prop: 'emojiMixEnabled', name: '表情混入消息' },
                     '#kaomoji-mix-toggle': { prop: 'kaomojiMixEnabled', name: '颜文字混入消息' },

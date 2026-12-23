@@ -47,7 +47,8 @@
         var pn = $('#partner-name');
         var mn = $('#my-name');
         var tgt = $('#c2-name');
-        if (tgt) {
+        /* v138：回复期间顶栏昵称显示「对方正在输入中……」，不让昵称同步覆盖 */
+        if (tgt && !window.__ovoPartnerTypingOn) {
             var v = pn ? (pn.textContent || '').trim() : '';
             if (v && tgt.textContent !== v) tgt.textContent = v;
         }

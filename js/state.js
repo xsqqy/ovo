@@ -67,7 +67,6 @@
             coinResultText: document.getElementById('coin-result-text'),
             cancelCoinResult: document.getElementById('cancel-coin-result'),
             sendCoinResult: document.getElementById('send-coin-result'),
-            typingIndicator: document.getElementById('typing-indicator'),
             emptyState: document.getElementById('empty-state'),
             welcomeAnimation: document.getElementById('welcome-animation'),
             batchPreview: document.getElementById('batch-preview'),

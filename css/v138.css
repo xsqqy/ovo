@@ -1,0 +1,35 @@
+/* ============================================================
+   v138：顶栏回复状态 + 引用人名称
+   - 对方回复期间，昵称位置显示「对方正在输入中……」，回复完恢复
+   - 引用块显示「引用人名称：引用内容」，超一行省略
+   ============================================================ */
+
+/* ---------- 1. 顶栏昵称：回复中 ---------- */
+html body .header .c2-top .c2-name.is-typing {
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.1px !important;
+    opacity: 0.72;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html[data-chat-night="1"] body .header .c2-top .c2-name.is-typing {
+    color: #EDEAF2 !important;
+    opacity: 0.68;
+}
+
+/* ---------- 2. 气泡内引用：名称比正文略重一点 ---------- */
+#chat-container .message-wrapper .message .reply-indicator .reply-indicator-name {
+    font-weight: 500 !important;
+    color: var(--reply-quote-name-fg, rgba(43, 36, 49, 0.76));
+}
+html[data-chat-night="1"] #chat-container .message-wrapper .message .reply-indicator .reply-indicator-name {
+    color: rgba(232, 227, 239, 0.78) !important;
+}
+
+/* ---------- 3. 独立「正在输入」气泡相关 UI 已下线 ---------- */
+#typing-indicator-wrapper,
+#ti-settings-modal {
+    display: none !important;
+}

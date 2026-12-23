@@ -1679,7 +1679,6 @@ window.openMoyuFromNotification = function () {
                 '#reply-toggle': 'replyEnabled',
                 '#sound-toggle': 'soundEnabled',
                 '#read-receipts-toggle': 'readReceiptsEnabled',
-                '#typing-indicator-toggle': 'typingIndicatorEnabled',
                 '#read-no-reply-toggle': 'allowReadNoReply',
                 '#emoji-mix-toggle': 'emojiMixEnabled',
                 '#kaomoji-mix-toggle': 'kaomojiMixEnabled',
@@ -2088,8 +2087,14 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef, tsFlags) {
     if (msg.replyTo) {
         const escQ = (window.escapeHtml || (s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')));
         const repliedText = msg.replyTo.text || (msg.replyTo.image ? '图片' : '消息');
-        const repliedSender = msg.replyTo.sender === 'user' ? (settings.myName || '我') : (settings.partnerName || '对方');
-        quoteHTML = `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-text">${escQ(repliedText)}</span></div>`;
+        const repliedSender = String(
+            msg.replyTo.senderName
+            || (msg.replyTo.sender === 'user'
+                ? (settings.myName || '我')
+                : (settings.partnerName || '对方'))
+        ).trim() || '对方';
+        const quoteLine = repliedSender + '：' + repliedText;
+        quoteHTML = `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" title="${escQ(quoteLine)}" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-text"><span class="reply-indicator-name">${escQ(repliedSender)}：</span>${escQ(repliedText)}</span></div>`;
     }
 
     const imageList = (Array.isArray(msg.images) && msg.images.length)
@@ -2727,14 +2732,22 @@ const addMessage = (message) => {
                 if (inputArea) inputArea.classList.remove('reply-on');
                 return;
             }
-            const previewText = currentReplyTo.text ? String(currentReplyTo.text).replace(/\s+/g, ' ').slice(0, 60) : (currentReplyTo.image ? '图片' : '消息');
+            const previewText = currentReplyTo.text ? String(currentReplyTo.text).replace(/\s+/g, ' ') : (currentReplyTo.image ? '图片' : '消息');
+            const previewName = String(
+                currentReplyTo.senderName
+                || (currentReplyTo.sender === 'user'
+                    ? (settings.myName || '我')
+                    : (settings.partnerName || '对方'))
+            ).trim() || '对方';
+            const previewLine = previewName + '：' + previewText;
             container.style.display = 'block';
             container.innerHTML = '';
             const bar = document.createElement('div');
             bar.className = 'rp-bar';
             const txt = document.createElement('span');
             txt.className = 'rp-text';
-            txt.textContent = previewText;
+            txt.textContent = previewLine;
+            txt.title = previewLine;
             const x = document.createElement('button');
             x.type = 'button';
             x.className = 'rp-x';
@@ -2800,7 +2813,6 @@ const addMessage = (message) => {
 
             addMessage({ id: Date.now(), text: pokeText, timestamp: new Date(), type: 'system' });
             if (typeof playSound === 'function') playSound('partner_poke');
-            (function(){try{if(window._typingIndicatorAutoHideTimer){clearTimeout(window._typingIndicatorAutoHideTimer);window._typingIndicatorAutoHideTimer=null;}}catch(e){}var _tiW=document.getElementById('typing-indicator-wrapper');if(_tiW){var _tiInner=_tiW.querySelector('.typing-indicator');if(_tiInner){_tiInner.classList.add('hiding');setTimeout(function(){_tiW.style.display='none';if(_tiInner)_tiInner.classList.remove('hiding');},240);}else{_tiW.style.display='none';}}})();
         };
 
         function sendMessage(textOverride = null, type = 'normal') {
@@ -3007,31 +3019,68 @@ const addMessage = (message) => {
             DOMElements.messageInput.placeholder = placeholder.length > 20 ? placeholder.substring(0, 20) + "...": placeholder;
         }
 
-        function positionTypingIndicator() {
-            var tiW = document.getElementById('typing-indicator-wrapper');
-            var inputArea = document.querySelector('.input-area-wrapper');
-            if (!tiW || !inputArea) return;
-            var h = inputArea.offsetHeight;
-            tiW.style.bottom = h + 'px';
-        }
-        (function() {
-            var inputArea = document.querySelector('.input-area-wrapper');
-            if (!inputArea) return;
-            if (typeof ResizeObserver === 'undefined') {
-                window.addEventListener('resize', function() {
-                    var tiW = document.getElementById('typing-indicator-wrapper');
-                    if (tiW && tiW.style.display !== 'none') positionTypingIndicator();
-                });
-                return;
+        /* v138：回复状态统一走顶栏昵称，不再用独立的「正在输入」气泡。
+           一个回复轮次 = 一个 epoch；结束只复位一次，避免残留 active 卡住下一轮。 */
+        window._clearIdleReplyTimer = function() {
+            if (window._idleReplyTimer) {
+                clearTimeout(window._idleReplyTimer);
+                window._idleReplyTimer = null;
             }
-            var ro = new ResizeObserver(function() {
-                var tiW = document.getElementById('typing-indicator-wrapper');
-                if (tiW && tiW.style.display !== 'none') positionTypingIndicator();
-            });
-            ro.observe(inputArea);
-        })();
+        };
+
+        window._ovoSetPartnerTyping = function(on) {
+            const el = document.getElementById('c2-name');
+            if (!el) return;
+            if (on) {
+                if (!window.__ovoPartnerTypingOn) {
+                    window.__ovoPartnerTypingBase = (el.textContent || '').trim();
+                }
+                window.__ovoPartnerTypingOn = true;
+                el.classList.add('is-typing');
+                if (el.textContent !== '对方正在输入中……') el.textContent = '对方正在输入中……';
+            } else {
+                window.__ovoPartnerTypingOn = false;
+                el.classList.remove('is-typing');
+                if (window.__ovoPartnerTypingBase) {
+                    const nm = (typeof settings !== 'undefined' && settings && settings.partnerName)
+                        ? String(settings.partnerName).trim()
+                        : '';
+                    el.textContent = nm || window.__ovoPartnerTypingBase;
+                }
+                window.__ovoPartnerTypingBase = '';
+            }
+        };
+
+        window._endPartnerReplyRound = function(epoch, delayMs) {
+            const finish = function() {
+                if (epoch != null && window._partnerReplyEpoch !== epoch) return;
+                window._partnerReplyActive = false;
+                window._partnerReplyStarting = false;
+                if (window._partnerReplyEndTimer) {
+                    clearTimeout(window._partnerReplyEndTimer);
+                    window._partnerReplyEndTimer = null;
+                }
+                if (window._partnerReplySafetyTimer) {
+                    clearTimeout(window._partnerReplySafetyTimer);
+                    window._partnerReplySafetyTimer = null;
+                }
+                window._ovoSetPartnerTyping(false);
+            };
+            if (window._partnerReplyEndTimer) {
+                clearTimeout(window._partnerReplyEndTimer);
+                window._partnerReplyEndTimer = null;
+            }
+            if (delayMs && delayMs > 0) {
+                window._partnerReplyEndTimer = setTimeout(finish, delayMs);
+            } else {
+                finish();
+            }
+        };
 
         window.simulateReply = function() {
+            /* v138：同一时间只允许一轮回复；手动触发时由 _triggerPartnerReply 放入站令牌 */
+            if (window._partnerReplyActive && !window._partnerReplyStarting) return;
+            window._partnerReplyStarting = false;
             /* v127：回复会话令牌；双击阻断时令牌失效，后续定时器不再补发消息 */
             const __replyEpoch = (window._partnerReplyEpoch || 0) + 1;
             window._partnerReplyEpoch = __replyEpoch;
@@ -3057,20 +3106,7 @@ const addMessage = (message) => {
                 return a + Math.floor(Math.random() * (b - a + 1));
             }
             function showTypingIndicator() {
-                if (!settings.typingIndicatorEnabled) return;
-                const tiWrapper = document.getElementById('typing-indicator-wrapper');
-                const tiLabel = document.getElementById('typing-indicator-label');
-                const tiAvatar = document.getElementById('typing-indicator-avatar');
-                if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入';
-                if (tiWrapper) { 
-                    positionTypingIndicator(); 
-                    tiWrapper.style.display = 'block'; 
-                }
-                if (tiAvatar) {
-                    const partnerImg = DOMElements.partner.avatar.querySelector('img');
-                    tiAvatar.innerHTML = partnerImg ? `<img src="${partnerImg.src}">` : '<i class="fas fa-user"></i>';
-                }
-                DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
+                window._ovoSetPartnerTyping(true);
             }
 
             let changed = false;
@@ -3103,6 +3139,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             if (Math.random() < 0.03) {
                 // ── 对方拍一拍：调用提取的通用函数（同时供 /测试拍一拍 指令使用）──
                 if (typeof window._triggerPartnerPoke === 'function') window._triggerPartnerPoke();
+                window._endPartnerReplyRound(__replyEpoch, 0);
                 return;
             }
 
@@ -3153,16 +3190,28 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         if (typeof window._sendPartnerNotification === 'function') {
                             window._sendPartnerNotification(settings.partnerName || '对方', mergedText);
                         }
-                        window._partnerReplyActive = false;
+                        window._endPartnerReplyRound(__replyEpoch, 120);
                     }, delay);
                     return;
                 }
             }
 
             const replyCount = pickCount();
+            /* v138：兜底——即使某条回复的定时器因令牌变化没有执行，这一轮也一定会退出 */
+            if (window._partnerReplySafetyTimer) {
+                clearTimeout(window._partnerReplySafetyTimer);
+                window._partnerReplySafetyTimer = null;
+            }
+            const _roundSafetyMs = Math.max(15000, Math.min(180000,
+                replyCount * (Math.max(1, Number(settings.replyDelayMax) || 7000)) + 12000));
+            window._partnerReplySafetyTimer = setTimeout(function() {
+                if (window._partnerReplyEpoch !== __replyEpoch) return;
+                window._endPartnerReplyRound(__replyEpoch, 0);
+            }, _roundSafetyMs);
+
             if (!customReplies || customReplies.length === 0) {
                 showNotification('回复库为空，请先到「自定义回复」中添加内容', 'info', 3500);
-                window._partnerReplyActive = false;
+                window._endPartnerReplyRound(__replyEpoch, 0);
                 return;
             }
             const disabledItemsOnce = (() => {
@@ -3181,7 +3230,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 .filter(Boolean);
             if (!replyPoolOnce.length) {
                 showNotification('回复库可用内容为空（可能被分组禁用或屏蔽），请到「自定义回复」中调整', 'info', 4000);
-                window._partnerReplyActive = false;
+                window._endPartnerReplyRound(__replyEpoch, 0);
                 return;
             }
 
@@ -3208,7 +3257,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         }
                     }
                     if (!replyText && i === replyCount - 1) {
-                        (function(){try{if(window._typingIndicatorAutoHideTimer){clearTimeout(window._typingIndicatorAutoHideTimer);window._typingIndicatorAutoHideTimer=null;}}catch(e){}var _tiW=document.getElementById('typing-indicator-wrapper');if(_tiW){var _tiInner=_tiW.querySelector('.typing-indicator');if(_tiInner){_tiInner.classList.add('hiding');setTimeout(function(){_tiW.style.display='none';if(_tiInner)_tiInner.classList.remove('hiding');},240);}else{_tiW.style.display='none';}}})();
+                        window._endPartnerReplyRound(__replyEpoch, 0);
                         return;
                     }
 
@@ -3290,7 +3339,16 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         favorited: false,
                         note: null,
                         replyTo: (i === 0 && recentUserMsgs.length > 0 && Math.random() < 0.3)
-                            ? (function(){ const m = recentUserMsgs[Math.floor(Math.random() * recentUserMsgs.length)]; return { id: m.id, text: m.text, sender: m.sender }; })()
+                            ? (function(){
+                                const m = recentUserMsgs[Math.floor(Math.random() * recentUserMsgs.length)];
+                                return {
+                                    id: m.id,
+                                    text: m.text,
+                                    image: m.image || null,
+                                    sender: m.sender,
+                                    senderName: settings.myName || '我'
+                                };
+                              })()
                             : null,
                         type: 'normal'
                     });
@@ -3402,32 +3460,8 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     }
 
                     if (i === replyCount - 1) {
-                        setTimeout(function() {
-                            if (window._partnerReplyEpoch === __replyEpoch && !window._pendingReplyTimer && !window._pendingReplyReadTimer) {
-                                window._partnerReplyActive = false;
-                            }
-                        }, 2600);
-                        (function() {
-                            try {
-                                if (window._typingIndicatorAutoHideTimer) {
-                                    clearTimeout(window._typingIndicatorAutoHideTimer);
-                                    window._typingIndicatorAutoHideTimer = null;
-                                }
-                            } catch (e) {}
-                            var _tiW = document.getElementById('typing-indicator-wrapper');
-                            if (_tiW) {
-                                var _tiInner = _tiW.querySelector('.typing-indicator');
-                                if (_tiInner) {
-                                    _tiInner.classList.add('hiding');
-                                    setTimeout(function() {
-                                        _tiW.style.display = 'none';
-                                        if (_tiInner) _tiInner.classList.remove('hiding');
-                                    }, 240);
-                                } else {
-                                    _tiW.style.display = 'none';
-                                }
-                            }
-                        })();
+                        /* v138：这一轮最后一条已发出；给表情/语音等尾随消息留一点时间，然后立即收尾 */
+                        window._endPartnerReplyRound(__replyEpoch, 1500);
                         // 系统随机发红包（在回复完成后触发）
                         if (typeof window.trySystemRedPacket === 'function') {
                             setTimeout(function() { window.trySystemRedPacket(); }, 800 + Math.random() * 1200);
@@ -3443,14 +3477,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     }
                     } catch (e) {
                         console.error('[simulateReply] 渲染/回填出错:', e);
-                        // 机制性兜底：出错时至少让“正在输入中”消失，避免假死
-                        try {
-                            (function(){
-                                try { if (window._typingIndicatorAutoHideTimer) { clearTimeout(window._typingIndicatorAutoHideTimer); window._typingIndicatorAutoHideTimer = null; } } catch (e2) {}
-                                var _tiW2 = document.getElementById('typing-indicator-wrapper');
-                                if (_tiW2) _tiW2.style.display = 'none';
-                            })();
-                        } catch (e2) {}
+                        window._endPartnerReplyRound(__replyEpoch, 0);
                     }
                 }, delay);
             }
@@ -3471,9 +3498,11 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             }, sec * 1000);
         };
 
-        // ── 双击聊天区：触发 / 停止「对方正在输入」 ──
+        // ── 双击聊天区：触发 / 停止一轮对方回复 ──
         window._triggerPartnerReply = function(fromIdle) {
             if (window._pendingReplyTimer || window._pendingReplyReadTimer || window._partnerReplyActive) return;
+            /* 手动触发时取消「等我说完」的静默计时，保证这一次只走一轮 */
+            window._clearIdleReplyTimer();
             window._partnerReplyActive = true;
             const replyEpoch = (window._partnerReplyEpoch || 0) + 1;
             window._partnerReplyEpoch = replyEpoch;
@@ -3494,25 +3523,16 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     }
                 });
                 if (changed) { _updateReadReceiptsDOM(); throttledSaveData(); }
-                if (shouldIgnore) window._partnerReplyActive = false;
+                if (shouldIgnore) window._endPartnerReplyRound(replyEpoch, 0);
             }, readDelay);
 
             if (!shouldIgnore) {
-                if (settings.typingIndicatorEnabled) {
-                    const tiWrapper = document.getElementById('typing-indicator-wrapper');
-                    const tiLabel = document.getElementById('typing-indicator-label');
-                    const tiAvatar = document.getElementById('typing-indicator-avatar');
-                    if (tiLabel) tiLabel.textContent = (settings.partnerName || '对方') + ' 正在输入';
-                    if (tiWrapper) { positionTypingIndicator(); tiWrapper.style.display = 'block'; }
-                    if (tiAvatar) {
-                        const partnerImg = DOMElements.partner.avatar.querySelector('img');
-                        tiAvatar.innerHTML = partnerImg ? `<img src="${partnerImg.src}">` : '<i class="fas fa-user"></i>';
-                    }
-                    if (DOMElements.chatContainer) DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
-                }
+                window._ovoSetPartnerTyping(true);
+                if (DOMElements.chatContainer) DOMElements.chatContainer.scrollTop = DOMElements.chatContainer.scrollHeight;
                 window._pendingReplyTimer = setTimeout(() => {
                     window._pendingReplyTimer = null;
                     if (window._partnerReplyEpoch !== replyEpoch || window._partnerReplyActive === false) return;
+                    window._partnerReplyStarting = true;
                     simulateReply();
                 }, randomDelay);
             }
@@ -3520,11 +3540,9 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
 
         window._stopPartnerReply = function() {
             window._partnerReplyActive = false;
+            window._partnerReplyStarting = false;
             window._partnerReplyEpoch = (window._partnerReplyEpoch || 0) + 1;
-            if (window._idleReplyTimer) {
-                clearTimeout(window._idleReplyTimer);
-                window._idleReplyTimer = null;
-            }
+            window._clearIdleReplyTimer();
             if (window._pendingReplyReadTimer) {
                 clearTimeout(window._pendingReplyReadTimer);
                 window._pendingReplyReadTimer = null;
@@ -3533,19 +3551,22 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 clearTimeout(window._pendingReplyTimer);
                 window._pendingReplyTimer = null;
             }
-            if (window._typingIndicatorAutoHideTimer) {
-                clearTimeout(window._typingIndicatorAutoHideTimer);
-                window._typingIndicatorAutoHideTimer = null;
+            if (window._partnerReplyEndTimer) {
+                clearTimeout(window._partnerReplyEndTimer);
+                window._partnerReplyEndTimer = null;
             }
-            const tiW = document.getElementById('typing-indicator-wrapper');
-            if (tiW) tiW.style.display = 'none';
+            if (window._partnerReplySafetyTimer) {
+                clearTimeout(window._partnerReplySafetyTimer);
+                window._partnerReplySafetyTimer = null;
+            }
+            window._ovoSetPartnerTyping(false);
         };
 
         (function bindChatDoubleTap() {
             const area = DOMElements.chatContainer;
             if (!area) return;
             let lastTap = 0, lastX = -1, lastY = -1;
-            const skipSel = 'button, a, input, textarea, [contenteditable="true"], .message-meta-actions, .msg-actions, .bubble-actions, .input-area-wrapper, .chat-header, .header, .typing-indicator-wrapper, .sv-card, .red-packet-card, .message-image';
+            const skipSel = 'button, a, input, textarea, [contenteditable="true"], .message-meta-actions, .msg-actions, .bubble-actions, .input-area-wrapper, .chat-header, .header, .sv-card, .red-packet-card, .message-image';
             area.addEventListener('click', function(e) {
                 const t = e.target;
                 if (t && t.closest && t.closest(skipSel)) return;
@@ -3555,16 +3576,16 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 const near = (Math.abs(x - lastX) < 32 && Math.abs(y - lastY) < 32);
                 if (now - lastTap < 340 && near) {
                     lastTap = 0;
-                    /* v127：等待 / 正在输入 / 静默倒计时中，双击一律阻断这次回复；
-                       空闲时双击才手动触发回复 */
-                    const tiW = document.getElementById('typing-indicator-wrapper');
-                    const typingVisible = !!(tiW && tiW.style.display !== 'none' && tiW.style.display !== '');
-                    const isReplying = !!window._idleReplyTimer || !!window._pendingReplyTimer
-                        || !!window._pendingReplyReadTimer || !!window._partnerReplyActive || typingVisible;
-                    if (isReplying) {
+                    /* v138：只有真正「已触发/正在回复」时才中断；
+                       「等我说完」的静默倒计时中双击，视为手动催回复，先取消倒计时再触发一轮 */
+                    const typingVisible = !!window.__ovoPartnerTypingOn;
+                    const activeReply = !!window._pendingReplyTimer || !!window._pendingReplyReadTimer
+                        || !!window._partnerReplyActive || typingVisible;
+                    if (activeReply) {
                         window._stopPartnerReply();
                         return;
                     }
+                    if (window._idleReplyTimer) window._clearIdleReplyTimer();
                     /* 刚发完消息的 600ms 内也不触发，防止发送动画被抢 */
                     let justSent = false;
                     try {
