@@ -226,6 +226,26 @@
         dateEl.textContent = `${months[now.getMonth()]}${now.getDate()}日 ${days[now.getDay()]}`;
     }
 
+    /* v139 性能：主屏时间只需要精确到分钟，改成“对齐到下一分钟”的单次定时器，
+       不再每秒唤醒一次页面。 */
+    let homeClockTimer = null;
+    function startHomeClock() {
+        updateTime();
+        if (homeClockTimer) clearTimeout(homeClockTimer);
+        const now = new Date();
+        const rest = 60000 - (now.getSeconds() * 1000 + now.getMilliseconds());
+        homeClockTimer = setTimeout(() => {
+            homeClockTimer = null;
+            if (document.hidden) return;              // 后台彻底停摆，回前台再对齐
+            updateTime();
+            startHomeClock();
+        }, Math.max(300, rest + 30));
+    }
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) startHomeClock();
+        else if (homeClockTimer) { clearTimeout(homeClockTimer); homeClockTimer = null; }
+    });
+
     // ========== 主页显示/隐藏 ==========
     window.showHomePage = function() {
         const homeContainer = document.getElementById('home-container');
@@ -1846,10 +1866,11 @@
         }
 
         // 如果被点击，进入聊天界面
-        if (clicked && typeof window.hideHomePage === 'function') {
+        if (clicked) {
             setTimeout(() => {
-                window.hideHomePage();
-            }, 200);
+                if (typeof window.openApp === 'function') window.openApp('chat');
+                else if (typeof window.hideHomePage === 'function') window.hideHomePage();
+            }, 180);
         }
     };
 
@@ -3037,12 +3058,10 @@
     // DOM 加载完成后只初始化时间更新，设置加载等 loadData 完成后再执行
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function() {
-            updateTime();
-            setInterval(updateTime, 1000);
+            startHomeClock();
         });
     } else {
-        updateTime();
-        setInterval(updateTime, 1000);
+        startHomeClock();
     }
 
     // ========== 桌面组件 ==========

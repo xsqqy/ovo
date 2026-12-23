@@ -1,0 +1,104 @@
+/* v139：输入框提示文字覆盖层
+   iOS 聚焦 textarea 时偶尔会把原生 placeholder 隐藏，导致「点一下提示就没了」。
+   这里用一层 pointer-events:none 的文字覆盖在输入框上：
+   - 空值时显示，聚焦也显示；
+   - 有内容时隐藏；
+   - 批量模式等 placeholder 文案变化时自动跟随。 */
+(function () {
+    'use strict';
+    if (window.__ovoInputPhV139) return;
+    window.__ovoInputPhV139 = true;
+
+    var input = null;
+    var ph = null;
+    var area = null;
+    var raf = 0;
+    var mo = null;
+
+    function sync() {
+        raf = 0;
+        if (!input || !ph || !area) return;
+        var text = (input.getAttribute('placeholder') || '').trim();
+        if (ph.textContent !== text) ph.textContent = text;
+
+        var empty = input.value.length === 0;
+        var visible = !!(empty && text && input.offsetParent !== null && area.offsetParent !== null);
+        ph.setAttribute('data-hidden', visible ? '0' : '1');
+        if (!visible) return;
+
+        /* 让覆盖层和输入框的文字区域像素对齐 */
+        var ir = input.getBoundingClientRect();
+        var ar = area.getBoundingClientRect();
+        var cs = getComputedStyle(input);
+        var padL = parseFloat(cs.paddingLeft) || 0;
+        var padT = parseFloat(cs.paddingTop) || 0;
+        var fs = parseFloat(cs.fontSize) || 15;
+        var lh = parseFloat(cs.lineHeight);
+        if (!lh || !isFinite(lh)) lh = fs * 1.4;
+        var w = Math.max(0, ir.width - padL * 2);
+
+        ph.style.left = (ir.left - ar.left + padL) + 'px';
+        ph.style.top = (ir.top - ar.top + padT) + 'px';
+        ph.style.width = w + 'px';
+        ph.style.height = lh + 'px';
+        ph.style.lineHeight = lh + 'px';
+        ph.style.fontSize = cs.fontSize;
+        ph.style.fontWeight = cs.fontWeight;
+        ph.style.fontFamily = cs.fontFamily;
+        area.setAttribute('data-ph-overlay', '1');
+    }
+
+    function schedule() {
+        if (raf) return;
+        raf = requestAnimationFrame(sync);
+    }
+
+    function scheduleSoon() {
+        schedule();
+        setTimeout(schedule, 60);
+        setTimeout(schedule, 180);
+    }
+
+    function bind() {
+        area = input.closest ? input.closest('.input-area') : null;
+        if (!area) area = input.parentElement;
+        if (!area) return;
+
+        ['input', 'focus', 'blur', 'click', 'keyup', 'compositionend', 'paste', 'cut', 'change'].forEach(function (ev) {
+            input.addEventListener(ev, scheduleSoon, { passive: true });
+        });
+        area.addEventListener('click', function () { setTimeout(schedule, 40); }, { passive: true });
+        area.addEventListener('touchstart', function () { setTimeout(schedule, 120); }, { passive: true });
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', scheduleSoon);
+            window.visualViewport.addEventListener('scroll', scheduleSoon);
+        }
+        window.addEventListener('resize', scheduleSoon);
+        window.addEventListener('orientationchange', function () { setTimeout(schedule, 220); });
+
+        try {
+            mo = new MutationObserver(scheduleSoon);
+            mo.observe(input, { attributes: true, attributeFilter: ['placeholder'] });
+        } catch (e) { }
+
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(schedule).catch(function () { });
+        }
+        scheduleSoon();
+    }
+
+    function start() {
+        input = document.getElementById('message-input');
+        ph = document.getElementById('message-input-ph');
+        if (!input || !ph) return;
+        if (input.__ovoPhBound) { scheduleSoon(); return; }
+        input.__ovoPhBound = true;
+        bind();
+        window.__ovoSyncInputPh = scheduleSoon;
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+    setTimeout(start, 400);
+})();

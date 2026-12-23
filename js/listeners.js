@@ -196,8 +196,7 @@ if (target.classList.contains('delete-btn')) {
                 if (e.target.matches('.batch-cancel-btn')) {
                     isBatchMode = false; DOMElements.batchBtn.classList.remove('active');
                     DOMElements.batchPreview.style.display = 'none';
-                    const placeholder = "";
-                    DOMElements.messageInput.placeholder = placeholder.length > 20 ? placeholder.substring(0, 20) + "...": placeholder;
+                    DOMElements.messageInput.placeholder = '메시지를 보내주세요';
                     batchMessages = [];
                 }
             });
@@ -2189,7 +2188,7 @@ if (sessionId === currentSessionId) {
                 if (container.scrollTop < 50 && !isLoadingHistory && messages.length > displayedMessageCount) {
                     if (typeof loadMoreHistory === 'function') loadMoreHistory();
                 }
-            });
+            }, { passive: true });
 
             DOMElements.sendBtn.addEventListener('click', () => isBatchMode ? addToBatch(): sendMessage());
 

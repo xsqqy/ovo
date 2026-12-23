@@ -339,9 +339,15 @@
 
                 if (keyboardOpen) {
                     applyHeight(vv.height + 'px');
-                    /* iOS 键盘弹起时 visualViewport 可能整体向上偏移（offsetTop > 0）。
-                       把壳子顶边跟着偏移量走，顶栏就不会被推出可视区；输入区仍然贴底。 */
-                    try { root.style.setProperty('--kb-top', (vv.offsetTop || 0) + 'px'); } catch (e) {}
+                    /* v139：键盘弹起时 iOS 不只会让 visualViewport.offsetTop 变大，
+                       有时只改 pageTop / 页面滚动值。之前只读 offsetTop，
+                       拿到 0 就把壳子钉在布局顶部，顶栏被整块推到可视区外。
+                       这里取三者的最大值，壳子顶边永远贴住「当前真正看得见」的顶部。 */
+                    var vvTop = 0;
+                    try {
+                        vvTop = Math.max(0, Number(vv.offsetTop) || 0, Number(vv.pageTop) || 0, Number(window.scrollY) || 0);
+                    } catch (e) { vvTop = Math.max(0, Number(vv.offsetTop) || 0); }
+                    try { root.style.setProperty('--kb-top', vvTop + 'px'); } catch (e) {}
                     root.setAttribute('data-kb', 'open');
                     return;
                 }
@@ -386,7 +392,11 @@
                 setTimeout(fit, 60);
                 setTimeout(fit, 300);
             });
-            document.addEventListener('focusin', function () { setTimeout(fit, 80); });
+            document.addEventListener('focusin', function () {
+                setTimeout(fit, 60);
+                setTimeout(fit, 220);
+                setTimeout(fit, 520);
+            });
             document.addEventListener('focusout', function () { setTimeout(fit, 120); });
             window.addEventListener('pageshow', function () { setTimeout(fit, 80); setTimeout(fit, 350); });
             document.addEventListener('DOMContentLoaded', function () {
@@ -419,7 +429,7 @@
     <title>Love</title>
     <meta name="application-name" content="Love">
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="css/shop.css?v=20261223v138">
+    
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-love-32.png">
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-love-64.png">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
@@ -436,52 +446,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/styles.css?v=20261223v138">
-    <link rel="stylesheet" href="css/diary.css?v=20261223v138">
-    <link rel="stylesheet" href="css/home.css?v=20261223v138">
-    <link rel="stylesheet" href="css/home-desktop.css?v=20261223v138">
-    <link rel="stylesheet" href="css/desk-canvas.css?v=20261223v138">
-    <link rel="stylesheet" href="css/pet-style.css?v=20261223v138">
-    <link rel="stylesheet" href="css/pet-pixel.css?v=20261223v138">
-    <link rel="stylesheet" href="css/moments.css?v=20261223v138">
-    <link rel="stylesheet" href="css/map.css?v=20261223v138">
-    <link rel="stylesheet" href="css/spark.css?v=20261223v138">
-    <link rel="stylesheet" href="css/call-records.css?v=20261223v138">
-    <link rel="stylesheet" href="css/fullscreen.css?v=20261223v138">
-    <link rel="stylesheet" href="css/css-editor.css?v=20261223v138">
-    <link rel="stylesheet" href="css/ios-theme.css?v=20261223v138">
-    <link rel="stylesheet" href="css/polish.css?v=20261223v138">
-<link rel="stylesheet" href="css/chat-v2.css?v=20261223v138">
-    <link rel="stylesheet" href="css/page-mode.css?v=20261223v138">
-    <link rel="stylesheet" href="css/perf.css?v=20261223v138">
-<link rel="stylesheet" href="css/v98.css?v=20261223v138">
-<link rel="stylesheet" href="css/v99.css?v=20261223v138">
-<link rel="stylesheet" href="css/v100.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v102.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v103.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v106.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v107.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v109.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v110.css?v=20261223v138">
-    <link rel="stylesheet" href="css/chat-skin.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v112.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v113.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v121.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v122.css?v=20261223v138">
-    <link rel="stylesheet" href="css/cloud-push.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v123.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v125.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v126.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v127.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v128.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v129.css?v=20261223v138">
-<link rel="stylesheet" href="css/v130.css?v=20261223v138">
-<link rel="stylesheet" href="css/v132.css?v=20261223v138">
-<link rel="stylesheet" href="css/v133.css?v=20261223v138">
-<link rel="stylesheet" href="css/v134.css?v=20261223v138">
-<link rel="stylesheet" href="css/v135.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v137.css?v=20261223v138">
-    <link rel="stylesheet" href="css/v138.css?v=20261223v138">
+    <link rel="stylesheet" href="css/bundle-v139.css?v=20261223v139">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -1328,7 +1293,7 @@
                     <span class="home-notification-time" id="notification-time"></span>
                 </div>
                 <div class="home-notification-text" id="notification-text"></div>
-                <div class="home-notification-app">Love</div>
+                <div class="home-notification-app">传讯</div>
             </div>
         </div>
     </div>
@@ -2836,6 +2801,7 @@
     </button>
 
     <textarea class="message-input" id="message-input" placeholder="메시지를 보내주세요" wrap="soft" rows="1"></textarea>
+    <div class="message-input-ph" id="message-input-ph" aria-hidden="true">메시지를 보내주세요</div>
 
     <div class="input-buttons">
     <button class="continue-btn input-btn collapse-hideable" id="continue-btn" title="让对方继续说"><i class="fas fa-ellipsis-h"></i></button>
@@ -3149,7 +3115,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v138 · v138</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v139 · v139</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -5689,51 +5655,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/config.js">
-    <link rel="preload" as="script" href="js/utils.js">
-    <link rel="preload" as="script" href="js/backup-engine.js">
-    <link rel="preload" as="script" href="js/state.js">
-    <link rel="preload" as="script" href="js/core.js">
-    <link rel="preload" as="script" href="js/home.js">
-    <link rel="preload" as="script" href="js/features/mood.js">
-    <link rel="preload" as="script" href="js/features/envelope.js">
-    <link rel="preload" as="script" href="js/features/red-packet.js">
-    <link rel="preload" as="script" href="js/features/reply-library.js">
-    <link rel="preload" as="script" href="js/features/theme-editor.js">
-    <link rel="preload" as="script" href="js/features/group-chat.js">
-    <link rel="preload" as="script" href="js/features/call.js">
-    <link rel="preload" as="script" href="js/features/call-records.js">
-    <link rel="preload" as="script" href="js/diary.js">
-    <link rel="preload" as="script" href="js/accounting.js">
-    <link rel="preload" as="script" href="js/moyu.js">
-    <link rel="preload" as="script" href="js/features/map.js">
-    <link rel="preload" as="script" href="js/games.js">
-    <link rel="preload" as="script" href="js/features.js">
-    <link rel="preload" as="script" href="js/data.js">
-    <link rel="preload" as="script" href="js/onboarding.js">
-    <link rel="preload" as="script" href="js/basic-tutorial.js">
-    <link rel="preload" as="script" href="js/backup-reminder.js">
-    <link rel="preload" as="script" href="js/listeners.js">
-    <link rel="preload" as="script" href="js/app.js">
-    <link rel="preload" as="script" href="js/pet-game.js">
-    <link rel="preload" as="script" href="js/pet-pixel.js">
-    <link rel="preload" as="script" href="js/ta-phone.js">
-    <link rel="preload" as="script" href="js/shop.js">
-    <link rel="preload" as="script" href="js/gift-cabinet.js">
-    <link rel="preload" as="script" href="js/moments.js">
-    <link rel="preload" as="script" href="js/spark.js">
-    <link rel="preload" as="script" href="js/features/css-presets.js">
-    <link rel="preload" as="script" href="js/features/appearance-mode.js">
-    <link rel="preload" as="script" href="js/features/page-mode.js">
-    <link rel="preload" as="script" href="js/features/perf-guard.js">
-    <link rel="preload" as="script" href="js/features/keepalive.js">
-    <link rel="preload" as="script" href="js/features/notify.js">
-    <link rel="preload" as="script" href="js/features/card-variation.js">
-    <link rel="preload" as="script" href="js/features/cloud-push.js">
+    <link rel="preload" as="script" href="js/bundle-v139.js?v=20261223v139">
     </div>
     <script>
         (function () {
-            var files = ["js/features/perf-guard.js","js/config.js","js/utils.js","js/backup-engine.js","js/state.js","js/core.js","js/home.js","js/features/mood.js","js/features/envelope.js","js/features/red-packet.js","js/features/reply-library.js","js/features/theme-editor.js","js/features/group-chat.js","js/features/call.js","js/features/call-records.js","js/diary.js","js/accounting.js","js/moyu.js","js/features/map.js","js/games.js","js/features.js","js/data.js","js/onboarding.js","js/basic-tutorial.js","js/backup-reminder.js","js/listeners.js","js/app.js","js/pet-game.js","js/pet-pixel.js","js/ta-phone.js","js/shop.js","js/gift-cabinet.js","js/moments.js","js/spark.js","js/features/css-presets.js","js/features/appearance-mode.js","js/features/page-mode.js","js/features/keepalive.js","js/features/notify.js","js/features/card-variation.js","js/features/cloud-push.js","js/features/chat-v2.js","js/features/bubble-style.js","js/features/survey.js","js/features/chat-theme-editor.js","js/features/avatar-note.js","js/features/v107.js","js/features/v110.js","js/features/chat-stickers-v126.js"];
+            var files = ["js/bundle-v139.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5745,7 +5671,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261223v138';
+                    el.src = f + '?v=20261223v139';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5785,7 +5711,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261223v138';
+    var BUILD = '20261223v139';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

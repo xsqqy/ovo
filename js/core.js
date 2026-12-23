@@ -3172,8 +3172,9 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     const shuffled = allCards.sort(() => Math.random() - 0.5);
                     const picked = shuffled.slice(0, Math.min(cardCount, shuffled.length));
                     const mergedText = picked.join('，');
-                    const delayRange = settings.replyDelayMax - settings.replyDelayMin;
-                    const delay = settings.replyDelayMin + Math.random() * delayRange;
+                    /* v139：外层已经等过一次 30–45s 的“开始回复”延迟，
+                       这里只留一点点打字时间，绝不再叠加一整轮延迟 */
+                    const delay = 900 + Math.random() * 700;
                     setTimeout(() => {
                         if (window._partnerReplyEpoch !== __replyEpoch) return;
                         addMessage({
@@ -3202,8 +3203,12 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 clearTimeout(window._partnerReplySafetyTimer);
                 window._partnerReplySafetyTimer = null;
             }
-            const _roundSafetyMs = Math.max(15000, Math.min(180000,
-                replyCount * (Math.max(1, Number(settings.replyDelayMax) || 7000)) + 12000));
+            /* v139：延迟只在“开始回复”这一层等一次。
+               replyCount 条之间只留打字间隔，所以兜底按短间隔重算，
+               不再按 30–45s × 条数，避免一轮消息把“正在输入”挂几分钟。 */
+            const _replyGapBase = 900;
+            const _roundSafetyMs = Math.max(15000, Math.min(30000,
+                15000 + replyCount * 2200));
             window._partnerReplySafetyTimer = setTimeout(function() {
                 if (window._partnerReplyEpoch !== __replyEpoch) return;
                 window._endPartnerReplyRound(__replyEpoch, 0);
@@ -3241,8 +3246,11 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 ? messages.filter(m => m.sender === 'user' && m.text).slice(-10)
                 : [];
             for (let i = 0; i < replyCount; i++) {
-                const delayRange = settings.replyDelayMax - settings.replyDelayMin;
-                delay += settings.replyDelayMin + Math.random() * delayRange;
+                /* 第 1 条只等约 1s（外层已完成 30–45s 的起始延迟）；
+                   之后每条只隔 1.5–2s，让追问快速跟上，不再叠加整轮延迟。 */
+                delay += i === 0
+                    ? _replyGapBase + Math.random() * 500
+                    : 1500 + Math.random() * 600;
                 setTimeout(() => {
                     if (window._partnerReplyEpoch !== __replyEpoch) return;
                     try {

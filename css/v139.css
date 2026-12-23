@@ -1,0 +1,195 @@
+/* ============================================================
+   v139
+   1. 站内消息通知：仿微信顶部横幅，避开刘海，点击直达聊天
+   2. 输入框提示文字：改用覆盖层，聚焦时也不会消失
+   3. 键盘弹起：顶栏跟随真实可视区，不再被推出屏幕
+   4. 性能：资源合包后的轻量收尾
+   ============================================================ */
+
+/* ---------- 1. 站内消息通知（微信风格） ---------- */
+.home-notification {
+    top: 0 !important;
+    left: 50% !important;
+    right: auto !important;
+    width: calc(100% - 16px) !important;
+    max-width: 430px !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 0 !important;
+    box-sizing: border-box !important;
+    z-index: 99999 !important;
+}
+
+.home-notification.show {
+    transform: translateX(-50%) translateY(0) !important;
+}
+
+.home-notification.hide,
+.home-notification:not(.show) {
+    transform: translateX(-50%) translateY(calc(-100% - env(safe-area-inset-top, 0px) - 14px)) !important;
+}
+
+.home-notification-inner {
+    gap: 10px !important;
+    padding: 11px 13px !important;
+    border-radius: 15px !important;
+    background: rgba(250, 250, 251, 0.94) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+    backdrop-filter: blur(24px) saturate(180%) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.78) !important;
+    box-shadow:
+        0 10px 34px rgba(0, 0, 0, 0.16),
+        0 2px 6px rgba(0, 0, 0, 0.06) !important;
+    cursor: pointer !important;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.home-notification-inner:active {
+    transform: scale(0.985) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.13) !important;
+}
+
+.home-notification-avatar {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 9px !important;
+    background: #ECEAF0 !important;
+}
+
+.home-notification-content {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1px !important;
+}
+
+.home-notification-header {
+    margin: 0 !important;
+    gap: 8px !important;
+}
+
+.home-notification-name {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #1F1F23 !important;
+    letter-spacing: 0.1px;
+}
+
+.home-notification-time {
+    font-size: 11px !important;
+    color: #9A9AA0 !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-notification-text {
+    font-size: 12.5px !important;
+    color: #5E5E66 !important;
+    line-height: 1.45 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.home-notification-app {
+    font-size: 10px !important;
+    color: #A6A6AD !important;
+    margin-top: 0 !important;
+    letter-spacing: 0.6px;
+}
+
+body.dark-mode .home-notification-inner,
+html[data-chat-night="1"] .home-notification-inner {
+    background: rgba(38, 38, 43, 0.94) !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42) !important;
+}
+
+body.dark-mode .home-notification-name,
+html[data-chat-night="1"] .home-notification-name {
+    color: #F1EEF6 !important;
+}
+
+body.dark-mode .home-notification-text,
+html[data-chat-night="1"] .home-notification-text {
+    color: #B9B5C2 !important;
+}
+
+body.dark-mode .home-notification-time,
+html[data-chat-night="1"] .home-notification-time,
+body.dark-mode .home-notification-app,
+html[data-chat-night="1"] .home-notification-app {
+    color: #8C8897 !important;
+}
+
+/* ---------- 2. 输入框提示文字覆盖层 ---------- */
+.input-area {
+    position: relative !important;
+}
+
+.input-area[data-ph-overlay="1"] #message-input::placeholder,
+.input-area[data-ph-overlay="1"] .message-input::placeholder {
+    color: transparent !important;
+    opacity: 0 !important;
+}
+
+.message-input-ph {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    display: block;
+    box-sizing: border-box;
+    color: #A9A3B4;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 1;
+    transition: opacity 0.1s linear;
+}
+
+.message-input-ph[data-hidden="1"] {
+    opacity: 0;
+}
+
+html[data-chat-night="1"] .message-input-ph,
+body.dark-mode .message-input-ph {
+    color: rgba(233, 229, 240, 0.48);
+}
+
+/* ---------- 3. 键盘弹起：顶栏必须留在可视区 ---------- */
+html[data-kb="open"] body {
+    top: var(--kb-top, 0px) !important;
+    bottom: auto !important;
+    height: var(--app-height, 100dvh) !important;
+    min-height: 0 !important;
+    max-height: var(--app-height, 100dvh) !important;
+    overflow: hidden !important;
+}
+
+html[data-kb="open"] .header {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    flex: 0 0 auto !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    z-index: 80 !important;
+}
+
+/* ---------- 4. 性能：低配/流畅模式少画一层毛玻璃 ---------- */
+html[data-perf="lite"] .home-notification-inner,
+html[data-perf="lite"] .input-area,
+html[data-perf="lite"] .header,
+html[data-perf="lite"] .c2-topbar {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+html[data-perf="lite"] .home-notification-inner {
+    background: #FAFAFB !important;
+}
+
+html[data-perf="lite"] .message-input-ph {
+    transition: none !important;
+}

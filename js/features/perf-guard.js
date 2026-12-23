@@ -89,7 +89,9 @@
         sset(K_BEAT, String(Date.now()));
     }
     beat();
-    setInterval(beat, 3000);
+    /* v139：心跳从 3s 放宽到 5s，仍落在 15s 崩溃判定窗口内，
+       但把 sessionStorage 同步写入减少约 40% */
+    setInterval(beat, 5000);
 
     window.addEventListener('pagehide', function () {
         /* 正常离开：留一个「干净退出」标记，下一次进入就不会被误判成崩溃 */
