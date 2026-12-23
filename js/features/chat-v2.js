@@ -255,7 +255,7 @@
                 '#c2-back': ['color:#EDEAF2'],
                 '#c2-more': ['color:#EDEAF2'],
                 '.input-area-wrapper': ['color:#EDEAF2', 'border-top-color:rgba(255,255,255,.08)'],
-                '.input-area': ['color:#EDEAF2', 'border-color:var(--vx-input-bc,#2A2831)'],
+                '.input-area': ['color:#EDEAF2', 'border-color:transparent'],
                 '#message-input': ['background:transparent', 'color:#EDEAF2'],
                 '#send-btn': ['color:#EDEAF2', 'border-radius:999px'],
                 '#collapse-expand-btn': ['color:#CFC9D8', 'background:transparent'],

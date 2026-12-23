@@ -1,0 +1,125 @@
+/* ============================================================
+   v149
+   1) 夜间聊天底栏彻底让出根画布：不再出现底部色块与 Home 条分层
+   2) 历史收纳改为聊天流内的纯文字「查看」：无底色、无边框、不悬浮
+   3) 气泡引用：名字完整显示，只让消息预览单行省略
+   ============================================================ */
+
+/* ---------- 1. 底栏透明：顶部、消息区、底栏、Home 条都吃同一张根画布 ---------- */
+html[data-chat-night="1"][data-ovo-canvas="1"] {
+    --vx-bot-bg: transparent !important;
+}
+
+html[data-chat-night="1"][data-ovo-canvas="1"] body .input-area-wrapper,
+html[data-chat-night="1"][data-ovo-canvas="1"] body .input-area-wrapper::before,
+html[data-chat-night="1"][data-ovo-canvas="1"] body .input-area-wrapper::after {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    border-top-color: rgba(255, 255, 255, .07) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* 输入区外壳也让出画布：底部不再出现一整块 #242426 的色块 */
+html[data-chat-night="1"][data-ovo-canvas="1"] body .input-area-wrapper .input-area {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* ---------- 2. 历史收纳：聊天流里的纯文字「查看」 ---------- */
+.history-more {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin: 0;
+    padding: 10px 0 4px;
+    background: none !important;
+    background-color: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+.history-more-btn {
+    -webkit-appearance: none;
+    appearance: none;
+    display: inline-block;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 8px 18px;
+    background: none !important;
+    background-color: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    outline: none;
+    color: var(--reply-quote-fg, rgba(43, 36, 49, .46));
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: .06em;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: opacity .15s ease;
+}
+
+.history-more-btn:hover,
+.history-more-btn:active {
+    background: none !important;
+    color: var(--reply-quote-fg, rgba(43, 36, 49, .46));
+    opacity: .7;
+}
+
+html[data-chat-night="1"] .history-more-btn {
+    color: rgba(232, 227, 239, .46) !important;
+}
+
+html[data-chat-night="1"] .history-more-btn:hover,
+html[data-chat-night="1"] .history-more-btn:active {
+    color: rgba(232, 227, 239, .46) !important;
+}
+
+/* ---------- 3. 引用：名字不省略，消息预览单行省略 ---------- */
+/* 气泡本身要先能被收缩，否则超长引用会把 min-content 撑出气泡边界 */
+#chat-container .message-wrapper .message {
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
+
+#chat-container .message-wrapper .message .reply-indicator .reply-indicator-text {
+    display: flex !important;
+    align-items: baseline;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+#chat-container .message-wrapper .message .reply-indicator .reply-indicator-name {
+    flex: 0 0 auto;
+    display: inline-block;
+    max-width: none;
+    min-width: 0;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+}
+
+#chat-container .message-wrapper .message .reply-indicator .reply-indicator-preview {
+    flex: 1 1 auto;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

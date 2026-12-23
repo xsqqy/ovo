@@ -555,7 +555,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v148.css?v=20261223v148b">
+    <link rel="stylesheet" href="css/bundle-v149.css?v=20261223v149d">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -2838,11 +2838,6 @@
 
     <div class="main-chat-area">
 
-        <button class="history-loader" id="history-loader" type="button" onclick="loadMoreHistory()" aria-label="查看全部消息">
-            <span class="history-loader-title">查看全部消息</span>
-            <span class="history-loader-count"></span>
-        </button>
-
         <div class="chat-container" id="chat-container">
     </div>
     <div class="empty-state" id="empty-state" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;width:100%;pointer-events:none;z-index:1;">
@@ -3225,7 +3220,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v148 · v148</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v149 · v149</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -5781,11 +5776,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v148.js?v=20261223v148b">
+    <link rel="preload" as="script" href="js/bundle-v149.js?v=20261223v149d">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v148.js"];
+            var files = ["js/bundle-v149.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5797,7 +5792,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261223v148b';
+                    el.src = f + '?v=20261223v149d';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5837,7 +5832,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261223v148';
+    var BUILD = '20261223v149';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

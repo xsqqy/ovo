@@ -76,14 +76,10 @@
 }
 
 function loadMoreHistory() {
-    const historyLoader = document.getElementById('history-loader');
     const container = DOMElements && DOMElements.chatContainer;
 
     if (!container || isLoadingHistory) return;
-    if (messages.length <= displayedMessageCount) {
-        if (historyLoader) historyLoader.style.display = 'none';
-        return;
-    }
+    if (messages.length <= displayedMessageCount) return;
 
     isLoadingHistory = true;
 
@@ -95,8 +91,8 @@ function loadMoreHistory() {
     const anchorId = firstVisible ? (firstVisible.dataset.msgId || firstVisible.dataset.id) : null;
     const anchorTop = firstVisible ? firstVisible.getBoundingClientRect().top : 0;
 
-    /* v148：50 条以外的旧消息只收纳、不随滚动自动放出来；
-       点击「查看全部消息」后才一次性展开，且本次打开会话内保持展开 */
+    /* v149：50 条以外的旧消息只收纳、不随滚动自动放出来；
+       聊天流顶部有一枚无底色无边框的纯文字「查看」，点它才一次性展开 */
     displayedMessageCount = Number.MAX_SAFE_INTEGER;
     renderMessages(true);
 
@@ -108,7 +104,6 @@ function loadMoreHistory() {
                 container.scrollTop += (newTop - anchorTop);
             }
         }
-        if (historyLoader) historyLoader.style.display = 'none';
         isLoadingHistory = false;
     });
 }
@@ -2102,7 +2097,7 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef, tsFlags) {
                 : (settings.partnerName || '对方'))
         ).trim() || '对方';
         const quoteLine = repliedSender + '：' + repliedText;
-        quoteHTML = `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" title="${escQ(quoteLine)}" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-text"><span class="reply-indicator-name">${escQ(repliedSender)}：</span>${escQ(repliedText)}</span></div>`;
+        quoteHTML = `<div class="reply-indicator" data-reply-id="${msg.replyTo.id || ''}" title="${escQ(quoteLine)}" onclick="scrollToQuotedMessage(this)"><span class="reply-indicator-text"><span class="reply-indicator-name">${escQ(repliedSender)}：</span><span class="reply-indicator-preview">${escQ(repliedText)}</span></span></div>`;
     }
 
     const imageList = (Array.isArray(msg.images) && msg.images.length)
@@ -2389,15 +2384,6 @@ function renderMessages(preserveScroll = false) {
     /* 第二次以后的重绘不再播放入场动画，否则整屏气泡一起淡入，看着就像整站刷新 */
     const hadContent = !!(container.querySelector('.message-wrapper'));
 
-    const historyLoader = document.getElementById('history-loader');
-    if (historyLoader) {
-        const hiddenCount = Math.max(0, startIndex);
-        historyLoader.style.display = hiddenCount > 0 ? 'flex' : 'none';
-        historyLoader.setAttribute('aria-hidden', hiddenCount > 0 ? 'false' : 'true');
-        const countEl = historyLoader.querySelector('.history-loader-count');
-        if (countEl) countEl.textContent = hiddenCount > 0 ? ('还有 ' + hiddenCount + ' 条更早消息') : '';
-    }
-
     DOMElements.emptyState.style.display = totalMessages === 0 ? 'flex' : 'none';
 
     const oldScrollHeight = container.scrollHeight;
@@ -2410,6 +2396,25 @@ function renderMessages(preserveScroll = false) {
     const spacer = document.createElement('div');
     spacer.style.flex = '1';
     fragment.appendChild(spacer);
+
+    /* v149：历史收纳入口直接放进聊天流，随消息一起滚动；
+       纯文字、无底色、无边框，滚到 50 条边界才看得到 */
+    if (startIndex > 0) {
+        const moreRow = document.createElement('div');
+        moreRow.className = 'history-more';
+        moreRow.id = 'history-more';
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'history-more-btn';
+        moreBtn.textContent = '查看';
+        moreBtn.setAttribute('aria-label', '查看更早的 ' + startIndex + ' 条消息');
+        moreBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            loadMoreHistory();
+        });
+        moreRow.appendChild(moreBtn);
+        fragment.appendChild(moreRow);
+    }
 
     let lastSenderRef = { current: null };
     let firstTsIndex = -1;
@@ -4326,8 +4331,6 @@ window.initializeSession = async function() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    const chatArea = document.querySelector('.main-chat-area');
-    const historyLoader = document.getElementById('history-loader');
-    
-    /* v148：不再用 IntersectionObserver 自动加载旧消息；history-loader 是显式点击按钮 */
+    /* v149：历史收纳入口已改为聊天流内的纯文字「查看」，不再用悬浮按钮，
+       也不再用 IntersectionObserver 自动加载旧消息 */
 });
