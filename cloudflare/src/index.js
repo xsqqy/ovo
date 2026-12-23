@@ -1,7 +1,7 @@
 import { send } from 'send-push';
 
 const OWNER = 'owner';
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const MAX_BODY = 64 * 1024;
 const MAX_POOL = 300;
 const MAX_TEXT = 160;
@@ -16,6 +16,7 @@ const DEFAULTS = {
   quietStart: 1380,
   quietEnd: 480,
   quietEnabled: 1,
+  sendChance: 100,
   pool: []
 };
 
@@ -262,6 +263,10 @@ function userSettings(row, body = {}) {
     quietEnabled: body.quietEnabled === undefined
       ? (row.quiet_enabled === undefined ? 1 : Number(row.quiet_enabled) ? 1 : 0)
       : (body.quietEnabled ? 1 : 0),
+    /* v133：到点后按这个概率决定发不发；100 一定发，0 从不在云端主动发。 */
+    sendChance: body.sendChance === undefined
+      ? clampInt(row.send_chance, 0, 100, DEFAULTS.sendChance)
+      : clampInt(body.sendChance, 0, 100, DEFAULTS.sendChance),
     pool
   };
 }
@@ -278,8 +283,8 @@ async function saveUser(env, settings, body, options = {}) {
   }
   await env.DB.prepare(
     `INSERT INTO users
-      (id, enabled, partner_name, timezone, app_url, min_interval, max_interval, quiet_start, quiet_end, quiet_enabled, pool_json, next_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, enabled, partner_name, timezone, app_url, min_interval, max_interval, quiet_start, quiet_end, quiet_enabled, send_chance, pool_json, next_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        enabled = excluded.enabled,
        partner_name = excluded.partner_name,
@@ -290,13 +295,14 @@ async function saveUser(env, settings, body, options = {}) {
        quiet_start = excluded.quiet_start,
        quiet_end = excluded.quiet_end,
        quiet_enabled = excluded.quiet_enabled,
+       send_chance = excluded.send_chance,
        pool_json = excluded.pool_json,
        next_at = excluded.next_at,
        updated_at = excluded.updated_at`
   ).bind(
     OWNER, settings.enabled, settings.partnerName, settings.timezone, settings.appUrl,
     settings.minInterval, settings.maxInterval, settings.quietStart, settings.quietEnd,
-    settings.quietEnabled, JSON.stringify(settings.pool), nextAt, Number(current.created_at) || now, now
+    settings.quietEnabled, settings.sendChance, JSON.stringify(settings.pool), nextAt, Number(current.created_at) || now, now
   ).run();
   return { ...(await ensureUser(env)), next_at: nextAt };
 }
@@ -401,6 +407,7 @@ async function statusPayload(env) {
       quietStart: timeToText(row.quiet_start),
       quietEnd: timeToText(row.quiet_end),
       quietEnabled: row.quiet_enabled === undefined ? true : !!Number(row.quiet_enabled),
+      sendChance: row.send_chance === undefined ? DEFAULTS.sendChance : clampInt(row.send_chance, 0, 100, DEFAULTS.sendChance),
       poolCount: normalizePool(JSON.parse(row.pool_json || '[]')).length
     }
   };
@@ -427,6 +434,14 @@ async function runDue(env) {
       'UPDATE users SET next_at = ?, updated_at = ? WHERE id = ? AND next_at = ?'
     ).bind(claimedNext, now, OWNER, row.next_at).run();
     if (!claim.meta || !claim.meta.changes) continue;
+
+    /* v133：到点先按用户设定的概率掷一次；没中就只把下一次排期推后，不写消息也不推送。 */
+    const sendChance = clampInt(settings.sendChance, 0, 100, DEFAULTS.sendChance);
+    const roll = Math.random() * 100;
+    if (roll >= sendChance) {
+      console.log('cron skip by chance', { sendChance, roll, nextAt: claimedNext });
+      continue;
+    }
 
     const messageText = pickMessage(settings.pool, minutes);
     const insert = await env.DB.prepare(

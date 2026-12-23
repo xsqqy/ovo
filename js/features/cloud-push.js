@@ -15,12 +15,14 @@
   var K_QS = 'cfPushQuietStart';
   var K_QE = 'cfPushQuietEnd';
   var K_QON = 'cfPushQuietEnabled';
+  var K_CHANCE = 'cfPushSendChance';
   var K_MIN_MIG = 'cfPushMinFloorV127';
 
   var DEFAULT_MIN = 120;
   var DEFAULT_MAX = 300;
   var DEFAULT_QS = '23:00';
   var DEFAULT_QE = '08:00';
+  var DEFAULT_CHANCE = 100;
 
   var state = {
     busy: false,
@@ -64,6 +66,20 @@
 
   function quietEnabled() {
     return storeGet(K_QON, '1') !== '0';
+  }
+
+  function sendChance() {
+    var n = Number(storeGet(K_CHANCE, DEFAULT_CHANCE));
+    if (!Number.isFinite(n)) n = DEFAULT_CHANCE;
+    return Math.max(0, Math.min(100, Math.round(n)));
+  }
+
+  function paintChance() {
+    var slider = document.getElementById('cfp-chance');
+    var val = document.getElementById('cfp-chance-value');
+    var n = sendChance();
+    if (slider) slider.value = String(n);
+    if (val) val.textContent = n + '%';
   }
 
   function paintQuietSwitch() {
@@ -167,6 +183,7 @@
     if (maxEl) maxEl.value = storeGet(K_MAX, String(DEFAULT_MAX));
     if (qsEl) qsEl.value = storeGet(K_QS, DEFAULT_QS);
     if (qeEl) qeEl.value = storeGet(K_QE, DEFAULT_QE);
+    paintChance();
     paintQuietSwitch();
   }
 
@@ -177,6 +194,7 @@
     var maxEl = document.getElementById('cfp-max');
     var qsEl = document.getElementById('cfp-quiet-start');
     var qeEl = document.getElementById('cfp-quiet-end');
+    var chanceEl = document.getElementById('cfp-chance');
     var url = normalizeWorkerUrl(urlEl && urlEl.value);
     var token = String(tokenEl && tokenEl.value || '').trim();
     if (!url) throw new Error('Worker 地址必须以 https:// 开头');
@@ -189,12 +207,16 @@
     if (max <= min) max = Math.min(1440, min + 5);
     var qs = String(qsEl && qsEl.value || DEFAULT_QS);
     var qe = String(qeEl && qeEl.value || DEFAULT_QE);
+    var chance = chanceEl ? Number(chanceEl.value) : sendChance();
+    if (!Number.isFinite(chance)) chance = DEFAULT_CHANCE;
+    chance = Math.max(0, Math.min(100, Math.round(chance)));
     storeSet(K_URL, url);
     storeSet(K_TOKEN, token);
     storeSet(K_MIN, min);
     storeSet(K_MAX, max);
     storeSet(K_QS, qs);
     storeSet(K_QE, qe);
+    storeSet(K_CHANCE, chance);
     return {
       url: url,
       token: token,
@@ -202,7 +224,8 @@
       maxInterval: max,
       quietStart: qs,
       quietEnd: qe,
-      quietEnabled: quietEnabled()
+      quietEnabled: quietEnabled(),
+      sendChance: chance
     };
   }
 
@@ -219,6 +242,7 @@
       quietStart: storeGet(K_QS, DEFAULT_QS),
       quietEnd: storeGet(K_QE, DEFAULT_QE),
       quietEnabled: quietEnabled(),
+      sendChance: sendChance(),
       enabled: true
     };
     if (extra) {
@@ -374,9 +398,11 @@
     var on = storeGet(K_ON, '0') === '1';
     var url = storeGet(K_URL, '');
     if (!on || !url) return '未连接 · 锁屏也能收到主动消息';
+    var quietText = quietEnabled()
+      ? (' · ' + storeGet(K_QS, DEFAULT_QS) + ' 至 ' + storeGet(K_QE, DEFAULT_QE) + ' 免打扰')
+      : ' · 全天可发';
     return '已连接 · 每 ' + intervalText(storeGet(K_MIN, 120)) + '–' +
-      intervalText(storeGet(K_MAX, 300)) + ' · ' +
-      storeGet(K_QS, '23:00') + ' 至 ' + storeGet(K_QE, '08:00') + ' 免打扰';
+      intervalText(storeGet(K_MAX, 300)) + ' · 主动概率 ' + sendChance() + '%' + quietText;
   }
 
   async function renderStatus() {
@@ -393,7 +419,11 @@
     }
     try {
       var s = await api('/api/status');
+      var serverChance = s.settings && s.settings.sendChance !== undefined
+        ? Math.max(0, Math.min(100, Math.round(Number(s.settings.sendChance))))
+        : sendChance();
       box.textContent = '已连接 · ' + s.deviceCount + ' 台设备 · 下次 ' + formatNext(s.nextAt) +
+        ' · 主动概率 ' + serverChance + '%' +
         ' · 活跃消息库 ' + (s.settings && s.settings.poolCount || 0) + ' 条';
     } catch (e) {
       box.textContent = '已保存连接信息，但暂时连不上 Worker：' + e.message;
@@ -625,6 +655,24 @@
           if (storeGet(K_ON, '0')) syncSettings(null, true).catch(function () {});
         } catch (e) {}
       });
+    }
+    var chanceSlider = document.getElementById('cfp-chance');
+    if (chanceSlider && chanceSlider.dataset.cfpBound !== '1') {
+      chanceSlider.dataset.cfpBound = '1';
+      var onChance = function () {
+        var v = Math.max(0, Math.min(100, Math.round(Number(chanceSlider.value) || 0)));
+        storeSet(K_CHANCE, v);
+        paintChance();
+        try {
+          if (storeGet(K_ON, '0')) syncSettings(null, true).catch(function () {});
+        } catch (e) {}
+      };
+      chanceSlider.addEventListener('input', function () {
+        var v = Math.max(0, Math.min(100, Math.round(Number(chanceSlider.value) || 0)));
+        storeSet(K_CHANCE, v);
+        paintChance();
+      });
+      chanceSlider.addEventListener('change', onChance);
     }
     var serverToggle = document.getElementById('server-reply-toggle');
     if (serverToggle && serverToggle.dataset.cfpBound !== '1') {

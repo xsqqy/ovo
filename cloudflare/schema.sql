@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   quiet_start    INTEGER NOT NULL DEFAULT 1380,
   quiet_end      INTEGER NOT NULL DEFAULT 480,
   quiet_enabled  INTEGER NOT NULL DEFAULT 1,
+  send_chance    INTEGER NOT NULL DEFAULT 100,
   pool_json      TEXT NOT NULL DEFAULT '[]',
   next_at        INTEGER NOT NULL DEFAULT 0,
   created_at     INTEGER NOT NULL,

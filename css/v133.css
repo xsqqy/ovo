@@ -1,0 +1,10 @@
+/* v133：统一切换开关的选中态。
+   旧样式只给 .setting-pill-row.active 上色、挪滑块，但很多 JS 只给
+   .setting-pill-switch 加 active，导致开关看着像没打开。这里两种写法都兼容。 */
+.setting-pill-switch.active {
+  background: var(--accent-color, #111) !important;
+  border-color: transparent !important;
+}
+.setting-pill-switch.active .setting-pill-knob {
+  left: 22px !important;
+}

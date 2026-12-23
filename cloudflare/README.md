@@ -152,7 +152,15 @@ npm run vapid
 npx wrangler d1 execute ovo-push --remote --file=./schema.sql
 ```
 
-看到 `Executed 6 commands` 就成功了。
+看到 `success: true` 就成功了。
+
+### 从旧版本升级到 v133
+
+`users` 表新增 `send_chance`（0–100，100 表示每次到点都发）。已经建过表的环境不用重跑整份 schema，只执行这一条：
+
+```powershell
+npx wrangler d1 execute ovo-push --remote --command "ALTER TABLE users ADD COLUMN send_chance INTEGER NOT NULL DEFAULT 100"
+```
 
 ### 如果报 `fetch failed`
 
@@ -430,7 +438,7 @@ npx wrangler tail
 查看用户设置：
 
 ```powershell
-npx wrangler d1 execute ovo-push --remote --command "SELECT enabled,next_at,partner_name,timezone,min_interval,max_interval,quiet_start,quiet_end FROM users"
+npx wrangler d1 execute ovo-push --remote --command "SELECT enabled,next_at,partner_name,timezone,min_interval,max_interval,send_chance,quiet_start,quiet_end FROM users"
 ```
 
 查看设备数：

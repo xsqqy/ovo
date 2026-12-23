@@ -186,6 +186,53 @@ body.cf-push-modal-open { overflow: hidden; }
   appearance: none;
 }
 .cfp-sep { font-size: 12px; color: #9a9a9e; flex: 0 0 auto; }
+.cfp-chance {
+  width: 92px;
+  flex: 0 0 92px;
+  height: 18px;
+  margin: 0;
+  accent-color: #111;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.cfp-chance::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: #e5e5e7;
+}
+.cfp-chance::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7.5px;
+  border-radius: 50%;
+  border: 0;
+  background: #111;
+  box-shadow: 0 1px 4px rgba(0,0,0,.14);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.cfp-chance::-moz-range-track {
+  height: 3px;
+  border-radius: 999px;
+  background: #e5e5e7;
+}
+.cfp-chance::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 0;
+  background: #111;
+  box-shadow: 0 1px 4px rgba(0,0,0,.14);
+}
+.cfp-chance-value {
+  width: 38px;
+  flex: 0 0 38px;
+  text-align: right;
+  font-size: 13px;
+  color: #111;
+  font-variant-numeric: tabular-nums;
+}
 
 .cfp-status {
   margin: 14px 2px 0;
