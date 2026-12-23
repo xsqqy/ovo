@@ -1,0 +1,41 @@
+/* ============================================================
+   v158 · 主题编辑器顶栏命中修复
+   ------------------------------------------------------------
+   原因：.vte-title 带 margin-left:-44px 且 flex:1 1 auto，
+        它的盒子整块向左压到返回键上；点到的那一层永远是标题，
+        返回键本身收不到点击，所以看起来「点很多次才成功」。
+   处理：标题层让出指针事件；返回键抬到 44px 命中高度并置顶；
+        顶栏左半区另外在 JS 里兜一层返回。
+   ============================================================ */
+.vte-title {
+    pointer-events: none;
+}
+.vte-topbar {
+    position: relative;
+    z-index: 4;
+}
+.vte-backbtn {
+    min-width: 64px;
+    min-height: 44px;
+    padding: 0 10px;
+    margin-left: -10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 5;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    border-radius: 10px;
+    cursor: pointer;
+}
+.vte-backbtn:active {
+    opacity: .45;
+    background: rgba(0, 0, 0, .045);
+}
+.vte-applybtn {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    touch-action: manipulation;
+}

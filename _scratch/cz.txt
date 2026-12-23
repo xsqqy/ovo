@@ -1,0 +1,99 @@
+pply">应用</button>' +
+                (builtin ? '' : '<button type="button" class="cz-mini cz-mini-danger" data-act="del">删除</button>') +
+                '</div>' +
+                '</div>';
+        }).join('');
+    }
+
+    function toggleDrawer(drawer) {
+        if (!drawer) return;
+        var open = drawer.classList.toggle('is-open');
+        var head = drawer.querySelector('.cz-drawer-head');
+        if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    /* ---------------- 气泡 CSS 预设 ---------------- */
+
+    function bubbleItems() { return store(BUBBLE_KEY); }
+
+    function refreshBubble() {
+        renderList($('bubble-preset-list'), $('bubble-preset-count'), bubbleItems(), 'bubble');
+    }
+
+    function bubbleCssValue() {
+        var ta = $('custom-bubble-css');
+        return ta ? ta.value : '';
+    }
+
+    function saveBubblePreset() {
+        var css = bubbleCssValue();
+        if (!css || !css.trim()) {
+            toast('先在上面写一段气泡 CSS 再保存', 'error');
+            return;
+        }
+
+        var nameEl = $('bubble-preset-name');
+        var name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+        if (!name) name = '气泡预设 ' + (bubbleItems().length + 1);
+
+        bubbleItems().push({ id: uid(), name: name, time: stamp(), css: css });
+        persist();
+        if (nameEl) nameEl.value = '';
+        refreshBubble();
+        var drawer = $('bubble-preset-drawer');
+        if (drawer && !drawer.classList.contains('is-open')) toggleDrawer(drawer);
+        toast('已保存气泡预设「' + name + '」', 'success');
+    }
+
+    function applyBubblePreset(id, name) {
+        var list = bubbleItems();
+        var item = list.filter(function (x) { return x.id === id; })[0];
+        if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
+        if (!item) return;
+
+        var ta = $('custom-bubble-css');
+        if (ta) {
+            ta.value = item.css;
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (typeof settings !== 'undefined' && settings) settings.customBubbleCss = item.css;
+        if (typeof window.applyCustomBubbleCss === 'function') {
+            try { window.applyCustomBubbleCss(item.css); } catch (e) {}
+        }
+        persist();
+        toast('已应用「' + item.name + '」', 'success');
+    }
+
+    function deleteBubblePreset(id, name) {
+        var list = bubbleItems();
+        var item = list.filter(function (x) { return x.id === id; })[0];
+        if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
+        if (!item) return;
+        if (!window.confirm('删除气泡预设「' + item.name + '」？')) return;
+        var idx = list.indexOf(item);
+        list.splice(idx, 1);
+        persist();
+        refreshBubble();
+        toast('已删除', 'success');
+    }
+
+    /* ---------------- 聊天界面预设 ---------------- */
+
+    function chatItems() { return store(CHAT_KEY); }
+
+    function refreshChat() {
+        ensureChatSeeded();
+        renderList($('chat-ui-preset-list'), $('chat-ui-preset-count'), chatItems(), 'chat');
+    }
+
+    /* ---------------- 内置聊天界面预设（v93） ----------------
+       类名全部对齐当前 DOM：.message-wrapper(.sent/.received) > .message-avatar +
+       .message-content-wrapper > .message.message-sent/.message-received
+       内置项不可删除，只能「应用」；是否生效完全看用户点没点应用，绝不默认套用。 */
+
+    /* 经典字卡（旧版）：把旧选择器（.message-received / .message-text 一类）更新到现在的结构 */
+    var OLD_CARD_CSS = [
+        '/* 经典字卡（旧版聊天界面）· 旧版内置，类名已对齐当前 DOM */',
+        'html body .main-chat-area, html body .main-chat-area .message, html body .main-chat-area .message div, html body #message-input, html body .header.c2-on .c2-name, html body #chat-container { font-family: Noto Serif SC, Songti SC, SimSun, serif !important; }',
+        '/* 对方：浅灰气泡 深字 */',
+        'html body .main-chat-area .message.message-received { background: #f0f0f0 !important; background-color: #f0f0f0 !import

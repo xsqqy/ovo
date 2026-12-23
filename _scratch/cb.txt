@@ -1,0 +1,120 @@
+     '    background: rgba(0, 0, 0, 0.05) !important;',
+        '    border-radius: 6px !important;',
+        '}',
+        'html body .input-area .rp-text { color: #7F7F7F !important; }'
+    ].join('\n');
+
+    /* 内置预设有改动时递增：老用户下次打开外观页会原地升级内置项的 CSS，不动用户自己的预设 */
+    var CHAT_BUILTIN_REV = 2;
+
+    var CHAT_BUILTINS = [
+        { id: 'pbuiltin-old-card', name: '经典字卡（旧版）', time: '内置 · 点「应用」启用', builtin: true, css: OLD_CARD_CSS },
+        { id: 'pbuiltin-wechat', name: '仿微信', time: '内置 · 不默认生效，点「应用」后使用', builtin: true, css: WECHAT_CSS }
+    ];
+
+    /* 内置补齐：每个内置只种一次（记在 settings.__chatBuiltinSeeded），
+       老用户下次打开外观页会自动多出新的内置项；已有的同 id / 同名内置原地升级，不丢用户自己的预设 */
+    function ensureChatSeeded() {
+      
+---
+var CHAT_BUILTINS = [
+        { id: 'pbuiltin-old-card', name: '经典字卡（旧版）', time: '内置 · 点「应用」启用', builtin: true, css: OLD_CARD_CSS },
+        { id: 'pbuiltin-wechat', name: '仿微信', time: '内置 · 不默认生效，点「应用」后使用', builtin: true, css: WECHAT_CSS }
+    ];
+
+    /* 内置补齐：每个内置只种一次（记在 settings.__chatBuiltinSeeded），
+       老用户下次打开外观页会自动多出新的内置项；已有的同 id / 同名内置原地升级，不丢用户自己的预设 */
+    function ensureChatSeeded() {
+        var s = (typeof settings !== 'undefined') ? settings : null;
+        var list = chatItems();
+        var seeded = (s && Array.isArray(s.__chatBuiltinSeeded)) ? s.__chatBuiltinSeeded.slice() : [];
+        var revStale = !s || s.__chatBuiltinRev !== CHAT_BUILTIN_REV;
+        var changed = false;
+        CHAT_BUILTINS.forEach(function (b) {
+            if (seeded.indexOf(b.id) !== -1 && !revStale) return;
+            var old = list.filter(function (x) { return x && (x.id === b.id || (x.name === b.name && x.time === '内置')); })[0];
+            if (old) {
+                old.id = b.id; old.name = b.name; old.time = b.time; old.css = b.css; old.builtin = true;
+            } else {
+                list.push({ id: b.id, name: b.name, time: b.time, builtin: true, css: b.css });
+            }
+            if (seeded.indexOf(b.id) === -1) seeded.push(b.id);
+            changed = true;
+        });
+        if (s) { try { s.__chatBuiltinSeeded = seeded; s.__chatUiSeeded = true; s.__chatBuiltinRev = CHAT_BUILTIN_REV; } catch (e) { } }
+        if (changed) { MIRROR[CHAT_KEY] = list; persist(); }
+    }
+
+    function saveChatPreset() {
+        var ta = chatTextarea();
+        var css = ta ? ta.value : '';
+        if (!css || !css.trim()) {
+            toast('先写一段聊天界面 CSS 再保存', 'error');
+            return;
+        }
+
+        var nameEl = $('chat-ui-preset-name');
+        var name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+        if (!name) name = '聊天界面 ' + (chatItems().length + 1);
+
+        chatItems().push({ id: uid(), name: name, time: stamp(), css: css });
+        persist();
+        if (nameEl) nameEl.value = '';
+        var bar = $('chat-ui-name-bar');
+        if (bar) bar.classList.remove('is-open');
+        refreshChat();
+        var drawer = $('chat-ui-preset-drawer');
+        if (drawer && !drawer.classList.contains('is-open')) toggleDrawer(drawer);
+        toast('已保存聊天界面预设「' + name + '」', 'success');
+    }
+
+    function applyChatPreset(id, name) {
+        var list = chatItems();
+        var item = list.filter(function (x) { return x.id === id; })[0];
+        if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
+        if (!item) return;
+
+        var ta = chatTextarea();
+        if (ta) ta.value = item.css;
+        if (typeof settings !== 'undefined' && settings) settings.customChatUiCss = item.css;
+        window.applyCustomChatUiCss(item.css);
+        persist();
+        setChatStatus('已应用「' + item.name + '」');
+        toast('已应用「' + item.name + '」', 'success');
+    }
+
+    function deleteChatPreset(id, name) {
+        var list = chatItems();
+        var item = list.filter(function (x) { return x.id === id; })[0];
+        if (!item && name) item = list.filter(function (x) { return x.name === name; })[0];
+        if (!item) return;
+        if (item.builtin) { toast('内置预设不可删除', 'info'); return; }
+        if (!window.confirm('删除聊天界面预设「' + item.name + '」？')) return;
+        list.splice(list.indexOf(item), 1);
+        persist();
+        refreshChat();
+        toast('已删除', 'success');
+    }
+
+    function setChatStatus(text) {
+        var el = $('chat-ui-status');
+        if (!el) return;
+        el.textContent = text;
+        el.classList.add('is-on');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(function () { el.classList.remove('is-on'); }, 1800);
+    }
+
+    /* v95：恢复默认 —— 清空聊天界面 CSS 并立刻撤掉注入的 <style>，回到站点默认样式 */
+    function resetChatCss() {
+        var ta = chatTextarea();
+        if (ta) ta.value = '';
+        if (typeof settings !== 'undefined' && settings) settings.customChatUiCss = '';
+        window.applyCustomChatUiCss('');
+        persist();
+        setChatStatus('已恢复默认样式');
+        toast('已恢复默认聊天界面', 'success');
+    }
+
+    function exportChatCss() {
+        var ta = cha
