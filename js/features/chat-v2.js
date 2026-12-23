@@ -242,6 +242,82 @@
             if (isNight) document.documentElement.setAttribute('data-chat-night', '1');
             else document.documentElement.removeAttribute('data-chat-night');
 
+            /* 夜间时把常用文字/图标色直接落在行内 important 上：
+               用户如果另外写了气泡 CSS，后加载的 !important 也压不掉行内 important，
+               避免出现“只有底部图标进入夜间”的半套夜间。 */
+            var nightTargets = {
+                '#chat-container': ['background-color:#0E0E11', 'background-image:none', 'color:#EDEAF2'],
+                '.main-chat-area': ['background-color:#0E0E11', 'background-image:none'],
+                '.header': ['background:#141418', 'background-image:none', 'border-bottom:1px solid rgba(255,255,255,.08)', 'box-shadow:none', 'color:#EDEAF2'],
+                '.c2-top': ['background:transparent', 'background-image:none', 'color:#EDEAF2'],
+                '#c2-name': ['color:#EDEAF2'],
+                '#c2-back': ['color:#EDEAF2'],
+                '#c2-more': ['color:#EDEAF2'],
+                '.input-area-wrapper': ['background:#0E0E11', 'background-image:none', 'border-top-color:rgba(255,255,255,.08)', 'color:#EDEAF2'],
+                '.input-area': ['background:#1A191F', 'border-color:#2A2831', 'color:#EDEAF2'],
+                '#message-input': ['background:transparent', 'color:#EDEAF2'],
+                '#send-btn': ['background:#2A2830', 'color:#EDEAF2', 'border-radius:999px'],
+                '#collapse-expand-btn': ['background:#26242C', 'color:#CFC9D8'],
+                '#attachment-btn': ['background:#26242C', 'color:#CFC9D8']
+            };
+            delete nightTargets['#surprise'];
+            var applyImportant = function (el, decls) {                if (!el || !el.style) return;
+                decls.forEach(function (decl) {
+                    var i = decl.indexOf(':');
+                    if (i < 0) return;
+                    el.style.setProperty(decl.slice(0, i), decl.slice(i + 1), 'important');
+                });
+            };
+            var undoImportant = function () {
+                var map = {
+                    '#chat-container': ['background-color', 'background-image', 'color'],
+                    '.main-chat-area': ['background-color', 'background-image'],
+                    '.header': ['background', 'background-image', 'border-bottom', 'box-shadow', 'color'],
+                    '.c2-top': ['background', 'background-image', 'color'],
+                    '#c2-name': ['color'],
+                    '#c2-back': ['color'],
+                    '#c2-more': ['color'],
+                    '.input-area-wrapper': ['background', 'background-image', 'border-top-color', 'color'],
+                    '.input-area': ['background', 'border-color', 'color'],
+                    '#message-input': ['background', 'color'],
+                    '#send-btn': ['background', 'color', 'border-radius'],
+                    '#collapse-expand-btn': ['background', 'color'],
+                    '#attachment-btn': ['background', 'color']
+                };
+                Object.keys(map).forEach(function (sel) {
+                    Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) {
+                        map[sel].forEach(function (prop) { el.style.removeProperty(prop); });
+                    });
+                });
+            };
+
+            if (isNight) {
+                Object.keys(nightTargets).forEach(function (sel) {
+                    Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) {
+                        applyImportant(el, nightTargets[sel]);
+                    });
+                });
+                Array.prototype.forEach.call(document.querySelectorAll('#send-btn svg, #c2-back svg, #c2-more svg, #collapse-expand-btn svg, #attachment-btn svg'), function (svg) {
+                    svg.style.setProperty('stroke', '#EDEAF2', 'important');
+                    svg.style.setProperty('color', '#EDEAF2', 'important');
+                });
+                Array.prototype.forEach.call(document.querySelectorAll('.message-sent, .message-received'), function (b) {
+                    b.style.setProperty('background', '#2A2434', 'important');
+                    b.style.setProperty('background-color', '#2A2434', 'important');
+                    b.style.setProperty('border-color', '#2A2434', 'important');
+                    b.style.setProperty('color', '#E8E3EF', 'important');
+                });
+            } else {
+                undoImportant();
+                Array.prototype.forEach.call(document.querySelectorAll('#send-btn svg, #c2-back svg, #c2-more svg, #collapse-expand-btn svg, #attachment-btn svg'), function (svg) {
+                    svg.style.removeProperty('stroke');
+                    svg.style.removeProperty('color');
+                });
+                Array.prototype.forEach.call(document.querySelectorAll('.message-sent, .message-received'), function (b) {
+                    ['background', 'background-color', 'border-color', 'color'].forEach(function (prop) { b.style.removeProperty(prop); });
+                });
+            }
+
             Array.prototype.forEach.call(night.querySelectorAll('button'), function (x) {
                 x.classList.toggle('active', x.getAttribute('data-n') === mode);
             });
@@ -635,18 +711,18 @@
             collapseBtn.style.setProperty('display', 'inline-flex', 'important');
         }
 
-        var gray = '#666666';
-        if (collapseBtn && collapseBtn.dataset.c2svg !== 'v88') {
-            collapseBtn.dataset.c2svg = 'v88';
+        var gray = 'currentColor';
+        if (collapseBtn && collapseBtn.dataset.c2svg !== 'v134') {
+            collapseBtn.dataset.c2svg = 'v134';
             collapseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M6.1 17.9L17.9 6.1"/></svg>';
         }
-        if (attach && attach.dataset.c2svg !== 'v126') {
-            attach.dataset.c2svg = 'v126';
+        if (attach && attach.dataset.c2svg !== 'v134') {
+            attach.dataset.c2svg = 'v134';
             attach.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><circle cx="9.1" cy="9.6" r=".9" fill="' + gray + '" stroke="none"/><circle cx="14.9" cy="9.6" r=".9" fill="' + gray + '" stroke="none"/><path d="M8.5 13.4c.9 1.6 2 2.4 3.5 2.4s2.6-.8 3.5-2.4"/></svg>';
         }
-        if (send && send.dataset.c2svg !== 'v88') {
-            send.dataset.c2svg = 'v88';
-            send.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#CECED0" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.2V5.6"/><path d="M6.2 11.2L12 5.4l5.8 5.8"/></svg>';
+        if (send && send.dataset.c2svg !== 'v134') {
+            send.dataset.c2svg = 'v134';
+            send.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + gray + '" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.2V5.6"/><path d="M6.2 11.2L12 5.4l5.8 5.8"/></svg>';
         }
 
         /* 输入框提示语：韩语 */

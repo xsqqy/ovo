@@ -15,8 +15,8 @@
         bubbleAbove: '左侧消息时间贴气泡上方右侧，右侧消息时间贴气泡上方左侧。',
         avatarBelow: '时间显示在双方头像下方，跟随头像左右对齐。',
         avatarAbove: '时间显示在双方头像上方，跟随头像左右对齐。',
-        first: '只在每条会话分组的第一条消息显示时间。',
-        last: '只在每条会话分组的最后一条消息显示时间。'
+        bubbleInside: '左侧消息时间在气泡内部右侧，右侧消息时间在气泡内部左侧。',
+        bubbleSide: '左侧消息时间在气泡外部的右侧，右侧消息时间在气泡外部的左侧。'
     };
 
     function $(id) { return document.getElementById(id); }
@@ -141,8 +141,18 @@
     function syncTS() {
         if (typeof settings === 'undefined' || !settings) return;
         var pos = settings.timestampPosition || 'bubbleBelow';
+        var scope = settings.timestampFilter || 'all';
+        /* 旧数据兼容：first/last 曾作为独立位置保存 */
+        if (pos === 'first' || pos === 'last') {
+            scope = pos;
+            pos = 'bubbleBelow';
+        }
+        if (['all', 'first', 'last'].indexOf(scope) < 0) scope = 'all';
         document.querySelectorAll('#ts-position-options .v107-ts-opt').forEach(function (b) {
             b.classList.toggle('active', b.dataset.pos === pos);
+        });
+        document.querySelectorAll('#ts-scope-options .v107-ts-scope').forEach(function (b) {
+            b.classList.toggle('active', b.dataset.scope === scope);
         });
         var hint = $('ts-position-hint');
         if (hint) hint.textContent = tsHint[pos] || tsHint.bubbleBelow;
@@ -155,6 +165,14 @@
         var wt = $('ts-weight'), wtv = $('ts-weight-value');
         if (wt) wt.value = Number(settings.timestampWeight) || 400;
         if (wtv) wtv.textContent = String(Number(settings.timestampWeight) || 400);
+        var bg = $('ts-bg'), bgh = $('ts-bg-hex');
+        if (bg) bg.value = settings.timestampBgColor || '#FFFFFF';
+        if (bgh) bgh.value = settings.timestampBgColor || '#FFFFFF';
+        var op = $('ts-bg-opacity'), opv = $('ts-bg-opacity-value');
+        var opacity = Number(settings.timestampBgOpacity);
+        if (!isFinite(opacity)) opacity = 50;
+        if (op) op.value = opacity;
+        if (opv) opv.textContent = opacity + '%';
     }
     function bindTS() {
         syncTS();
@@ -165,16 +183,31 @@
                 syncTS();
             });
         });
+        document.querySelectorAll('#ts-scope-options .v107-ts-scope').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var scope = b.dataset.scope || 'all';
+                tsApply({ timestampFilter: scope });
+                syncTS();
+            });
+        });
         var c = $('ts-color'), h = $('ts-color-hex');
         if (c) c.addEventListener('input', function () { tsApply({ timestampColor: c.value }); syncTS(); });
         if (h) h.addEventListener('change', function () {
             var v = h.value.trim(); if (!v.startsWith('#')) v = '#' + v;
             if (/^#[0-9a-fA-F]{6}$/.test(v)) tsApply({ timestampColor: v }); syncTS();
         });
+        var bg = $('ts-bg'), bgh = $('ts-bg-hex');
+        if (bg) bg.addEventListener('input', function () { tsApply({ timestampBgColor: bg.value }); syncTS(); });
+        if (bgh) bgh.addEventListener('change', function () {
+            var v = bgh.value.trim(); if (!v.startsWith('#')) v = '#' + v;
+            if (/^#[0-9a-fA-F]{6}$/.test(v)) tsApply({ timestampBgColor: v }); syncTS();
+        });
         var sz = $('ts-size');
         if (sz) sz.addEventListener('input', function () { tsApply({ timestampSize: Number(sz.value) }); syncTS(); });
         var wt = $('ts-weight');
         if (wt) wt.addEventListener('input', function () { tsApply({ timestampWeight: Number(wt.value) }); syncTS(); });
+        var op = $('ts-bg-opacity');
+        if (op) op.addEventListener('input', function () { tsApply({ timestampBgOpacity: Number(op.value) }); syncTS(); });
     }
 
     function init() {

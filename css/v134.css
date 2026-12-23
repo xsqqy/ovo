@@ -1,0 +1,368 @@
+/* ============================================================
+   v134 · 时间戳全位置 / 字体与背景真正生效 + 聊天夜间整体化
+   ============================================================ */
+
+/* ---------- 1. 时间戳：字体、颜色、背景（全部位置统一） ---------- */
+html body #chat-container .message-wrapper .message-meta,
+html body #chat-container .message-wrapper .message-meta .timestamp {
+    color: var(--ts-color, #9F98AA) !important;
+    font-size: var(--ts-size, 11.5px) !important;
+    font-weight: var(--ts-weight, 400) !important;
+    line-height: 1.2 !important;
+    text-shadow: none !important;
+    -webkit-text-shadow: none !important;
+}
+
+html body #chat-container .message-wrapper .message-meta .timestamp {
+    display: inline-block;
+    width: max-content;
+    background-color: rgba(var(--ts-bg-rgb, 255, 255, 255), var(--ts-bg-alpha, .5)) !important;
+    border-radius: 6px !important;
+    padding: 1px 4px !important;
+}
+
+html body #chat-container .time-separator {
+    color: var(--ts-color, #9F98AA) !important;
+    font-size: var(--ts-size, 11.5px) !important;
+    font-weight: var(--ts-weight, 400) !important;
+    background-color: rgba(var(--ts-bg-rgb, 255, 255, 255), var(--ts-bg-alpha, .5)) !important;
+    text-shadow: none !important;
+    -webkit-text-shadow: none !important;
+}
+
+/* ---------- 2. 新增位置：气泡内部 / 气泡旁边 ---------- */
+/* 左（对方）气泡内部右侧；右（我）气泡内部左侧 */
+html body #chat-container .message-wrapper.ts-bubbleInside.has-ts {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+html body #chat-container .message-wrapper.ts-bubbleInside.received .message-meta {
+    left: auto !important;
+    right: 7px !important;
+    top: auto !important;
+    bottom: 4px !important;
+    transform: none !important;
+    text-align: right !important;
+}
+html body #chat-container .message-wrapper.ts-bubbleInside.sent .message-meta {
+    right: auto !important;
+    left: 7px !important;
+    top: auto !important;
+    bottom: 4px !important;
+    transform: none !important;
+    text-align: left !important;
+}
+
+/* 左气泡外部右侧；右气泡外部左侧 */
+html body #chat-container .message-wrapper.ts-bubbleSide.has-ts {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+html body #chat-container .message-wrapper.ts-bubbleSide.received .message-meta {
+    left: calc(100% + 6px) !important;
+    right: auto !important;
+    top: 50% !important;
+    bottom: auto !important;
+    transform: translateY(-50%) !important;
+    text-align: left !important;
+}
+html body #chat-container .message-wrapper.ts-bubbleSide.sent .message-meta {
+    right: calc(100% + 6px) !important;
+    left: auto !important;
+    top: 50% !important;
+    bottom: auto !important;
+    transform: translateY(-50%) !important;
+    text-align: right !important;
+}
+
+/* 内置时间戳要给正文让出底部空间，避免 18px 大字号压住文字 */
+html body #chat-container .message-wrapper.ts-bubbleInside.has-ts .message {
+    padding-bottom: calc(var(--ts-size, 11.5px) + 12px) !important;
+}
+html body #chat-container .message-wrapper.ts-bubbleInside .message-meta {
+    z-index: 1 !important;
+    pointer-events: none !important;
+}
+html body #chat-container .message-wrapper.ts-bubbleSide .message-meta {
+    z-index: 1 !important;
+    pointer-events: none !important;
+}
+
+/* 旧的 first / last 类名仍保留兜底，避免缓存页面出现错位 */
+html body #chat-container .message-wrapper.ts-first .message-meta,
+html body #chat-container .message-wrapper.ts-last .message-meta {
+    transform: none !important;
+}
+
+/* ---------- 3. 设置页：显示范围按钮 ---------- */
+.v107-ts-scope-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 10px 14px 2px;
+}
+.v107-ts-scope {
+    border: 1px solid var(--border-color, #E7E3EC);
+    background: #fff;
+    color: var(--text-secondary, #6E6878);
+    border-radius: 9px;
+    padding: 8px 4px;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .18s ease;
+}
+.v107-ts-scope.active {
+    background: var(--text-primary, #16121C);
+    color: #fff;
+    border-color: var(--text-primary, #16121C);
+}
+html[data-theme="dark"] .v107-ts-scope {
+    background: #26252B;
+    color: #CFC9D8;
+    border-color: #35323B;
+}
+html[data-theme="dark"] .v107-ts-scope.active {
+    background: #F2F0F7;
+    color: #16121C;
+    border-color: #F2F0F7;
+}
+
+/* ---------- 4. 主题编辑器：底部三个图标真正跟随颜色 ---------- */
+/* 顶部按钮尺寸用变量锁定，避免任何字号/内边距改动把返回键和菜单键挤小 */
+html[data-vx-theme="1"] body #c2-back {
+    width: calc(var(--vx-back-size, 18px) + 12px) !important;
+    height: calc(var(--vx-back-size, 18px) + 12px) !important;
+    min-width: calc(var(--vx-back-size, 18px) + 12px) !important;
+    min-height: calc(var(--vx-back-size, 18px) + 12px) !important;
+    flex: 0 0 auto !important;
+}
+html[data-vx-theme="1"] body #c2-more {
+    width: calc(var(--vx-menu-size, 18px) * 1.15 + 12px) !important;
+    height: calc(var(--vx-menu-size, 18px) + 12px) !important;
+    min-width: calc(var(--vx-menu-size, 18px) * 1.15 + 12px) !important;
+    min-height: calc(var(--vx-menu-size, 18px) + 12px) !important;
+    flex: 0 0 auto !important;
+}
+
+/* 预览外层不要再自带顶部 26px 圆角：真实聊天顶栏上方是方角，
+   否则预览永远看起来“顶部四角都是圆的”，和实际不一致。 */
+.vte-preview {
+    border-radius: 0 0 26px 26px !important;
+}
+
+html[data-vx-theme="1"] body #collapse-expand-btn {
+    color: var(--vx-drawer-color, #1C1C1E) !important;
+}
+html[data-vx-theme="1"] body #attachment-btn {
+    color: var(--vx-img-color, #1C1C1E) !important;
+}
+html[data-vx-theme="1"] body #send-btn {
+    color: var(--vx-send-icoc, #1C1C1E) !important;
+}
+html[data-vx-theme="1"] body #collapse-expand-btn svg,
+html[data-vx-theme="1"] body #attachment-btn svg,
+html[data-vx-theme="1"] body #send-btn svg {
+    stroke: currentColor !important;
+}
+html[data-vx-theme="1"] body #collapse-expand-btn svg,
+html[data-vx-theme="1"] body #attachment-btn svg {
+    width: var(--vx-drawer-size, 18px) !important;
+    height: var(--vx-drawer-size, 18px) !important;
+}
+html[data-vx-theme="1"] body #attachment-btn svg {
+    width: var(--vx-img-size, 18px) !important;
+    height: var(--vx-img-size, 18px) !important;
+}
+html[data-vx-theme="1"] body #send-btn svg {
+    width: var(--vx-send-ico, 15px) !important;
+    height: var(--vx-send-ico, 15px) !important;
+}
+
+/* ---------- 5. 输入框内部上下边距：真正作用于文本输入区域 ---------- */
+html[data-vx-theme="1"] body .input-area {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    align-items: center !important;
+}
+html[data-vx-theme="1"] body #message-input,
+html[data-vx-theme="1"] body .message-input {
+    padding-top: var(--vx-input-pady, 6px) !important;
+    padding-bottom: var(--vx-input-pady, 6px) !important;
+    min-height: calc(18px + var(--vx-input-pady, 6px) * 2) !important;
+    line-height: 1.2 !important;
+}
+
+/* ---------- 6. 聊天夜间：整体进入夜间（不依赖聊天主题有没有自定义色） ---------- */
+html[data-chat-night="1"] body #chat-container,
+html[data-chat-night="1"] body .chat-container,
+html[data-chat-night="1"] body .main-chat-area,
+html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active) #chat-container,
+html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active) .chat-container,
+html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active) .main-chat-area {
+    background-color: #0E0E11 !important;
+    background-image: none !important;
+}
+
+html[data-chat-night="1"] body:not(.home-active),
+html[data-chat-night="1"] body:not(.home-active)::before,
+html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active),
+html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active)::before {
+    background-color: #0E0E11 !important;
+    background-image: none !important;
+    color: #EDEAF2 !important;
+}
+
+/* 夜间把气泡主题变量也压成夜间色：有些气泡美化直接用 --bz-* 变量，
+   只覆盖 .message 的 background 会被后写入的自定义 CSS 抢回去。 */
+html[data-chat-night="1"] body {
+    --bz-sent-bg: #2A2434 !important;
+    --bz-sent-border: #2A2434 !important;
+    --bz-sent-text: #E8E3EF !important;
+    --bz-recv-bg: #2A2434 !important;
+    --bz-recv-border: #2A2434 !important;
+    --bz-recv-text: #E8E3EF !important;
+}
+html[data-chat-night="1"] body .header,
+html[data-chat-night="1"] body .header .c2-top {
+    color: #EDEAF2 !important;
+}
+
+html[data-chat-night="1"] body .header.c2-on,
+html[data-chat-night="1"] body .header,
+html[data-chat-night="1"][data-vx-theme="1"] body .header.c2-on,
+html[data-chat-night="1"][data-vx-theme="1"] body .header,
+html[data-chat-night="1"][data-vx-theme="1"][data-vx-top-img="1"] body .header.c2-on,
+html[data-chat-night="1"][data-vx-theme="1"][data-vx-top-img="1"] body .header {
+    background: #141418 !important;
+    background-image: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .08) !important;
+    box-shadow: none !important;
+}
+html[data-chat-night="1"] body .header .c2-top,
+html[data-chat-night="1"][data-vx-theme="1"] body .header .c2-top,
+html[data-chat-night="1"][data-vx-theme="1"][data-vx-top-img="1"] body .header .c2-top {
+    background: transparent !important;
+    background-image: none !important;
+    border-bottom-color: transparent !important;
+}
+html[data-chat-night="1"] body .c2-btn,
+html[data-chat-night="1"] body .c2-name,
+html[data-chat-night="1"] body #c2-back,
+html[data-chat-night="1"] body #c2-more {
+    color: #EDEAF2 !important;
+}
+html[data-chat-night="1"] body #c2-back svg,
+html[data-chat-night="1"] body #c2-more svg {
+    stroke: currentColor !important;
+}
+
+html[data-chat-night="1"] body .message-sent,
+html[data-chat-night="1"] body .message-received {
+    background: #2A2434 !important;
+    background-color: #2A2434 !important;
+    border-color: #2A2434 !important;
+    color: #E8E3EF !important;
+}
+html[data-chat-night="1"] body .message-sent div,
+html[data-chat-night="1"] body .message-received div,
+html[data-chat-night="1"] body .message-sent a,
+html[data-chat-night="1"] body .message-received a {
+    color: #E8E3EF !important;
+}
+
+html[data-chat-night="1"] body .date-divider span,
+html[data-chat-night="1"] body .time-separator {
+    background-color: rgba(255, 255, 255, .10) !important;
+    color: #B9B3C6 !important;
+}
+
+html[data-chat-night="1"] body .input-area-wrapper {
+    background: #0E0E11 !important;
+    background-image: none !important;
+    border-top-color: rgba(255, 255, 255, .08) !important;
+    color: #EDEAF2 !important;
+}
+html[data-chat-night="1"] body .input-area {
+    background: #1A191F !important;
+    border-color: #2A2831 !important;
+    color: #EDEAF2 !important;
+}
+html[data-chat-night="1"] body #message-input,
+html[data-chat-night="1"] body .message-input {
+    background: transparent !important;
+    color: #EDEAF2 !important;
+}
+html[data-chat-night="1"] body #message-input::placeholder {
+    color: #8F8A99 !important;
+    opacity: 1 !important;
+}
+html[data-chat-night="1"] body #collapse-expand-btn,
+html[data-chat-night="1"] body #attachment-btn,
+html[data-chat-night="1"] body #combo-btn,
+html[data-chat-night="1"] body #continue-btn,
+html[data-chat-night="1"] body #batch-btn {
+    background: #26242C !important;
+    color: #CFC9D8 !important;
+}
+html[data-chat-night="1"] body #collapse-expand-btn svg,
+html[data-chat-night="1"] body #attachment-btn svg,
+html[data-chat-night="1"] body #combo-btn svg,
+html[data-chat-night="1"] body #continue-btn svg,
+html[data-chat-night="1"] body #batch-btn svg {
+    stroke: currentColor !important;
+    color: currentColor !important;
+}
+html[data-chat-night="1"] body #send-btn {
+    background: #2A2830 !important;
+    background-color: #2A2830 !important;
+    color: #EDEAF2 !important;
+    border-radius: 999px !important;
+}
+html[data-chat-night="1"] body #send-btn i,
+html[data-chat-night="1"] body #send-btn svg,
+html[data-chat-night="1"] body #send-btn .fa-paper-plane {
+    color: #EDEAF2 !important;
+    stroke: #EDEAF2 !important;
+    fill: #EDEAF2 !important;
+}
+
+/* v134：字卡变形开关选中态（兼容 JS 只给内层 switch 加 active 的情况） */
+#card-variation-toggle.active .setting-pill-switch,
+#card-variation-toggle .setting-pill-switch.active {
+    background: var(--accent-color, #111) !important;
+    border-color: transparent !important;
+}
+#card-variation-toggle.active .setting-pill-switch .setting-pill-knob,
+#card-variation-toggle .setting-pill-switch.active .setting-pill-knob {
+    left: 22px !important;
+}
+
+/* v134：主题编辑器底栏预览按真实比例，不再 0.7 缩水 */
+.vte-bot {
+    padding-top: var(--vx-bot-pady, 8px) !important;
+    padding-bottom: var(--vx-bot-pady, 8px) !important;
+}
+.vte-preview,
+.vte-preview-wrap {
+    contain: layout size !important;
+}
+.vte-toolbar-row,
+.vte-row {
+    flex: 0 0 auto;
+}
+
+/* 回复引用 / 长按操作在夜间也不留白底 */
+html[data-chat-night="1"] body .reply-indicator {
+    background: rgba(255, 255, 255, .07) !important;
+    color: #D9D3E3 !important;
+    border-left-color: rgba(255, 255, 255, .18) !important;
+}
+html[data-chat-night="1"] body .c2-actionfloat {
+    background: rgba(26, 25, 31, .96) !important;
+    border-color: rgba(255, 255, 255, .08) !important;
+}
+html[data-chat-night="1"] body .c2-actionfloat .meta-action-btn {
+    color: #D9D3E3 !important;
+    background: #26242C !important;
+}

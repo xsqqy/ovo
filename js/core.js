@@ -201,9 +201,12 @@ autoSendSkipChance: 0,
         readNoReplyChance: 0.2,
         timeFormat: 'HH:mm',
         timestampPosition: 'bubbleBelow',
+        timestampFilter: 'all',
         timestampColor: '#9F98AA',
         timestampSize: 11.5,
         timestampWeight: 400,
+        timestampBgColor: '#FFFFFF',
+        timestampBgOpacity: 50,
         customSoundUrl: '',
         // 音效：两方分别可选（若对应 URL 为空则使用内置预设）
         mySendSoundPreset: 'tone_low',
@@ -651,6 +654,7 @@ const loadData = async () => {
             if (typeof manageEnvelopeAutoSendTimer === 'function') manageEnvelopeAutoSendTimer();
             if (typeof checkEnvelopeStatus === 'function') checkEnvelopeStatus();
             if (typeof updateUI === 'function') updateUI();
+            try { if (window.V107 && typeof window.V107.syncTS === 'function') window.V107.syncTS(); } catch (e) { }
             if (settings.customBubbleCss) {
                 try { applyCustomBubbleCss(settings.customBubbleCss); } catch(e) {}
                 if (settings.customChatUiCss && window.applyCustomChatUiCss) { try { window.applyCustomChatUiCss(settings.customChatUiCss); } catch(e) {} }
@@ -1829,7 +1833,71 @@ function ovoAvatarShouldHide(msg, prevMsg, nextMsg) {
 }
 window.ovoAvatarShouldHide = ovoAvatarShouldHide;
 
-function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
+/* v134：时间戳统一变量（中心分隔条也要吃到同一套字体/背景设置） */
+function ovoTimestampHexRgb(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n)) return '255,255,255';
+    return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+}
+function ovoTimestampCssVars() {
+    var s = (typeof settings !== 'undefined' && settings) ? settings : {};
+    var bgOpacity = Number(s.timestampBgOpacity);
+    if (!isFinite(bgOpacity)) bgOpacity = 50;
+    bgOpacity = Math.max(0, Math.min(100, bgOpacity));
+    return {
+        '--ts-color': s.timestampColor || '#9F98AA',
+        '--ts-size': (Number(s.timestampSize) || 11.5) + 'px',
+        '--ts-weight': String(Number(s.timestampWeight) || 400),
+        '--ts-bg-rgb': ovoTimestampHexRgb(s.timestampBgColor || '#FFFFFF'),
+        '--ts-bg-alpha': String(bgOpacity / 100)
+    };
+}
+function ovoApplyTimestampVars(el) {
+    if (!el || !el.style) return;
+    var vars = ovoTimestampCssVars();
+    Object.keys(vars).forEach(function (k) { el.style.setProperty(k, vars[k]); });
+}
+window.ovoApplyTimestampVars = ovoApplyTimestampVars;
+
+/* 哪些消息算「第一条 / 最后一条」：跳过系统提示、通话事件、图片/卡片等不显示时间的消息 */
+function ovoTimestampEligible(msg) {
+    if (!msg || msg.type === 'system' || msg.type === 'call-event') return false;
+    if (settings && settings.timeFormat === 'off') return false;
+    if (msg.type === 'red-packet' || msg.type === 'sticker' || msg.type === 'moments' ||
+        msg.type === 'moment' || msg.type === 'share' || msg.image || msg.sticker || msg.stickerUrl) {
+        return false;
+    }
+    return true;
+}
+window.ovoTimestampEligible = ovoTimestampEligible;
+
+/* 追加消息时（addMessage 走增量渲染）把旧的“仅第一条/仅最后一条”时间戳收回，
+   否则新消息到达后旧消息的 has-ts 还留着，会出现两条同时显示。 */
+function ovoRetainTimestampTarget() {
+    if (!settings) return;
+    var filter = settings.timestampFilter || 'all';
+    var pos = settings.timestampPosition || 'bubbleBelow';
+    if (pos === 'center' || filter === 'all') return;
+
+    /* 只处理当前已渲染出来的气泡：首条可能是几个月前的消息，
+       不在当前渲染窗口里，硬按全局首条会让整段聊天一个时间都不显示。 */
+    var wrappers = document.querySelectorAll('#chat-container .message-wrapper');
+    if (!wrappers.length) return;
+    var targetWrapper = filter === 'first' ? wrappers[0] : wrappers[wrappers.length - 1];
+    Array.prototype.forEach.call(wrappers, function (w) {
+        if (w === targetWrapper) {
+            w.classList.add('has-ts');
+            return;
+        }
+        w.classList.remove('has-ts');
+        Array.prototype.forEach.call(w.querySelectorAll('.message-meta .timestamp'), function (t) { t.remove(); });
+    });
+}
+window.ovoRetainTimestampTarget = ovoRetainTimestampTarget;
+
+function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef, tsFlags) {
     const fragment = new DocumentFragment();
     const messageDate = new Date(msg.timestamp).toDateString();
     const prevDate = prevMsg ? new Date(prevMsg.timestamp).toDateString() : null;
@@ -1868,7 +1936,14 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         return fragment;
     }
 
-    const tsMode = settings.timestampPosition || 'bubbleBelow';
+    let tsMode = settings.timestampPosition || 'bubbleBelow';
+    let tsFilter = settings.timestampFilter || 'all';
+    /* 兼容旧版本：first / last 以前是独立“位置”，现在改成叠加在任意位置上的显示范围 */
+    if (tsMode === 'first' || tsMode === 'last') {
+        tsFilter = tsMode;
+        tsMode = 'bubbleBelow';
+    }
+    if (['all', 'first', 'last'].indexOf(tsFilter) < 0) tsFilter = 'all';
     const _fmtMsgTime = function (rawTs) {
         const ts = new Date(rawTs);
         const fmt = settings.timeFormat || 'HH:mm';
@@ -1899,18 +1974,13 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
             const sep = document.createElement('div');
             sep.className = 'time-separator';
             sep.textContent = _fmtMsgTime(msg.timestamp);
+            ovoApplyTimestampVars(sep);
             fragment.appendChild(sep);
         }
-    } else if (tsMode === 'first') {
-        showTimestamp = !prevMsg;
-    } else if (tsMode === 'last') {
-        showTimestamp = !nextMsg;
-    } else if (nextMsg) {
-        const currentTs = new Date(msg.timestamp).getTime();
-        const nextTs = new Date(nextMsg.timestamp).getTime();
-        if (nextMsg.sender === msg.sender && nextMsg.type !== 'system' && (nextTs - currentTs < 60000)) {
-            showTimestamp = false;
-        }
+    } else if (tsFilter === 'first') {
+        showTimestamp = tsFlags ? !!tsFlags.first : !prevMsg;
+    } else if (tsFilter === 'last') {
+        showTimestamp = tsFlags ? !!tsFlags.last : !nextMsg;
     }
 
     let isLastInSenderGroup = true;
@@ -1923,12 +1993,10 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     }
 
     const wrapper = document.createElement('div');
-    wrapper.className = `message-wrapper ${msg.sender === 'user' ? 'sent' : 'received'} ts-${tsMode}${showTimestamp ? ' has-ts' : ''}`;
+    wrapper.className = `message-wrapper ${msg.sender === 'user' ? 'sent' : 'received'} ts-${tsMode} ts-scope-${tsFilter}${showTimestamp ? ' has-ts' : ''}`;
     wrapper.dataset.id = msg.id;
     wrapper.dataset.msgId = msg.id;
-    wrapper.style.setProperty('--ts-color', settings.timestampColor || '#9F98AA');
-    wrapper.style.setProperty('--ts-size', (Number(settings.timestampSize) || 11.5) + 'px');
-    wrapper.style.setProperty('--ts-weight', String(Number(settings.timestampWeight) || 400));
+    ovoApplyTimestampVars(wrapper);
 
     const avatarDiv = document.createElement('div');
     avatarDiv.className = 'message-avatar';
@@ -2327,10 +2395,21 @@ function renderMessages(preserveScroll = false) {
     fragment.appendChild(spacer);
 
     let lastSenderRef = { current: null };
+    let firstTsIndex = -1;
+    let lastTsIndex = -1;
+    msgsToRender.forEach((msg, i) => {
+        if (!ovoTimestampEligible(msg)) return;
+        if (firstTsIndex < 0) firstTsIndex = i;
+        lastTsIndex = i;
+    });
     msgsToRender.forEach((msg, i) => {
         const prevMsg = i > 0 ? msgsToRender[i - 1] : (startIndex > 0 ? messages[startIndex - 1] : null);
         const nextMsg = i < msgsToRender.length - 1 ? msgsToRender[i + 1] : null;
-        const msgFragment = createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef);
+        const tsFlags = {
+            first: i === firstTsIndex,
+            last: i === lastTsIndex
+        };
+        const msgFragment = createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef, tsFlags);
         fragment.appendChild(msgFragment);
     });
 
@@ -2472,6 +2551,9 @@ const addMessage = (message) => {
     } else {
         container.appendChild(newMsgFragment);
     }
+
+    /* v134：增量追加后重新收口时间戳范围，避免“仅最后一条”留下两条 */
+    try { ovoRetainTimestampTarget(); } catch (e) { }
 
     requestAnimationFrame(() => {
         container.scrollTop = container.scrollHeight;
