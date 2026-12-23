@@ -358,7 +358,14 @@
   function setSwitch(el, on) {
     if (!el) return;
     var sw = el.querySelector('.setting-pill-switch');
-    if (sw) sw.classList.toggle('active', !!on);
+    /* v131：站内开关的颜色/滑块是按「整行 .active」驱动的，
+       原来只给内层开关加 active，功能开了但视觉一直不变。 */
+    el.classList.toggle('active', !!on);
+    el.setAttribute('aria-checked', on ? 'true' : 'false');
+    if (sw) {
+      sw.classList.toggle('active', !!on);
+      sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
   }
 
   function bindSwitch(id, key, after) {
