@@ -1,0 +1,129 @@
+/* ============================================================
+   v153 · 红包备注颜色 / 聊天背景纯色 / 引用条头像结构
+   ============================================================ */
+
+/* ---------- 1. 红包备注颜色（预览与真实卡片同一来源） ---------- */
+html body #rp-theme-preview .v107-rp-bottom,
+html body #chat-container .v107-rp-card .v107-rp-bottom,
+html body #chat-container .rp-msg-card .v107-rp-bottom,
+html body #chat-container .message-wrapper .message .v107-rp-bottom,
+html body .v107-rp-card .v107-rp-bottom,
+html body .rp-msg-card .v107-rp-bottom,
+html body .v107-rp-bottom {
+    color: var(--rp-note-color, #333333) !important;
+    -webkit-text-fill-color: var(--rp-note-color, #333333) !important;
+}
+html body #rp-transfer-modal .rp-transfer-note,
+html body #chat-container .rp-transfer-note,
+html body .rp-transfer-note {
+    color: var(--rp-note-color, #1C1C1E) !important;
+    -webkit-text-fill-color: var(--rp-note-color, #1C1C1E) !important;
+}
+
+/* ---------- 2. 聊天背景纯色 ---------- */
+html body::before {
+    background-color: var(--chat-bg-color, var(--primary-bg)) !important;
+}
+html[data-chat-night="1"] body::before {
+    background-color: var(--chat-bg-color, var(--primary-bg)) !important;
+}
+
+/* ---------- 3. 引用条头像结构（只给结构，样式留给用户美化覆盖） ---------- */
+html body #chat-container .message-wrapper .message .reply-indicator {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+}
+html body #chat-container .message-wrapper .message .reply-indicator .reply-indicator-avatar {
+    flex: 0 0 auto !important;
+    width: 16px !important;
+    height: 16px !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(0, 0, 0, 0.05);
+}
+html body #chat-container .message-wrapper .message .reply-indicator .reply-indicator-avatar img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+}
+html body #chat-container .message-wrapper .message .reply-indicator .reply-indicator-text {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+}
+
+/* ---------- 4. 背景颜色控件 ---------- */
+.cbg-hint {
+    font-size: 11px;
+    color: var(--text-secondary);
+    opacity: .75;
+    line-height: 1.5;
+    margin-bottom: 8px;
+}
+.cbg-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.cbg-pick {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, .12);
+    overflow: hidden;
+    display: inline-flex;
+    cursor: pointer;
+}
+.cbg-pick input[type="color"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    border: 0;
+    cursor: pointer;
+    padding: 0;
+}
+.cbg-dot {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    pointer-events: none;
+}
+.cbg-swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, .12);
+    padding: 0;
+    cursor: pointer;
+    transition: transform .15s ease;
+}
+.cbg-swatch.active {
+    box-shadow: 0 0 0 2px var(--accent-color, #333333);
+}
+.cbg-swatch:active { transform: scale(.94); }
+.cbg-hex {
+    width: 92px;
+    height: 26px;
+    border: 1px solid var(--border-color, #E7E3EC);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text-primary, #1C1C1E);
+    font-size: 11px;
+    letter-spacing: .04em;
+    padding: 0 8px;
+    outline: none;
+}
+.cbg-actions { margin-top: 10px; display: flex; gap: 8px; }
+html body #chat-container .message-wrapper .message .reply-indicator .reply-indicator-avatar:empty {
+    display: none !important;
+}

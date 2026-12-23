@@ -557,7 +557,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v152.css?v=20261223v152d">
+    <link rel="stylesheet" href="css/bundle-v153.css?v=20261223v153h">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3222,7 +3222,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v152 · v152</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v153 · v153</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -3339,6 +3339,23 @@
             </div>
         </div>
 
+        <div class="settings-section">
+            <div class="settings-section-title">
+                <i class="fas fa-palette"></i>背景颜色
+            </div>
+            <div class="cbg-hint">点常用色或系统色盘即可把聊天背景换成纯色，当前背景图会暂时隐藏；输入框支持 #RRGGBB 或直接写 RRGGBB。点「清除颜色」可恢复之前的背景图。</div>
+            <div class="cbg-strip">
+                <label class="cbg-pick" title="系统色盘">
+                    <input type="color" id="cbg-native" value="#F7F4FB">
+                    <span class="cbg-dot" id="cbg-dot" style="background:#F7F4FB"></span>
+                </label><button type="button" class="cbg-swatch" data-val="#F7F4FB" style="background:#F7F4FB"></button><button type="button" class="cbg-swatch" data-val="#FFFFFF" style="background:#FFFFFF"></button><button type="button" class="cbg-swatch" data-val="#F5F5F7" style="background:#F5F5F7"></button><button type="button" class="cbg-swatch" data-val="#E9E9EC" style="background:#E9E9EC"></button><button type="button" class="cbg-swatch" data-val="#EDE5F2" style="background:#EDE5F2"></button><button type="button" class="cbg-swatch" data-val="#E6EDF3" style="background:#E6EDF3"></button><button type="button" class="cbg-swatch" data-val="#EFEDE6" style="background:#EFEDE6"></button><button type="button" class="cbg-swatch" data-val="#1C1C1E" style="background:#1C1C1E"></button>
+                <input type="text" class="cbg-hex" id="cbg-hex" value="" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#F7F4FB">
+            </div>
+            <div class="cbg-actions">
+                <button class="modal-btn modal-btn-secondary" id="cbg-clear" style="font-size:12px;padding:6px 12px;">清除颜色</button>
+            </div>
+        </div>
+
         <!-- v107 红包样式 -->
         <div class="settings-section v107-section">
             <div class="settings-section-title"><i class="fas fa-gift"></i>红包样式</div>
@@ -3365,6 +3382,7 @@
             <div class="v107-color-row" data-key="openedBottom"><span>已领取下半部分</span><input type="color" id="rp-opened-bottom" value="#ffffff"><input type="text" class="v107-hex" id="rp-opened-bottom-hex" maxlength="7" value="#ffffff"></div>
             <div class="v107-color-row" data-key="icon"><span>红包图标颜色</span><input type="color" id="rp-icon" value="#ffffff"><input type="text" class="v107-hex" id="rp-icon-hex" maxlength="7" value="#ffffff"></div>
             <div class="v107-color-row" data-key="text"><span>红包字体颜色</span><input type="color" id="rp-text" value="#ffffff"><input type="text" class="v107-hex" id="rp-text-hex" maxlength="7" value="#ffffff"></div>
+            <div class="v107-color-row" data-key="note"><span>红包备注颜色</span><input type="color" id="rp-note" value="#333333"><input type="text" class="v107-hex" id="rp-note-hex" maxlength="7" value="#333333"></div>
         </div>
     </div>
 
@@ -5778,11 +5796,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v152.js?v=20261223v152d">
+    <link rel="preload" as="script" href="js/bundle-v153.js?v=20261223v153h">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v152.js"];
+            var files = ["js/bundle-v153.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5794,7 +5812,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261223v152d';
+                    el.src = f + '?v=20261223v153h';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5834,7 +5852,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261223v152';
+    var BUILD = '20261223v153';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
