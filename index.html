@@ -557,7 +557,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v156.css?v=20261223v156a">
+    <link rel="stylesheet" href="css/bundle-v157.css?v=20261223v157a">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3222,7 +3222,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v156 · v156</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v157 · v157</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -4061,7 +4061,7 @@ html body #chat-container {
                             <span id="keepalive-state-text" style="font-size:11px;color:var(--accent-color);margin-left:6px;font-weight:600;">LIVE</span>
                         </div>
                         <div style="padding:0 14px 10px;font-size:11px;line-height:1.55;color:var(--text-secondary);">
-                            v156：保活音轨换成「近静音但非零」的波形（约 -58dB，基本听不见），系统才会判定它真的在出声——退到后台后 iOS 控制中心会出现一张「传讯 · 后台保活中」的播放卡片。原来的全静音波形会被系统当成没在播放，后台照样被回收。首次进入需在页面上任意点一下，浏览器才允许起播。
+                            v157：看视频/听语音时保活音轨会主动让出音频会话（不会和视频抢声音、也不会把视频卡住），视频结束约 0.3–0.4 秒后自动接回；音轨是「近静音但非零」的低幅波形（约 -62dB，基本听不见），系统会判定它在出声，退到后台后 iOS 控制中心会出现「传讯 · 后台保活中」的播放卡片。首次进入需在页面上任意点一下，浏览器才允许起播。
                         </div>
                         <div class="setting-pill-row" id="server-reply-toggle" style="border-top:1px solid var(--border-color);">
                             <span class="setting-pill-icon"><i class="fas fa-cloud"></i></span>
@@ -5812,11 +5812,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v156.js?v=20261223v156a">
+    <link rel="preload" as="script" href="js/bundle-v157.js?v=20261223v157a">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v156.js"];
+            var files = ["js/bundle-v157.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5828,7 +5828,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261223v156a';
+                    el.src = f + '?v=20261223v157a';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5868,7 +5868,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261223v156';
+    var BUILD = '20261223v157';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

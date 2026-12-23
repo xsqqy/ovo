@@ -1,0 +1,109 @@
+text: separateEmoji,
+                                timestamp: new Date(),
+                                status: 'received',
+                                favorited: false,
+                                note: null,
+                                type: 'normal'
+                            });
+                            playSound('message');
+                        }, 300 + Math.random() * 400);
+                    }
+
+                    if (separateKaomoji && __spend()) {
+                        setTimeout(() => {
+                            if (window._partnerReplyEpoch !== __replyEpoch) return;
+                            addMessage({
+                                id: Date.now() + i + 1200,
+                                sender: settings.partnerName || '对方',
+                                text: separateKaomoji,
+                                timestamp: new Date(),
+                                status: 'received',
+                                favorited: false,
+                                note: null,
+                                type: 'normal'
+                            });
+                            playSound('message');
+                        }, 350 + Math.random() * 400);
+                    }
+
+                    // 语音回复逻辑：约 15% 概率发送语音
+                    const voicePool = (typeof customVoices !== 'undefined' && Array.isArray(customVoices)) ? customVoices : [];
+                    const shouldSendVoice = voicePool.length > 0 && Math.random() < 0.15;
+                    if (shouldSendVoice && __spend()) {
+                        const randomVoice = voicePool[Math.floor(Math.random() * voicePool.length)];
+                        setTimeout(() => {
+                            if (window._partnerReplyEpoch !== __replyEpoch) return;
+                            const voiceMsg = {
+                                id: Date.now() + i + 3000,
+                                sender: settings.partnerName || '对方',
+                                text: '',
+                                timestamp: new Date(),
+                                type: 'voice',
+                                voiceUrl: randomVoice.audioUrl,
+                                voiceText: randomVoice.text,
+                                voiceDuration: 0,
+                                status: 'received',
+                                favorited: false,
+                                note: null,
+                                replyTo: null
+                            };
+                            if (randomVoice.audioUrl) {
+                                try {
+                                    const tmpA = new Audio(randomVoice.audioUrl);
+                                    tmpA.addEventListener('loadedmetadata', () => {
+                                        if (window._partnerReplyEpoch !== __replyEpoch) return;
+                                        voiceMsg.voiceDuration = Math.round(tmpA.duration) || 0;
+                                        addMessage(voiceMsg);
+                                        playSound('message');
+                                    });
+                                    tmpA.addEventListener('canplaythrough', () => {
+                                        if (window._partnerReplyEpoch !== __replyEpoch) return;
+                                        voiceMsg.voiceDuration = Math.round(tmpA.duration) || 0;
+                                        addMessage(voiceMsg);
+                                        playSound('message');
+                                    });
+                                    tmpA.addEventListener('error', () => { if (window._partnerReplyEpoch !== __replyEpoch) return; addMessage(voiceMsg); playSound('message'); });
+                                    setTimeout(() => { if (window._partnerReplyEpoch !== __replyEpoch) return; addMessage(voiceMsg); playSound('message'); }, 2000);
+                                } catch(e) { addMessage(voiceMsg); playSound('message'); }
+                            } else {
+                                addMessage(voiceMsg);
+                                playSound('message');
+                            }
+                        }, 500 + Math.random() * 800);
+                    }
+
+                    if (i === replyCount - 1) {
+                        /* v138：这一轮最后一条已发出；给表情/语音等尾随消息留一点时间，然后立即收尾 */
+                        __endOnce(1500);
+                        // 系统随机发红包（在回复完成后触发）
+                        if (typeof window.trySystemRedPacket === 'function') {
+                            setTimeout(function() { window.trySystemRedPacket(); }, 800 + Math.random() * 1200);
+                        }
+                        // 系统随机收取待领取红包
+                        if (typeof window.tryCollectPendingRedPacket === 'function') {
+                            setTimeout(function() { window.tryCollectPendingRedPacket(); }, 1200 + Math.random() * 1500);
+                        }
+                        // 检查24小时过期红包
+                        if (typeof window.checkRedPacketExpiry === 'function') {
+                            setTimeout(function() { window.checkRedPacketExpiry(); }, 500);
+                        }
+                    }
+                    } catch (e) {
+                        console.error('[simulateReply] 渲染/回填出错:', e);
+                        window._endPartnerReplyRound(__replyEpoch, 0);
+                    }
+                }, delay);
+            }
+        }
+
+        // ── v127：等我说完 X 秒再自动回复；期间再来消息就重新计时 ──
+        window._scheduleIdleReply = function() {
+            if (!settings || !settings.waitUntilDoneEnabled) return;
+            if (window._idleReplyTimer) {
+                clearTimeout(window._idleReplyTimer);
+                window._idleReplyTimer = null;
+            }
+            const sec = Math.max(1, Math.min(60, Number(settings.waitUntilDoneSeconds) || 5));
+            window._idleReplyTimer = setTimeout(function() {
+                window._idleReplyTimer = null;
+                

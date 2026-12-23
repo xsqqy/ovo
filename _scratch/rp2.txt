@@ -1,0 +1,152 @@
+penBtn.onmouseleave = function () { this.style.transform = 'scale(1)'; this.style.boxShadow = '0 2px 10px rgba(255,215,0,0.5)'; };
+            openBtn.onmousedown = function () { this.style.transform = 'scale(0.95)'; };
+            openBtn.onmouseup = function () { this.style.transform = 'scale(1.1)'; };
+
+            openBtn.onclick = function () {
+                // 用户领取系统发出的红包时，永远不退回
+                // 系统领取用户发出的红包时，20%概率退回（在自动处理路径中已实现）
+
+                // 正常领取：更新余额
+                if (record.from === 'system') {
+                    transferData.myBalance += record.amount;
+                    transferData.systemBalance -= record.amount;
+                }
+                // 更新记录状态
+                record.status = 'received';
+                record.receivedAt = Date.now();
+
+                // 保存
+                if (typeof window.throttledSaveData === 'function') window.throttledSaveData();
+
+                // 更新弹窗为已领取状态
+                var panel = overlay.querySelector('#rp-receive-panel');
+                panel.style.background = 'linear-gradient(180deg,#e0d8d8 0%,#ccc 100%)';
+
+                // 更新弹窗为已领取状态（领取后不再显示退回按钮）
+                panel.innerHTML =
+                    '<div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#ffd700 20%,#ffd700 80%,transparent);"></div>' +
+                    '<div style="padding:30px 16px 20px;display:flex;flex-direction:column;align-items:center;flex:1;justify-content:center;">' +
+                        '<div style="width:48px;height:48px;border-radius:50%;background:var(--accent-color,#b8a9c9);border:2px solid rgba(255,215,0,0.5);margin-bottom:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;">' +
+                            '<i class="fas fa-heart"></i>' +
+                        '</div>' +
+                        '<div style="font-size:13px;color:rgba(255,255,255,0.9);margin-bottom:6px;">' + senderName + ' 发来的红包</div>' +
+                        '<div style="font-size:18px;font-weight:700;color:#ffd700;">' + record.message + '</div>' +
+                        '<div style="font-size:24px;font-weight:700;color:#c4453c;margin-top:8px;">&yen;' + fmt(record.amount) + '</div>' +
+                    '</div>' +
+                    '<div style="padding:20px 20px 30px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#ccc;">' +
+                        '<button style="width:60px;height:60px;border-radius:50%;background:#ddd;color:#999;font-size:22px;font-weight:700;border:none;box-shadow:none;cursor:default;">已领取</button>' +
+                    '</div>';
+
+                // 播放声音
+                if (typeof window.playSound === 'function') window.playSound('message');
+
+                // 通知
+                if (typeof window.showNotification === 'function') window.showNotification('红包已领取 &yen;' + fmt(record.amount), 'success');
+
+                // 收取方（我方）发送已领取样式的红包卡片
+                if (typeof addMessage === 'function') {
+                    addMessage({
+                        id: 'rp_recv_card_' + Date.now(),
+                        sender: 'user',
+                        text: record.message || '恭喜发财',
+                        timestamp: new Date(),
+                        status: 'sent',
+                        type: 'red-packet',
+                        redPacket: record
+                    });
+                }
+
+                // 刷新聊天消息列表（触发重新渲染以更新卡片状态）
+                if (typeof renderMessages === 'function') renderMessages();
+            };
+        }
+    };
+
+    // ========== 系统随机发红包 ==========
+
+    // 特殊金额池（单位：元，转分时 * 100）
+    var SPECIAL_AMOUNTS = [5.2, 52, 520, 5200, 13.14, 1314];
+
+    // 单日发送计数器
+    var _lastRPSendDate = '';
+    var _rpSendCountToday = 0;
+
+    window.trySystemRedPacket = function () {
+        window.initTransferData();
+
+        // 单日上限检查（5次）
+        var today = new Date().toISOString().slice(0, 10);
+        if (today !== _lastRPSendDate) {
+            _lastRPSendDate = today;
+            _rpSendCountToday = 0;
+        }
+        if (_rpSendCountToday >= 5) return false;
+
+        var festivals = getFestivals();
+        var isFestival = festivals.length > 0;
+        var festival = isFestival ? festivals[0] : null;
+
+        // 触发概率：平日 5%，节日 80%
+        var chance = isFestival ? 0.8 : 0.05;
+        if (Math.random() > chance) return false;
+
+        // 决定金额：节日90% / 平日40% 使用特殊金额
+        var useSpecial = Math.random() < (isFestival ? 0.9 : 0.4);
+        var amount;
+        if (useSpecial) {
+            var specialYuan = SPECIAL_AMOUNTS[Math.floor(Math.random() * SPECIAL_AMOUNTS.length)];
+            amount = Math.round(specialYuan * 100); // 转为分
+        } else {
+            // 80%在0-200元内随机，20%在0-余额内随机
+            var maxBalance = Math.floor(transferData.systemBalance / 100); // 余额（元）
+            if (maxBalance <= 0) return false;
+            if (Math.random() < 0.8) {
+                var max200 = Math.min(200, maxBalance);
+                amount = Math.floor(Math.random() * (max200 * 100)) + 1; // 0.01~200元
+            } else {
+                amount = Math.floor(Math.random() * transferData.systemBalance) + 1;
+            }
+        }
+
+        // 检查系统余额
+        if (transferData.systemBalance < amount) return false;
+
+        // 扣除系统余额
+        transferData.systemBalance -= amount;
+
+        // 留言
+        var message;
+        if (isFestival && festival) {
+            var msgs = festival.messages;
+            message = msgs[Math.floor(Math.random() * msgs.length)];
+        } else {
+            var normalMsgs = ['给你一个小红包~', '惊喜红包', '好运红包', '开心一下~', '一点心意'];
+            message = normalMsgs[Math.floor(Math.random() * normalMsgs.length)];
+        }
+
+        // 创建记录
+        var record = {
+            id: genId(),
+            from: 'system',
+            to: 'me',
+            amount: amount,
+            message: message,
+            status: 'pending',
+            createdAt: Date.now()
+        };
+        transferData.records.push(record);
+
+        // 计数
+        _rpSendCountToday++;
+
+        // 保存
+        if (typeof window.throttledSaveData === 'function') window.throttledSaveData();
+
+        // 添加红包消息到聊天
+        if (typeof addMessage === 'function') {
+            addMessage({
+                id: record.id,
+                sender: 'partner',
+                text: message,
+                timestamp: new Date(),
+         
