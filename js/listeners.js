@@ -519,6 +519,12 @@ window.syncChatSettingsUI = function() {
         const val = (prop === 'emojiMixEnabled' || prop === 'kaomojiMixEnabled') ? (settings[prop] !== false) : !!settings[prop];
         if (el) el.classList.toggle('active', val);
     }
+    /* v143：对方撤回概率回填 */
+    const recallChance = Math.max(0, Math.min(100, Number(settings.partnerRecallChance) || 0));
+    const recallSlider = document.getElementById('partner-recall-chance');
+    const recallValue = document.getElementById('partner-recall-chance-value');
+    if (recallSlider) recallSlider.value = recallChance;
+    if (recallValue) recallValue.textContent = Math.round(recallChance) + '%';
     const svSlider = document.getElementById('sound-volume-slider');
     const svVal = document.getElementById('sound-volume-value');
     if (svSlider) { svSlider.value = Math.round((settings.soundVolume || 0.15) * 100); if (svVal) svVal.textContent = svSlider.value + '%'; }
@@ -1294,6 +1300,23 @@ const systemFontStack = 'system-ui, -apple-system, sans-serif';
                     if (prop === 'pinyinCardEnabled') updatePinyinCardUI();
                     if (prop === 'waitUntilDoneEnabled') updateWaitUntilDoneUI();
                 });
+            }
+
+            /* v143：对方撤回概率滑块 */
+            const partnerRecallSlider = document.getElementById('partner-recall-chance');
+            const partnerRecallValue = document.getElementById('partner-recall-chance-value');
+            function paintPartnerRecallChance() {
+                const chance = Math.max(0, Math.min(100, Number(settings.partnerRecallChance) || 0));
+                if (partnerRecallSlider) partnerRecallSlider.value = chance;
+                if (partnerRecallValue) partnerRecallValue.textContent = Math.round(chance) + '%';
+            }
+            paintPartnerRecallChance();
+            if (partnerRecallSlider) {
+                partnerRecallSlider.addEventListener('input', (e) => {
+                    settings.partnerRecallChance = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+                    if (partnerRecallValue) partnerRecallValue.textContent = settings.partnerRecallChance + '%';
+                });
+                partnerRecallSlider.addEventListener('change', throttledSaveData);
             }
 
             const soundVolSlider = document.getElementById('sound-volume-slider');

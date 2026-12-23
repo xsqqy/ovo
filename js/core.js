@@ -230,6 +230,8 @@ autoSendSkipChance: 0,
         pinyinCardChance: 30,
         callChance: 25,
         enterKeySendEnabled: false,
+        /* v143：对方撤回消息概率（0–100），只在发送后 2 分钟内生效 */
+        partnerRecallChance: 0,
         pinyinCardEnabled: false,
         pinyinCardMin: 2,
         pinyinCardMax: 3,
@@ -1936,6 +1938,36 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef, tsFlags) {
         return fragment;
     }
 
+    /* v143：对方撤回后不再画气泡，只在聊天中间留一行可点的小字。
+       原始内容仍保存在 msg.text / image / voice 里，点开 notice 即可查看。 */
+    if (msg.recalled) {
+        var recallName = String(
+            (msg.sender && msg.sender !== 'user' && msg.sender !== 'system')
+                ? ((settings && settings.partnerName) || msg.sender)
+                : ((settings && settings.partnerName) || '对方')
+        ).trim() || '对方';
+        var recallEl = document.createElement('div');
+        recallEl.className = 'system-message recall-message';
+        recallEl.dataset.recallId = msg.id;
+        recallEl.setAttribute('role', 'button');
+        recallEl.tabIndex = 0;
+        recallEl.title = '点击查看撤回内容';
+        recallEl.textContent = recallName + '撤回了一条消息';
+        var openRecall = function () {
+            if (typeof window.openRecallDetail === 'function') window.openRecallDetail(msg.id);
+        };
+        recallEl.addEventListener('click', openRecall);
+        recallEl.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openRecall();
+            }
+        });
+        fragment.appendChild(recallEl);
+        lastSenderRef.current = 'system';
+        return fragment;
+    }
+
     let tsMode = settings.timestampPosition || 'bubbleBelow';
     let tsFilter = settings.timestampFilter || 'all';
     /* 兼容旧版本：first / last 以前是独立“位置”，现在改成叠加在任意位置上的显示范围 */
@@ -2520,6 +2552,14 @@ const addMessage = (message) => {
     const prevMsg = messages.length > 0 ? messages[messages.length - 1] : null;
     messages.push(message);
 
+    /* v143：对方消息写入后按设置概率安排一次撤回，必须在发送后 2 分钟内触发。
+       具体计时和撤回状态由 js/features/partner-recall.js 接管。 */
+    try {
+        if (typeof window.ovoSchedulePartnerRecall === 'function') {
+            window.ovoSchedulePartnerRecall(message);
+        }
+    } catch (e) { }
+
     /* v103：先同步进日记（同步落 AppStore 内存 + IDB），再走 500ms 防抖的完整保存 */
     try { _ovoJournalTail(); } catch (e) {}
     
@@ -2630,6 +2670,7 @@ const addMessage = (message) => {
 
         /* 给问卷等新模块用的钩子 */
         window.__ovoAddMessage = addMessage;
+        window.ovoGetMessages = function () { return messages; };
         window.__ovoRender = function (keep) { renderMessages(!!keep); };
         window.__ovoSave = function () { try { throttledSaveData(); } catch (e) {} };
 
