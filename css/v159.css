@@ -1,0 +1,87 @@
+/* ============================================================
+   v159 · 桌面组件样式：自定义背景图 / 透明度 / 文字颜色
+   ------------------------------------------------------------
+   背景图走独立层（::before + 负 z-index），只调这一层的不透明度，
+   文字和图标永远盖在图片上面，不会一起变淡。
+   ============================================================ */
+.oq-w-bgimg {
+    position: relative;
+    isolation: isolate;
+}
+
+.oq-w-bgimg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--oq-w-bgimg);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-radius: inherit;
+    opacity: var(--oq-w-bgimg-op, 1);
+    pointer-events: none;
+}
+
+/* 样式面板新增控件 */
+.oq-wedit-card {
+    max-height: 78vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.oq-wedit-colorreset {
+    border: 1px solid rgba(0, 0, 0, .08);
+    background: #fff;
+    color: #6c6c74;
+    font-size: 11.5px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    line-height: 1.2;
+}
+
+.oq-wedit-imgbtn {
+    flex: 1;
+    min-height: 32px;
+    border: 1px solid rgba(0, 0, 0, .1);
+    border-radius: 9px;
+    background: #fff;
+    color: #3b3b46;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.oq-wedit-imgclear {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid rgba(0, 0, 0, .08);
+    border-radius: 9px;
+    background: rgba(0, 0, 0, .035);
+    color: #6c6c74;
+    font-size: 12px;
+}
+
+.oq-wedit-imgclear:disabled {
+    opacity: .4;
+}
+
+.oq-wedit-op {
+    width: 100%;
+    height: 26px;
+    margin: 2px 0 0;
+    accent-color: #5b5be0;
+}
+
+.oq-wedit-opval {
+    font-style: normal;
+    color: #3b3b46;
+    font-weight: 600;
+    margin-left: 2px;
+}
+
+.oq-wedit-hint {
+    margin-top: 6px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #9a9aa2;
+}
