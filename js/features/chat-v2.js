@@ -242,26 +242,27 @@
             if (isNight) document.documentElement.setAttribute('data-chat-night', '1');
             else document.documentElement.removeAttribute('data-chat-night');
 
-            /* 夜间时把常用文字/图标色直接落在行内 important 上：
-               用户如果另外写了气泡 CSS，后加载的 !important 也压不掉行内 important，
-               避免出现“只有底部图标进入夜间”的半套夜间。 */
+            /* 夜间只用行内 !important 锁文字和图标色；背景不在这里写死。
+               自定义的蓝色 / 图片由 v135 的暗色叠加层保留色相、只压暗，
+               不再整块替换成固定黑色。 */
             var nightTargets = {
-                '#chat-container': ['background-color:#0E0E11', 'background-image:none', 'color:#EDEAF2'],
-                '.main-chat-area': ['background-color:#0E0E11', 'background-image:none'],
-                '.header': ['background:#141418', 'background-image:none', 'border-bottom:1px solid rgba(255,255,255,.08)', 'box-shadow:none', 'color:#EDEAF2'],
-                '.c2-top': ['background:transparent', 'background-image:none', 'color:#EDEAF2'],
+                '#chat-container': ['color:#EDEAF2'],
+                '.main-chat-area': ['color:#EDEAF2'],
+                '.header': ['color:#EDEAF2'],
+                '.c2-top': ['color:#EDEAF2'],
                 '#c2-name': ['color:#EDEAF2'],
                 '#c2-back': ['color:#EDEAF2'],
                 '#c2-more': ['color:#EDEAF2'],
-                '.input-area-wrapper': ['background:#0E0E11', 'background-image:none', 'border-top-color:rgba(255,255,255,.08)', 'color:#EDEAF2'],
-                '.input-area': ['background:#1A191F', 'border-color:#2A2831', 'color:#EDEAF2'],
+                '.input-area-wrapper': ['color:#EDEAF2', 'border-top-color:rgba(255,255,255,.08)'],
+                '.input-area': ['color:#EDEAF2', 'border-color:var(--vx-input-bc,#2A2831)'],
                 '#message-input': ['background:transparent', 'color:#EDEAF2'],
-                '#send-btn': ['background:#2A2830', 'color:#EDEAF2', 'border-radius:999px'],
-                '#collapse-expand-btn': ['background:#26242C', 'color:#CFC9D8'],
-                '#attachment-btn': ['background:#26242C', 'color:#CFC9D8']
+                '#send-btn': ['color:#EDEAF2', 'border-radius:999px'],
+                '#collapse-expand-btn': ['color:#CFC9D8', 'background:transparent'],
+                '#attachment-btn': ['color:#CFC9D8', 'background:transparent']
             };
             delete nightTargets['#surprise'];
-            var applyImportant = function (el, decls) {                if (!el || !el.style) return;
+            var applyImportant = function (el, decls) {
+                if (!el || !el.style) return;
                 decls.forEach(function (decl) {
                     var i = decl.indexOf(':');
                     if (i < 0) return;
@@ -269,9 +270,10 @@
                 });
             };
             var undoImportant = function () {
+                /* 同时清掉旧版 v134 曾写入的固定背景，避免升级后残留 */
                 var map = {
                     '#chat-container': ['background-color', 'background-image', 'color'],
-                    '.main-chat-area': ['background-color', 'background-image'],
+                    '.main-chat-area': ['background-color', 'background-image', 'color'],
                     '.header': ['background', 'background-image', 'border-bottom', 'box-shadow', 'color'],
                     '.c2-top': ['background', 'background-image', 'color'],
                     '#c2-name': ['color'],
@@ -298,13 +300,10 @@
                     });
                 });
                 Array.prototype.forEach.call(document.querySelectorAll('#send-btn svg, #c2-back svg, #c2-more svg, #collapse-expand-btn svg, #attachment-btn svg'), function (svg) {
-                    svg.style.setProperty('stroke', '#EDEAF2', 'important');
-                    svg.style.setProperty('color', '#EDEAF2', 'important');
+                    svg.style.setProperty('stroke', 'currentColor', 'important');
+                    svg.style.removeProperty('color');
                 });
                 Array.prototype.forEach.call(document.querySelectorAll('.message-sent, .message-received'), function (b) {
-                    b.style.setProperty('background', '#2A2434', 'important');
-                    b.style.setProperty('background-color', '#2A2434', 'important');
-                    b.style.setProperty('border-color', '#2A2434', 'important');
                     b.style.setProperty('color', '#E8E3EF', 'important');
                 });
             } else {
@@ -314,7 +313,7 @@
                     svg.style.removeProperty('color');
                 });
                 Array.prototype.forEach.call(document.querySelectorAll('.message-sent, .message-received'), function (b) {
-                    ['background', 'background-color', 'border-color', 'color'].forEach(function (prop) { b.style.removeProperty(prop); });
+                    ['color'].forEach(function (prop) { b.style.removeProperty(prop); });
                 });
             }
 

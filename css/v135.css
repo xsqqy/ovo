@@ -1,0 +1,213 @@
+/* ============================================================
+   v135 · 夜间保留自定义色相 + 键盘弹起时顶栏/底栏同时可见
+   ============================================================ */
+
+/* ---------- 1. 夜间不再整块换成固定黑色 ----------
+   做法：保留主题变量里的原始背景色 / 背景图，在上面叠一层
+   rgba(0,0,0,.72) 的暗色。白色 → 深灰，蓝色 → 暗蓝，
+   图片 → 暗色图片，色相不会被抹掉。 */
+html[data-chat-night="1"] body #chat-container,
+html[data-chat-night="1"] body .chat-container,
+html[data-chat-night="1"] body .main-chat-area,
+html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active) #chat-container,
+html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active) .chat-container,
+html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active) .main-chat-area {
+    background-color: var(--vx-chat-bg, #0E0E11) !important;
+    background-image: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, .72)) !important;
+}
+
+html[data-chat-night="1"] body:not(.home-active),
+html[data-chat-night="1"] body:not(.home-active)::before,
+html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active),
+html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active)::before {
+    background-color: var(--vx-chat-bg, #0E0E11) !important;
+    background-image:
+        linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, .72)),
+        var(--chat-bg-image, none) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    color: #EDEAF2 !important;
+}
+
+/* 顶栏：保留自定义纯色 / 顶图，只压暗 */
+html[data-chat-night="1"] body .header.c2-on,
+html[data-chat-night="1"] body .header,
+html[data-chat-night="1"][data-vx-theme="1"] body .header.c2-on,
+html[data-chat-night="1"][data-vx-theme="1"] body .header,
+html[data-chat-night="1"][data-vx-theme="1"][data-vx-top-img="1"] body .header.c2-on,
+html[data-chat-night="1"][data-vx-theme="1"][data-vx-top-img="1"] body .header {
+    background-color: var(--vx-top-bg, #141418) !important;
+    background-image:
+        linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, .72)),
+        var(--vx-top-img, none) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .08) !important;
+    box-shadow: none !important;
+}
+html[data-chat-night="1"] body .header .c2-top,
+html[data-chat-night="1"][data-vx-theme="1"] body .header .c2-top,
+html[data-chat-night="1"][data-vx-theme="1"][data-vx-top-img="1"] body .header .c2-top {
+    background: transparent !important;
+    background-image: none !important;
+    border-bottom-color: transparent !important;
+}
+
+/* 底部外壳：保留自定义纯色 / 底图，只压暗 */
+html[data-chat-night="1"] body .input-area-wrapper,
+html[data-chat-night="1"][data-vx-theme="1"] body .input-area-wrapper {
+    background-color: var(--vx-bot-bg, #0E0E11) !important;
+    background-image:
+        linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, .72)),
+        var(--vx-bot-img, none) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    border-top-color: rgba(255, 255, 255, .08) !important;
+}
+
+/* 输入胶囊：保留自定义背景色，只压暗 */
+html[data-chat-night="1"] body .input-area,
+html[data-chat-night="1"][data-vx-theme="1"] body .input-area {
+    background-color: var(--vx-input-bg, #1A191F) !important;
+    background-image: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, .72)) !important;
+    border-color: var(--vx-input-bc, #2A2831) !important;
+    color: #EDEAF2 !important;
+}
+
+/* 气泡：保留每一侧的自定义颜色，只压暗 */
+html[data-chat-night="1"] body .message-sent,
+html[data-chat-night="1"] body .message-received,
+html[data-chat-night="1"] body .message-sent.rounded,
+html[data-chat-night="1"] body .message-received.rounded {
+    background-color: var(--bz-sent-bg, var(--c2-bubble, #2A2434)) !important;
+    background-image: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, .72)) !important;
+    border-color: var(--bz-sent-border, var(--c2-bubble, #2A2434)) !important;
+    color: #E8E3EF !important;
+}
+html[data-chat-night="1"] body .message-received,
+html[data-chat-night="1"] body .message-received.rounded {
+    background-color: var(--bz-recv-bg, var(--c2-bubble, #2A2434)) !important;
+    border-color: var(--bz-recv-border, var(--c2-bubble, #2A2434)) !important;
+}
+html[data-chat-night="1"] body .message-sent div,
+html[data-chat-night="1"] body .message-received div,
+html[data-chat-night="1"] body .message-sent a,
+html[data-chat-night="1"] body .message-received a {
+    color: #E8E3EF !important;
+}
+
+/* 发送键 / 底部图标：背景保留主题色，图标保留主题色，只压暗背景 */
+html[data-chat-night="1"] body #send-btn {
+    background-color: var(--vx-send-bgc, #2A2830) !important;
+    background-image: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, .72)) !important;
+    color: #EDEAF2 !important;
+    border-radius: 999px !important;
+}
+html[data-chat-night="1"] body #send-btn i,
+html[data-chat-night="1"] body #send-btn svg,
+html[data-chat-night="1"] body #send-btn .fa-paper-plane {
+    color: #EDEAF2 !important;
+    stroke: currentColor !important;
+    fill: currentColor !important;
+}
+
+html[data-chat-night="1"] body #collapse-expand-btn,
+html[data-chat-night="1"] body #attachment-btn,
+html[data-chat-night="1"] body #combo-btn,
+html[data-chat-night="1"] body #continue-btn,
+html[data-chat-night="1"] body #batch-btn {
+    background: transparent !important;
+    color: #CFC9D8 !important;
+}
+html[data-chat-night="1"] body #attachment-btn {
+    color: #CFC9D8 !important;
+}
+html[data-chat-night="1"] body #collapse-expand-btn svg,
+html[data-chat-night="1"] body #attachment-btn svg,
+html[data-chat-night="1"] body #combo-btn svg,
+html[data-chat-night="1"] body #continue-btn svg,
+html[data-chat-night="1"] body #batch-btn svg {
+    stroke: currentColor !important;
+    color: currentColor !important;
+}
+
+/* 顶栏文字 / 图标：仍然保证夜间可读；自定义颜色能取到就取 */
+html[data-chat-night="1"] body #c2-name {
+    color: #EDEAF2 !important;
+}
+html[data-chat-night="1"] body #c2-back {
+    color: #EDEAF2 !important;
+}
+html[data-chat-night="1"] body #c2-more {
+    color: #EDEAF2 !important;
+}
+html[data-chat-night="1"] body #c2-back svg,
+html[data-chat-night="1"] body #c2-more svg {
+    stroke: currentColor !important;
+    color: currentColor !important;
+    fill: currentColor !important;
+}
+
+/* 时间分隔 / 日期胶囊 / 引用条：夜间保持低存在感 */
+html[data-chat-night="1"] body .date-divider span,
+html[data-chat-night="1"] body .time-separator {
+    background-color: rgba(255, 255, 255, .10) !important;
+    color: #B9B3C6 !important;
+}
+html[data-chat-night="1"] body .reply-indicator {
+    background: rgba(255, 255, 255, .07) !important;
+    color: #D9D3E3 !important;
+    border-left-color: rgba(255, 255, 255, .18) !important;
+}
+html[data-chat-night="1"] body .c2-actionfloat {
+    background: rgba(26, 25, 31, .96) !important;
+    border-color: rgba(255, 255, 255, .08) !important;
+}
+html[data-chat-night="1"] body .c2-actionfloat .meta-action-btn {
+    color: #D9D3E3 !important;
+    background: #26242C !important;
+}
+
+/* ---------- 2. 键盘弹起：顶栏和底栏都留在可视区 ----------
+   iOS 键盘弹起时 visualViewport.offsetTop 可能大于 0；
+   壳子顶边跟着 offsetTop 移动，高度用可视区高度，输入区绝对贴壳子底。
+   这样顶栏不会被推到屏幕上方，底栏也不会跑到键盘下面。 */
+html[data-kb="open"] body {
+    top: var(--kb-top, 0px) !important;
+    bottom: auto !important;
+    height: var(--app-height, 100dvh) !important;
+    min-height: 0 !important;
+    max-height: var(--app-height, 100dvh) !important;
+    overflow: hidden !important;
+}
+html[data-kb="open"] .header {
+    position: relative !important;
+    top: auto !important;
+    flex: 0 0 auto !important;
+    z-index: 80 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+}
+html[data-kb="open"] .main-chat-area {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html[data-kb="open"] .input-area-wrapper {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    padding-bottom: 4px !important;
+}
+html[data-kb="open"] #chat-container {
+    padding-bottom: 8px !important;
+}
+
+
+
+

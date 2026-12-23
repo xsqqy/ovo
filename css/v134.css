@@ -213,16 +213,6 @@ html[data-chat-night="1"][data-vx-theme="1"] body:not(.home-active)::before {
     color: #EDEAF2 !important;
 }
 
-/* 夜间把气泡主题变量也压成夜间色：有些气泡美化直接用 --bz-* 变量，
-   只覆盖 .message 的 background 会被后写入的自定义 CSS 抢回去。 */
-html[data-chat-night="1"] body {
-    --bz-sent-bg: #2A2434 !important;
-    --bz-sent-border: #2A2434 !important;
-    --bz-sent-text: #E8E3EF !important;
-    --bz-recv-bg: #2A2434 !important;
-    --bz-recv-border: #2A2434 !important;
-    --bz-recv-text: #E8E3EF !important;
-}
 html[data-chat-night="1"] body .header,
 html[data-chat-night="1"] body .header .c2-top {
     color: #EDEAF2 !important;
