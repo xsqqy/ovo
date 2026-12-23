@@ -1,0 +1,156 @@
+/* ============================================================
+   v147 · 底部长按多选删除
+   ============================================================ */
+
+/* 长按浮条里的「多选」入口 */
+.c2-actionfloat .c2-multi-select {
+    height: 34px;
+    padding: 0 9px 0 11px;
+    margin-left: 2px;
+    border: 0;
+    border-left: 1px solid rgba(60, 45, 80, .12);
+    border-radius: 0 999px 999px 0;
+    background: transparent;
+    color: #6F6879;
+    font-family: var(--font-family);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: .3px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+html[data-chat-night="1"] .c2-actionfloat .c2-multi-select {
+    color: #D9D3E3;
+    border-left-color: rgba(255, 255, 255, .12);
+}
+
+/* 批量删除模式：左侧消息向右让出勾选位，右侧消息向左让出勾选位；
+   勾选圈始终贴在屏幕内侧留白，不压头像、也不会把头像裁出屏幕 */
+body.batch-delete-mode .message-wrapper {
+    position: relative;
+    transition: transform .24s ease;
+}
+body.batch-delete-mode .message-wrapper.received {
+    transform: translateX(22px);
+}
+body.batch-delete-mode .message-wrapper.sent {
+    transform: translateX(-22px);
+}
+body.batch-delete-mode .message-wrapper::before {
+    content: "";
+    position: absolute;
+    left: -22px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(28, 28, 30, .28);
+    background: rgba(255, 255, 255, .86);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    box-sizing: border-box;
+    z-index: 6;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+body.batch-delete-mode .message-wrapper.sent::before {
+    left: auto;
+    right: -22px;
+}
+body.batch-delete-mode .message-wrapper.selected::before {
+    content: "✓";
+    border-color: #1C1C1E;
+    background: #1C1C1E;
+    transform: scale(1.06);
+}
+body.batch-delete-mode .message-wrapper.selected .message {
+    box-shadow: 0 0 0 2px rgba(28, 28, 30, .28), 0 4px 14px rgba(0, 0, 0, .08);
+}
+html[data-chat-night="1"] body.batch-delete-mode .message-wrapper::before {
+    border-color: rgba(237, 234, 242, .32);
+    background: rgba(28, 28, 30, .88);
+    color: #1C1C1E;
+}
+html[data-chat-night="1"] body.batch-delete-mode .message-wrapper.selected::before {
+    border-color: #EDEAF2;
+    background: #EDEAF2;
+    color: #1C1C1E;
+}
+html[data-chat-night="1"] body.batch-delete-mode .message-wrapper.selected .message {
+    box-shadow: 0 0 0 2px rgba(237, 234, 242, .30), 0 4px 14px rgba(0, 0, 0, .18);
+}
+
+/* 底部操作条 */
+.batch-delete-actions {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
+    transform: translateX(-50%) translateY(16px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 218px;
+    padding: 7px 9px 7px 15px;
+    border: 1px solid rgba(28, 28, 30, .10);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 12px 34px rgba(40, 30, 55, .16);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    color: #1C1C1E;
+    font-family: var(--font-family);
+    z-index: 4000;
+    animation: ovoBatchDeleteUp .24s cubic-bezier(.2, .8, .25, 1) forwards;
+}
+@keyframes ovoBatchDeleteUp {
+    to { transform: translateX(-50%) translateY(0); }
+}
+html[data-chat-night="1"] .batch-delete-actions {
+    background: rgba(28, 28, 30, .96);
+    border-color: rgba(255, 255, 255, .10);
+    color: #EDEAF2;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .34);
+}
+.batch-delete-count {
+    flex: 1;
+    min-width: 74px;
+    padding-right: 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: .2px;
+    white-space: nowrap;
+    opacity: .72;
+}
+.batch-delete-cancel,
+.batch-delete-confirm {
+    height: 34px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 999px;
+    font-family: var(--font-family);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .2px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.batch-delete-cancel {
+    background: transparent;
+    color: inherit;
+    opacity: .7;
+}
+.batch-delete-confirm {
+    background: #1C1C1E;
+    color: #fff;
+}
+html[data-chat-night="1"] .batch-delete-confirm {
+    background: #EDEAF2;
+    color: #1C1C1E;
+}
+.batch-delete-confirm.is-disabled {
+    opacity: .32;
+    pointer-events: none;
+}

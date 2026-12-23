@@ -737,6 +737,7 @@
         floatBar = null;
     }
     function openFloat(wrapper) {
+        if (document.body.classList.contains('batch-delete-mode')) return;
         var actions = wrapper.querySelector('.message-meta-actions');
         if (!actions) return;
         closeFloat();
@@ -755,6 +756,18 @@
             });
             floatBar.appendChild(copy);
         });
+        /* v147：长按浮条末尾追加「多选」，进入批量删除 */
+        var multi = document.createElement('button');
+        multi.type = 'button';
+        multi.className = 'c2-multi-select';
+        multi.textContent = '多选';
+        multi.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (window.OVOBatchDelete) window.OVOBatchDelete.enter(wrapper.dataset.id);
+            closeFloat();
+        });
+        floatBar.appendChild(multi);
         document.body.appendChild(floatBar);
 
         var bw = floatBar.offsetWidth;
