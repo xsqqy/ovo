@@ -30,8 +30,8 @@ html[data-chat-night="1"][data-vx-theme="1"]:not([data-chat-bg="1"]) body:not(.h
 /* 顶/底补边：有些 WebView 的 fixed 底边只到可视区底部，安全区仍会露出壁纸。
    这里用根元素上的固定色带把顶栏/底栏背景再向外补 24px，并带上安全区高度；
    z-index 低于真实顶栏/底栏，不会盖住按钮，只在它们没铺满时兜底。 */
-html[data-chat-night="1"]::before,
-html[data-chat-night="1"]::after {
+html[data-chat-night="1"]:has(body:not(.home-active))::before,
+html[data-chat-night="1"]:has(body:not(.home-active))::after {
     content: "";
     position: fixed;
     left: 0;
@@ -47,12 +47,12 @@ html[data-chat-night="1"]::after {
     background-repeat: no-repeat;
 }
 
-html[data-chat-night="1"]::before {
+html[data-chat-night="1"]:has(body:not(.home-active))::before {
     top: 0;
     height: calc(env(safe-area-inset-top, 0px) + 24px);
 }
 
-html[data-chat-night="1"]::after {
+html[data-chat-night="1"]:has(body:not(.home-active))::after {
     bottom: 0;
     height: calc(env(safe-area-inset-bottom, 0px) + 24px);
     background-image:
