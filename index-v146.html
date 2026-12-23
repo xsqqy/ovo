@@ -254,7 +254,7 @@
                     } catch (e) {}
                     var chatPaint = chatCanvasPaint();
                     if (chatPaint) {
-                        if (chatPaint.sig === _lastCanvas) return;
+                        if (chatPaint.sig === _lastCanvas && root.getAttribute('data-ovo-canvas') === '1') return;
                         _lastCanvas = chatPaint.sig;
                         _lastCanvasSplash = 0;
                         root.setAttribute('data-ovo-canvas', '1');
@@ -263,7 +263,6 @@
                         root.style.setProperty('background-size', chatPaint.size, 'important');
                         root.style.setProperty('background-position', chatPaint.pos, 'important');
                         root.style.setProperty('background-repeat', chatPaint.rep, 'important');
-                        root.style.setProperty('background-attachment', 'fixed', 'important');
                         if (document.body) {
                             document.body.style.setProperty('background-color', 'transparent', 'important');
                             document.body.style.setProperty('background-image', 'none', 'important');
@@ -272,6 +271,7 @@
                         return;
                     }
                     root.removeAttribute('data-ovo-canvas');
+                    root.style.removeProperty('background-attachment');
                     if (document.body) document.body.style.removeProperty('--c2-shell-bg');
                     var info = canvasInfoForState();
                     var col = info ? info.col : '';
