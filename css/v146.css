@@ -1,0 +1,67 @@
+/* ============================================================
+   v146 · 夜间不再给顶/底贴两块底色
+   顶部美化、壁纸、底部美化直接合成在根画布；
+   顶栏/底栏只保留内容，背景由同一张画布延伸出来。
+   ============================================================ */
+
+/* v145 的两块补边彻底撤掉，避免看起来像贴上去的色块。 */
+html[data-chat-night="1"]::before,
+html[data-chat-night="1"]::after,
+html[data-chat-night="1"]:has(body:not(.home-active))::before,
+html[data-chat-night="1"]:has(body:not(.home-active))::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* 根画布已经合成顶/壁纸/底，聊天壳子全部让出画布。 */
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active) {
+    --c2-shell-bg: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+}
+
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active)::before {
+    background-color: transparent !important;
+    background-image: none !important;
+}
+
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active) #chat-container,
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active) .chat-container,
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active) .main-chat-area {
+    background-color: transparent !important;
+    background-image: none !important;
+}
+
+/* 顶栏：内容层透明，顶部美化由根画布从屏幕最上沿一路铺下来。 */
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active) .header.c2-on,
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active) .header {
+    background-color: transparent !important;
+    background-image: none !important;
+    border-bottom-color: rgba(255, 255, 255, .07) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active) .header .c2-top {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+}
+
+/* 底栏：内容层透明，底部美化由根画布一直铺到屏幕最下沿/Home 指示条。 */
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active) .input-area-wrapper {
+    background-color: transparent !important;
+    background-image: none !important;
+    border-top-color: rgba(255, 255, 255, .07) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* 输入胶囊仍是独立控件，不跟着画布透明。 */
+html[data-chat-night="1"][data-ovo-canvas="1"] body:not(.home-active) .input-area {
+    background-color: #242426 !important;
+    background-image: none !important;
+    border-color: #303033 !important;
+}

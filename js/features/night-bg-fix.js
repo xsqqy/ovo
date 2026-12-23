@@ -14,14 +14,25 @@
 
   function isWallpaperNight() {
     var html = document.documentElement;
+    var body = document.body;
     return html.getAttribute('data-chat-night') === '1'
-      && html.getAttribute('data-chat-bg') === '1';
+      && html.getAttribute('data-chat-bg') === '1'
+      && !!body
+      && !body.classList.contains('home-active');
   }
 
   function apply() {
     raf = 0;
     var html = document.documentElement;
     if (!html) return;
+
+    /* v146：夜间聊天的背景已经由根画布统一合成（顶部美化 + 壁纸 + 底部美化），
+       这里不再把 html 上的背景摘掉，否则会把根画布刚写进去的合成图抹成 none。 */
+    if (html.getAttribute('data-ovo-canvas') === '1') {
+      savedHtmlBg = null;
+      html.removeAttribute('data-night-bg-fix');
+      return;
+    }
 
     if (!isWallpaperNight()) {
       html.removeAttribute('data-night-bg-fix');

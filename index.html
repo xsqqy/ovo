@@ -190,6 +190,53 @@
                 } catch (e) {}
                 return null;
             }
+            /* v146：夜间聊天不再给顶/底贴色块，而是把「顶部美化 + 壁纸 + 底部美化」
+               直接合成到根画布上。根画布是 iOS 上唯一能铺进 XR 底部系统带的层，
+               顶栏/底栏只留内容，不再各自铺一块背景。 */
+            function chatCanvasPaint() {
+                try {
+                    if (!document.body || document.body.classList.contains('home-active')) return null;
+                    if (root.getAttribute('data-chat-night') !== '1') return null;
+                    var openPage = document.querySelector('.modal.ovo-page[style*="display: flex"], .modal.ovo-page[style*="display:flex"]');
+                    if (openPage && openPage.offsetParent !== null) return null;
+                    var splash = document.getElementById('splash-declaration');
+                    if (splash && splash.style.display !== 'none' && getComputedStyle(splash).display !== 'none') return null;
+                    var header = document.querySelector('.header');
+                    var footer = document.querySelector('.input-area-wrapper');
+                    if (!header || !footer) return null;
+                    var hb = Math.max(0, Math.round(header.getBoundingClientRect().bottom));
+                    var standalone = root.getAttribute('data-standalone') === '1';
+                    var screenH = Math.max(
+                        window.innerHeight || 0,
+                        document.documentElement.clientHeight || 0,
+                        standalone ? ((window.screen && window.screen.height) || 0) : 0
+                    );
+                    var ft = Math.max(0, Math.round(footer.getBoundingClientRect().top));
+                    var bf = Math.max(0, Math.round(screenH - ft));
+                    var cs = getComputedStyle(root);
+                    var topImg = (cs.getPropertyValue('--vx-top-img') || 'none').trim() || 'none';
+                    var botImg = (cs.getPropertyValue('--vx-bot-img') || 'none').trim() || 'none';
+                    var wall = (cs.getPropertyValue('--chat-bg-image') || 'none').trim() || 'none';
+                    var t = Math.max(1, hb) + 'px';
+                    var b = Math.max(1, bf) + 'px';
+                    var topTint = 'linear-gradient(rgba(18,18,20,.72),rgba(18,18,20,.72))';
+                    var botTint = 'linear-gradient(rgba(18,18,20,.72),rgba(18,18,20,.72))';
+                    var chrome = 'linear-gradient(#1C1C1E,#1C1C1E)';
+                    var wallTint = 'linear-gradient(rgba(18,18,20,.66),rgba(18,18,20,.66))';
+                    return {
+                        col: '#1C1C1E',
+                        img: [topTint, topImg, chrome, botTint, botImg, chrome, wallTint, wall].join(', '),
+                        size: ['100% ' + t, '100% ' + t, '100% ' + t,
+                               '100% ' + b, '100% ' + b, '100% ' + b,
+                               '100% 100%', '100% 100%'].join(', '),
+                        pos: ['center top', 'center top', 'center top',
+                              'center bottom', 'center bottom', 'center bottom',
+                              'center center', 'center center'].join(', '),
+                        rep: 'no-repeat',
+                        sig: 'chat|' + t + '|' + b + '|' + topImg + '|' + botImg + '|' + wall
+                    };
+                } catch (e) { return null; }
+            }
             function applyCanvas() {
                 try {
                     /* 首页背景只要写了自定义值（颜色预设/渐变/照片），就标记 data-lg-photo=1，
@@ -205,6 +252,28 @@
                             }
                         }
                     } catch (e) {}
+                    var chatPaint = chatCanvasPaint();
+                    if (chatPaint) {
+                        if (chatPaint.sig === _lastCanvas && root.getAttribute('data-ovo-canvas') === '1') return;
+                        _lastCanvas = chatPaint.sig;
+                        _lastCanvasSplash = 0;
+                        root.setAttribute('data-ovo-canvas', '1');
+                        root.style.setProperty('background-color', chatPaint.col, 'important');
+                        root.style.setProperty('background-image', chatPaint.img, 'important');
+                        root.style.setProperty('background-size', chatPaint.size, 'important');
+                        root.style.setProperty('background-position', chatPaint.pos, 'important');
+                        root.style.setProperty('background-repeat', chatPaint.rep, 'important');
+                        root.style.setProperty('background-attachment', 'fixed', 'important');
+                        if (document.body) {
+                            document.body.style.setProperty('background-color', 'transparent', 'important');
+                            document.body.style.setProperty('background-image', 'none', 'important');
+                            document.body.style.setProperty('--c2-shell-bg', 'transparent', 'important');
+                        }
+                        return;
+                    }
+                    root.removeAttribute('data-ovo-canvas');
+                    root.style.removeProperty('background-attachment');
+                    if (document.body) document.body.style.removeProperty('--c2-shell-bg');
                     var info = canvasInfoForState();
                     var col = info ? info.col : '';
                     var img = info ? info.img : '';
@@ -446,7 +515,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v145.css?v=20261223v145">
+    <link rel="stylesheet" href="css/bundle-v146.css?v=20261223v146">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3115,7 +3184,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v145 · v145</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v146 · v146</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -5671,11 +5740,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v145.js?v=20261223v145">
+    <link rel="preload" as="script" href="js/bundle-v146.js?v=20261223v146">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v145.js"];
+            var files = ["js/bundle-v146.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5687,7 +5756,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261223v145';
+                    el.src = f + '?v=20261223v146';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5727,7 +5796,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261223v145';
+    var BUILD = '20261223v146';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
