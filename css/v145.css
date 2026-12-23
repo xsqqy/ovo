@@ -1,0 +1,122 @@
+/* ============================================================
+   v145 · 夜间顶/底改为炭黑不透明铺满
+   - 不再用透明顶/底去透出页面背景，避免半透明观感
+   - 顶栏、底栏各自使用不透明炭黑，并覆盖刘海/底部安全区
+   - 无自定义壁纸时聊天区为深炭黑；有壁纸时壁纸仍保留，顶/底为独立炭黑栏
+   ============================================================ */
+
+html[data-chat-night="1"] {
+    --ovo-night-chrome: #1C1C1E;
+    --ovo-night-page: #141416;
+    --ovo-night-input: #242426;
+}
+
+/* ---------- 1. 无自定义聊天壁纸：深炭黑，不用纯黑 ---------- */
+html[data-chat-night="1"]:not([data-chat-bg="1"]) {
+    background-color: var(--ovo-night-page) !important;
+    background-image: none !important;
+}
+
+html[data-chat-night="1"]:not([data-chat-bg="1"]) body:not(.home-active),
+html[data-chat-night="1"]:not([data-chat-bg="1"]) body:not(.home-active)::before,
+html[data-chat-night="1"][data-vx-theme="1"]:not([data-chat-bg="1"]) body:not(.home-active) #chat-container,
+html[data-chat-night="1"][data-vx-theme="1"]:not([data-chat-bg="1"]) body:not(.home-active) .chat-container,
+html[data-chat-night="1"][data-vx-theme="1"]:not([data-chat-bg="1"]) body:not(.home-active) .main-chat-area {
+    --c2-shell-bg: var(--ovo-night-page) !important;
+    background-color: var(--ovo-night-page) !important;
+    background-image: none !important;
+}
+
+/* 顶/底补边：有些 WebView 的 fixed 底边只到可视区底部，安全区仍会露出壁纸。
+   这里用根元素上的固定色带把顶栏/底栏背景再向外补 24px，并带上安全区高度；
+   z-index 低于真实顶栏/底栏，不会盖住按钮，只在它们没铺满时兜底。 */
+html[data-chat-night="1"]::before,
+html[data-chat-night="1"]::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 70;
+    pointer-events: none;
+    background-color: var(--ovo-night-chrome);
+    background-image:
+        linear-gradient(rgba(18, 18, 20, .68), rgba(18, 18, 20, .68)),
+        var(--vx-top-img, none);
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+}
+
+html[data-chat-night="1"]::before {
+    top: 0;
+    height: calc(env(safe-area-inset-top, 0px) + 24px);
+}
+
+html[data-chat-night="1"]::after {
+    bottom: 0;
+    height: calc(env(safe-area-inset-bottom, 0px) + 24px);
+    background-image:
+        linear-gradient(rgba(18, 18, 20, .68), rgba(18, 18, 20, .68)),
+        var(--vx-bot-img, none);
+}
+
+/* ---------- 2. 顶栏：不透明炭黑，背景铺到状态栏/刘海区域 ---------- */
+html[data-chat-night="1"] body:not(.home-active) .header.c2-on,
+html[data-chat-night="1"] body:not(.home-active) .header {
+    background-color: var(--ovo-night-chrome) !important;
+    background-image:
+        linear-gradient(rgba(18, 18, 20, .68), rgba(18, 18, 20, .68)),
+        var(--vx-top-img, none) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    border-bottom-color: rgba(255, 255, 255, .07) !important;
+    box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 0 var(--ovo-night-chrome) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* ---------- 3. 底栏：不透明炭黑，背景铺到底部安全区/Home 指示条 ---------- */
+html[data-chat-night="1"] body:not(.home-active) .input-area-wrapper {
+    background-color: var(--ovo-night-chrome) !important;
+    background-image:
+        linear-gradient(rgba(18, 18, 20, .68), rgba(18, 18, 20, .68)),
+        var(--vx-bot-img, none) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    border-top-color: rgba(255, 255, 255, .07) !important;
+    box-shadow: 0 env(safe-area-inset-bottom, 0px) 0 0 var(--ovo-night-chrome) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* ---------- 4. 输入胶囊：中性炭灰，去掉淡蓝紫底 ---------- */
+html[data-chat-night="1"] body:not(.home-active) .input-area {
+    background-color: var(--ovo-night-input) !important;
+    background-image: none !important;
+    border-color: #303033 !important;
+}
+
+/* ---------- 5. 自定义壁纸：压暗层也改成炭黑，不再用纯黑 ---------- */
+html[data-chat-night="1"][data-chat-bg="1"] body:not(.home-active)::before,
+html[data-chat-night="1"][data-chat-bg="1"][data-night-bg-fix="1"] body:not(.home-active)::before {
+    background-color: var(--ovo-night-page) !important;
+    background-image:
+        linear-gradient(rgba(18, 18, 20, .66), rgba(18, 18, 20, .66)),
+        var(--chat-bg-image, none) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* 壁纸模式下聊天容器保持透明，让壁纸继续铺过消息区。 */
+html[data-chat-night="1"][data-chat-bg="1"] body:not(.home-active) #chat-container,
+html[data-chat-night="1"][data-chat-bg="1"] body:not(.home-active) .chat-container,
+html[data-chat-night="1"][data-chat-bg="1"] body:not(.home-active) .main-chat-area,
+html[data-chat-night="1"][data-chat-bg="1"][data-night-bg-fix="1"] body:not(.home-active) #chat-container,
+html[data-chat-night="1"][data-chat-bg="1"][data-night-bg-fix="1"] body:not(.home-active) .chat-container,
+html[data-chat-night="1"][data-chat-bg="1"][data-night-bg-fix="1"] body:not(.home-active) .main-chat-area {
+    background-color: transparent !important;
+    background-image: none !important;
+}

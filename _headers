@@ -7,8 +7,8 @@
 /
   Cache-Control: no-cache, no-store, must-revalidate
 
-/css/bundle-v144.css
+/css/bundle-v145.css
   Cache-Control: public, max-age=31536000, immutable
 
-/js/bundle-v144.js
+/js/bundle-v145.js
   Cache-Control: public, max-age=31536000, immutable
