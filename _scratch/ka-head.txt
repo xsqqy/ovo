@@ -1,0 +1,128 @@
+ction () { sync(norm(inp.value)); });
+    inp.addEventListener('change', function () { sync(norm(inp.value)); });
+  }
+  window.addEventListener('load', bind);
+  window.addEventListener('ovo-settings-ready', function () { setTimeout(bind, 120); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
+  setTimeout(bind, 900);
+})();
+
+/* ===== v155：引用位置（内上 / 内下 / 外上 / 外下）——只搬 DOM，不写美化 ===== */
+(function () {
+  'use strict';
+  if (window.__ovoReplyPlacementV155) return;
+  window.__ovoReplyPlacementV155 = true;
+  var KEY = 'replyPlacement';
+  var MODES = ['inside-top', 'inside-bottom', 'outside-top', 'outside-bottom'];
+  var LEGACY = { inside: 'inside-bottom', below: 'outside-bottom', top: 'inside-top' };
+
+  function get() {
+    var raw = '';
+    try { raw = AppStore.getItem(KEY) || ''; } catch (e) { raw = ''; }
+    if (MODES.indexOf(raw) >= 0) return raw;
+    return LEGACY[raw] || 'inside-bottom';
+  }
+  function set(v) {
+    if (MODES.indexOf(v) < 0) return;
+    try { AppStore.setItem(KEY, v); } catch (e) {}
+  }
+
+  function each(fn) {
+    var cws = document.querySelectorAll('#chat-container .message-content-wrapper');
+    for (var i = 0; i < cws.length; i++) {
+      var cw = cws[i];
+      var msg = cw.querySelector('.message');
+      if (!msg) continue;
+      var ri = cw.querySelector('.reply-indicator');
+      if (!ri) continue;
+      fn(cw, msg, ri, msg.querySelector('.reply-sep'));
+    }
+  }
+
+  function place(mode) {
+    document.body.setAttribute('data-reply-pos', mode);
+    document.body.classList.toggle('reply-outside', mode.indexOf('outside') === 0);
+    each(function (cw, msg, ri, sep) {
+      ri.classList.remove('reply-below', 'reply-above', 'reply-in-top');
+      if (mode === 'inside-bottom') {
+        if (sep) msg.appendChild(sep);
+        msg.appendChild(ri);
+      } else if (mode === 'inside-top') {
+        if (sep) msg.insertBefore(sep, msg.firstChild);
+        msg.insertBefore(ri, msg.firstChild);
+        ri.classList.add('reply-in-top');
+      } else if (mode === 'outside-top') {
+        cw.insertBefore(ri, msg);
+        ri.classList.add('reply-above');
+      } else {
+        cw.insertBefore(ri, msg.nextSibling);
+        ri.classList.add('reply-below');
+      }
+    });
+  }
+
+  function paintUI() {
+    var mode = get();
+    var btns = document.querySelectorAll('.ri-pos-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      b.classList.toggle('active', (b.getAttribute('data-pos') || '') === mode);
+    }
+  }
+
+  function apply(silent) {
+    place(get());
+    if (!silent) paintUI();
+  }
+
+  var timer = null;
+  function schedule() {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; apply(true); }, 150);
+  }
+
+  function observe() {
+    try {
+      var host = document.getElementById('chat-container');
+      if (!host || host.__v155obs) return;
+      host.__v155obs = true;
+      var mo = new MutationObserver(function () {
+        if (get().indexOf('outside') === 0) schedule();
+      });
+      mo.observe(host, { childList: true, subtree: true });
+    } catch (e) {}
+  }
+
+  function choose(v) {
+    set(v);
+    apply();
+  }
+
+  function bind() {
+    var btns = document.querySelectorAll('.ri-pos-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (b.__v155) continue;
+      b.__v155 = true;
+      (function (el) {
+        el.addEventListener('click', function () {
+          choose(el.getAttribute('data-pos'));
+        });
+      })(b);
+    }
+    paintUI();
+  }
+
+  function boot() {
+    apply(true);
+    observe();
+    bind();
+    setTimeout(function () { apply(true); }, 700);
+    setTimeout(function () { apply(true); }, 1800);
+  }
+
+  window.ovoReplyPlacement = choose;
+  window.addEventListener('load', boot);
+  window.addEventListener('ovo-settings-ready', function () { setTimeout(bind, 120); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

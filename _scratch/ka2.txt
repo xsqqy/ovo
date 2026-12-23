@@ -1,0 +1,97 @@
+62;
+        if (sh >= 848) return 59;
+        if (sh >= 838) return 47;
+        if (sh >= 806) return 44;
+        if (sh >= 770) return 50;
+        return 20;
+    }
+
+    function syncSafeTop() {
+        var root = document.documentElement;
+        var v = envTopPx();
+        var extra = 0;
+        try {
+            var w = Math.round(window.innerWidth || 0);
+            var h = Math.round(window.innerHeight || 0);
+            var sh = Math.round((window.screen && window.screen.height) || 0);
+            var sw = Math.round((window.screen && window.screen.width) || 0);
+            var shortSide = Math.min(sw || 9999, sh || 9999);
+            var ua = navigator.userAgent || '';
+            var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+            var android = /Android/i.test(ua);
+            /* 只有「真的通到屏幕最顶」才兜底：竖屏且视口高度≈屏幕高度 */
+            if (h >= w && sh > 400 && h >= sh - 12 && shortSide < 500) {
+                if (ios) extra = notchFallback(sh);
+                else if (android) extra = 26;
+            }
+        } catch (e) { }
+        root.style.setProperty('--sat', Math.max(v, extra) + 'px');
+    }
+
+    function bindSafeTop() {
+        if (window.__ovoSatBound) return;
+        window.__ovoSatBound = true;
+        ['resize', 'orientationchange', 'pageshow'].forEach(function (ev) {
+            window.addEventListener(ev, function () { setTimeout(syncSafeTop, 60); }, { passive: true });
+        });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', function () { setTimeout(syncSafeTop, 120); }, { passive: true });
+        }
+    }
+
+    function boot() {
+        decorateAll();
+        watch();
+        syncAppH();
+        syncSafeTop();
+        hookAppearance();
+    }
+
+    /* ---------- 真·全屏：把 --app-h 锁成整屏高度 ---------- */
+    /* iOS Safari 里 innerHeight / 100dvh = 「工具栏以上」的小视口，页面底部会空出色带。
+       竖屏手机按物理屏幕高度取大值，壳子铺满整屏；
+       再用 --chrome-gap 记下被工具栏吃掉的高度，给底部交互元素避让。 */
+    function syncAppH() {
+        try {
+            /* 统一交给 index.html 头部的 __ovoFit（单一高度来源，避免两处互相覆盖） */
+            if (typeof window.__ovoFit === 'function') { window.__ovoFit(); return; }
+            var root = document.documentElement;
+            var h = Math.round(window.innerHeight || 0);
+            var ae = document.activeElement;
+            var editing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
+            if (editing) return;
+            var sw = Math.round((window.screen && window.screen.width) || 0);
+            var sh = Math.round((window.screen && window.screen.height) || 0);
+            if (sh > 0) h = Math.max(h, sh);
+            if (h > 320) {
+                root.style.setProperty('--app-h', h + 'px');
+                root.style.setProperty('--app-height', h + 'px');
+                root.style.setProperty('--chrome-gap', Math.max(0, h - Math.round(window.innerHeight || h)) + 'px');
+            }
+        } catch (e) { }
+    }
+
+    function bindViewport() {
+        if (window.__ovoAppHBound) return;
+        window.__ovoAppHBound = true;
+        ['resize', 'orientationchange', 'pageshow'].forEach(function (ev) {
+            window.addEventListener(ev, function () { setTimeout(syncAppH, 60); }, { passive: true });
+        });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', function () { setTimeout(syncAppH, 60); }, { passive: true });
+        }
+    }
+
+    /* ---------- 外观页：只有两级，不记 trail ----------
+       子页 → 外观首页 → 上一页（设置 / 首页）。层级固定，永远不会绕圈。 */
+    function hookAppearance() {
+        var modal = document.getElementById('appearance-modal');
+        if (!modal || modal.dataset.ovoPanelHooked === '1') return;
+        modal.dataset.ovoPanelHooked = '1';
+
+        function panelOpen() {
+            var box = document.getElementById('appearance-panel-container');
+            return !!(box && getComputedStyle(box).display !== 'none');
+        }
+
+        
