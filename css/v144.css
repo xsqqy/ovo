@@ -1,0 +1,52 @@
+/* ============================================================
+   v144 · 夜间顶/底背景连续铺满
+   - 顶部/底部不再各自压一层半透明底色，避免刘海和底部安全区透出蓝紫底
+   - 无自定义聊天壁纸时，聊天壳与状态栏/安全区统一纯黑
+   - 有自定义壁纸时，顶栏、底栏透明，让同一张壁纸一直铺到屏幕最上/最下
+   ============================================================ */
+
+/* ---------- 1. 无自定义壁纸：整块纯黑，兜住刘海与底部安全区 ---------- */
+html[data-chat-night="1"]:not([data-chat-bg="1"]) {
+    background-color: #000 !important;
+    background-image: none !important;
+}
+
+html[data-chat-night="1"]:not([data-chat-bg="1"]) body:not(.home-active),
+html[data-chat-night="1"]:not([data-chat-bg="1"]) body:not(.home-active)::before,
+html[data-chat-night="1"][data-vx-theme="1"]:not([data-chat-bg="1"]) body:not(.home-active) #chat-container,
+html[data-chat-night="1"][data-vx-theme="1"]:not([data-chat-bg="1"]) body:not(.home-active) .chat-container,
+html[data-chat-night="1"][data-vx-theme="1"]:not([data-chat-bg="1"]) body:not(.home-active) .main-chat-area {
+    /* body 有内联 background-color: var(--c2-shell-bg) !important，
+       单靠 CSS 盖不住；变量只作用在聊天态 body，避免桌面也变黑。 */
+    --c2-shell-bg: #000 !important;
+    background-color: #000 !important;
+    background-image: none !important;
+}
+
+/* ---------- 2. 顶部 / 底部统一透明，背景由整页那一层负责铺满 ---------- */
+/* 不再给顶栏和底栏单独铺半透明白/蓝，否则底下的页面颜色会从 alpha 里透出来。 */
+html[data-chat-night="1"] body:not(.home-active) .header.c2-on,
+html[data-chat-night="1"] body:not(.home-active) .header,
+html[data-chat-night="1"] body:not(.home-active) .input-area-wrapper {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* 顶栏/底栏的分割线保留一点点，但不参与背景铺色。 */
+html[data-chat-night="1"] body:not(.home-active) .header.c2-on,
+html[data-chat-night="1"] body:not(.home-active) .header {
+    border-bottom-color: rgba(255, 255, 255, .06) !important;
+}
+html[data-chat-night="1"] body:not(.home-active) .input-area-wrapper {
+    border-top-color: rgba(255, 255, 255, .06) !important;
+}
+
+/* ---------- 3. 输入胶囊去掉淡紫底，夜间用中性深灰 ---------- */
+html[data-chat-night="1"] body:not(.home-active) .input-area {
+    background-color: #141414 !important;
+    background-image: none !important;
+    border-color: #2A2A2A !important;
+}
