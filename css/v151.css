@@ -1,0 +1,356 @@
+/* ============================================================
+   v151
+   1) 输入区按钮：彻底清掉描边 / 外圈 / 焦点环，只留图标与点击
+   2) 引用：名称 + 消息强制同一行，名称完整，超出直接裁切（不省略号）
+   3) 长按浮条：整块微圆角矩形，功能之间无分割线
+   4) 多选：顶部整宽计数条 + 底部整宽操作条 + 全部勾选圈统一在最左
+   ============================================================ */
+
+/* ---------- 1. 输入区按钮：不留任何环 ---------- */
+html body #send-btn,
+html body #attachment-btn,
+html body #collapse-expand-btn,
+html body .input-area .input-btn,
+html body .input-area button,
+html body .input-buttons button {
+    border: 0 !important;
+    outline: 0 !important;
+    outline-width: 0 !important;
+    outline-offset: 0 !important;
+    outline-style: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+html body #send-btn:focus,
+html body #send-btn:focus-visible,
+html body #send-btn:active,
+html body #send-btn:hover,
+html body #attachment-btn:focus,
+html body #attachment-btn:focus-visible,
+html body #attachment-btn:active,
+html body #collapse-expand-btn:focus,
+html body #collapse-expand-btn:focus-visible,
+html body #collapse-expand-btn:active,
+html body .input-area .input-btn:focus,
+html body .input-area .input-btn:focus-visible,
+html body .input-buttons button:focus,
+html body .input-buttons button:focus-visible {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+}
+
+html body #send-btn svg,
+html body #attachment-btn svg,
+html body #collapse-expand-btn svg {
+    display: block;
+    overflow: visible;
+}
+
+/* ---------- 2. 引用：同一行 + 名称完整 + 超出裁切 ---------- */
+html body #chat-container .message-wrapper .message .reply-indicator {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+}
+
+html body #chat-container .message-wrapper .message .reply-indicator .reply-indicator-text {
+    display: block !important;
+    flex: none !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    word-break: keep-all !important;
+}
+
+html body #chat-container .message-wrapper .message .reply-indicator .reply-indicator-name {
+    display: inline !important;
+    flex: none !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+}
+
+html body #chat-container .message-wrapper .message .reply-indicator .reply-indicator-preview {
+    display: inline !important;
+    flex: none !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+}
+
+/* ---------- 3. 长按浮条：微圆角矩形，无分割线 ---------- */
+body .c2-actionfloat {
+    gap: 0 !important;
+    padding: 4px 6px !important;
+    border-radius: 14px !important;
+    background: #FFFFFF !important;
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body .c2-actionfloat .meta-action-btn {
+    width: 40px !important;
+    height: 34px !important;
+    border: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: #55505C !important;
+}
+
+body .c2-actionfloat .meta-action-btn:active {
+    background: rgba(0, 0, 0, 0.06) !important;
+}
+
+body .c2-actionfloat .meta-action-btn:hover {
+    transform: none !important;
+    background: transparent !important;
+}
+
+body .c2-actionfloat .c2-multi-select {
+    height: 34px !important;
+    padding: 0 12px !important;
+    margin-left: 0 !important;
+    border: 0 !important;
+    border-left: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: #55505C !important;
+}
+
+body .c2-actionfloat .c2-multi-select:active {
+    background: rgba(0, 0, 0, 0.06) !important;
+}
+
+html[data-chat-night="1"] body .c2-actionfloat,
+html[data-theme="dark"] body .c2-actionfloat {
+    background: #1C1C1E !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42) !important;
+}
+
+html[data-chat-night="1"] body .c2-actionfloat .meta-action-btn,
+html[data-theme="dark"] body .c2-actionfloat .meta-action-btn,
+html[data-chat-night="1"] body .c2-actionfloat .c2-multi-select,
+html[data-theme="dark"] body .c2-actionfloat .c2-multi-select {
+    color: #EDEAF2 !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+html[data-chat-night="1"] body .c2-actionfloat .meta-action-btn:active,
+html[data-chat-night="1"] body .c2-actionfloat .c2-multi-select:active {
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* 气泡内的表情作条同样去掉分割线 */
+.message-meta-actions {
+    border-radius: 14px !important;
+}
+
+.message-meta-actions .meta-action-btn {
+    border: 0 !important;
+}
+
+/* ---------- 4. 多选：顶部计数条 ---------- */
+.batch-delete-top {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 6000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: calc(54px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 16px 0;
+    background: #FFFFFF;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    color: #1C1C1E;
+    font-family: var(--font-family);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    pointer-events: none;
+    animation: ovoBatchTopIn 0.2s ease forwards;
+}
+
+@keyframes ovoBatchTopIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.batch-delete-top-title {
+    display: block;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+html[data-chat-night="1"] .batch-delete-top,
+html[data-theme="dark"] .batch-delete-top {
+    background: #1C1C1E !important;
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+    color: #EDEAF2 !important;
+}
+
+/* ---------- 4. 多选：底部整宽操作条（左取消 / 右删除） ---------- */
+.batch-delete-actions {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    z-index: 6000;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box;
+    border: 0 !important;
+    border-top: 1px solid rgba(0, 0, 0, 0.08) !important;
+    border-radius: 0 !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+    animation: none !important;
+    color: #1C1C1E !important;
+    font-family: var(--font-family);
+}
+
+html[data-chat-night="1"] .batch-delete-actions,
+html[data-theme="dark"] .batch-delete-actions {
+    background: #1C1C1E !important;
+    border-top-color: rgba(255, 255, 255, 0.08) !important;
+    color: #EDEAF2 !important;
+    box-shadow: none !important;
+}
+
+.batch-delete-actions .batch-delete-cancel {
+    order: 1;
+    height: 40px !important;
+    padding: 0 4px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    color: inherit !important;
+    font-family: var(--font-family);
+    font-size: 15px !important;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    opacity: 0.72;
+}
+
+.batch-delete-actions .batch-delete-confirm {
+    order: 2;
+    margin-left: auto;
+    height: 36px !important;
+    padding: 0 18px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: #1C1C1E !important;
+    color: #FFFFFF !important;
+    font-family: var(--font-family);
+    font-size: 14px !important;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+html[data-chat-night="1"] .batch-delete-actions .batch-delete-confirm,
+html[data-theme="dark"] .batch-delete-actions .batch-delete-confirm {
+    background: #EDEAF2 !important;
+    color: #1C1C1E !important;
+}
+
+.batch-delete-actions .batch-delete-confirm.is-disabled {
+    opacity: 0.34 !important;
+    pointer-events: none;
+}
+
+/* 旧版的居中胶囊计数不再使用 */
+.batch-delete-actions .batch-delete-count {
+    display: none !important;
+}
+
+/* ---------- 4. 多选：勾选圈统一贴在屏幕最左 ---------- */
+body.batch-delete-mode .message-wrapper {
+    align-self: stretch !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box;
+    padding-left: 26px !important;
+    transform: none !important;
+    transition: none;
+}
+
+body.batch-delete-mode .message-wrapper.received,
+body.batch-delete-mode .message-wrapper.sent {
+    transform: none !important;
+}
+
+body.batch-delete-mode .message-wrapper .message-content-wrapper {
+    max-width: calc(100% - 96px) !important;
+}
+
+body.batch-delete-mode .message-wrapper::before {
+    left: -9px !important;
+    right: auto !important;
+    top: 50% !important;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+    border-radius: 50% !important;
+    border: 1.5px solid rgba(0, 0, 0, 0.24) !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+}
+
+body.batch-delete-mode .message-wrapper.sent::before {
+    left: -9px !important;
+    right: auto !important;
+}
+
+body.batch-delete-mode .message-wrapper.selected::before {
+    content: "\2713" !important;
+    border-color: #1C1C1E !important;
+    background: #1C1C1E !important;
+    color: #FFFFFF !important;
+}
+
+html[data-chat-night="1"] body.batch-delete-mode .message-wrapper::before {
+    border-color: rgba(237, 234, 242, 0.28) !important;
+    background: #1C1C1E !important;
+    color: #1C1C1E !important;
+}
+
+html[data-chat-night="1"] body.batch-delete-mode .message-wrapper.selected::before {
+    border-color: #EDEAF2 !important;
+    background: #EDEAF2 !important;
+    color: #1C1C1E !important;
+}
