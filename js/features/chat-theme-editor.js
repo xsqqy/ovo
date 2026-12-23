@@ -13,6 +13,7 @@
     var DRAFT_KEY = 'OVO_CHAT_THEME_DRAFT_V1';
     var APPLIED_KEY = 'OVO_CHAT_THEME_APPLIED_V1';
     var PRESET_KEY = 'OVO_CHAT_THEME_PRESETS_V1';
+    var ACTIVE_PRESET_KEY = 'OVO_CHAT_THEME_ACTIVE_PRESET_V1';
 
     var DEFAULTS = {
         chatBg: '#F7F4FB',
@@ -125,6 +126,7 @@
     var realIcons = {};
     var applied = null;
     var presets = [];
+    var activePresetId = null;
     var originalIconHTML = {};
     var saveTimer = null;
     var liveTimer = null;
@@ -167,9 +169,33 @@
         }
         applied = readStore(APPLIED_KEY);
         if (applied && applied.theme) applied.theme = Object.assign({}, DEFAULTS, applied.theme);
+        loadPresetsOnly();
+    }
+
+    function loadPresetsOnly() {
         var list = readStore(PRESET_KEY);
-        presets = Array.isArray(list) ? list : [];
-        presets.forEach(function (p) { if (p && p.theme) p.theme = Object.assign({}, DEFAULTS, p.theme); });
+        var incoming = Array.isArray(list) ? list : [];
+        presets = [];
+        incoming.forEach(function (p, i) {
+            if (!p || typeof p !== 'object') return;
+            if (!p.id) p.id = 'legacy-' + i;
+            p.id = String(p.id);
+            if (p.theme) p.theme = Object.assign({}, DEFAULTS, p.theme);
+            presets.push(p);
+        });
+        var active = readStore(ACTIVE_PRESET_KEY);
+        activePresetId = (typeof active === 'string' || typeof active === 'number') && active !== '' ? String(active) : null;
+        if (activePresetId && !presets.some(function (p) { return p.id === activePresetId; })) {
+            activePresetId = null;
+        }
+        /* 兼容旧版数字 id / active 键没写成功：已应用主题与某个预设完全一致时，也标成「正在使用」 */
+        if (!activePresetId && applied && applied.theme) {
+            var appliedSig = JSON.stringify({ theme: applied.theme, icons: applied.icons || {} });
+            var matched = presets.find(function (p) {
+                return JSON.stringify({ theme: Object.assign({}, DEFAULTS, p.theme || {}), icons: p.icons || {} }) === appliedSig;
+            });
+            if (matched) activePresetId = matched.id;
+        }
     }
 
     function persistDraft() {
@@ -499,7 +525,7 @@
             '<div class="vte-groups" id="vte-groups"></div>' +
             '<div class="vte-icons-entry"><button type="button" class="vte-open-icons">图标与图片</button></div>' +
             '<section class="vte-sec vte-preset-sec">' +
-            '<div class="vte-sec-head"><span>我的预设</span><i class="vte-sec-arrow"></i></div>' +
+            '<div class="vte-sec-head"><span class="vte-preset-heading">我的预设<em class="vte-preset-count" id="vte-preset-count">0</em></span><i class="vte-sec-arrow"></i></div>' +
             '<div class="vte-sec-body"><div class="vte-preset-row" id="vte-preset-row"></div>' +
             '<div class="vte-preset-save">' +
             '<input type="text" class="vte-preset-name" id="vte-preset-name" maxlength="20" placeholder="给这套主题命名（可留空）" autocomplete="off">' +
@@ -530,6 +556,8 @@
         clearReal();
         theme = Object.assign({}, DEFAULTS);
         icons = {};
+        activePresetId = null;
+        writeStore(ACTIVE_PRESET_KEY, activePresetId);
         persistDraft();
         renderControls();
         syncPreview();
@@ -643,60 +671,114 @@
     function renderPresets() {
         var host = document.getElementById('vte-preset-row');
         if (!host) return;
+        var countEl = document.getElementById('vte-preset-count');
+        if (countEl) countEl.textContent = String(presets.length);
         host.innerHTML = '';
         if (!presets.length) {
-            host.innerHTML = '<span style="font-size:11.5px;color:#9A9AA2;">还没有预设，保存后可以一键使用。</span>';
+            host.innerHTML = '<div class="vte-preset-empty"><b>还没有保存的预设</b><span>在上面输入名称，点「保存当前为预设」，之后点名称就能直接套用。</span></div>';
             return;
         }
         presets.forEach(function (p, i) {
             var chip = document.createElement('div');
-            chip.className = 'vte-preset-chip';
-            chip.innerHTML = '<span class="vte-preset-swatch" style="background:' + previewSwatch(p.theme) + '"></span>' +
-                '<span class="vte-preset-name">' + (p.name || ('预设 ' + (i + 1))) + '</span>' +
-                '<button type="button" class="vte-preset-del">×</button>';
-            chip.addEventListener('click', function () {
-                theme = Object.assign({}, DEFAULTS, p.theme || {});
-                icons = p.icons || {};
-                persistDraft();
-                renderControls();
-                syncPreview();
-                doApply();
-                toast('已使用「' + (p.name || '预设') + '」');
-            });
-            chip.querySelector('.vte-preset-del').addEventListener('click', function (e) {
+            chip.className = 'vte-preset-chip' + (p.id === activePresetId ? ' active' : '');
+            chip.dataset.presetId = p.id;
+
+            var use = document.createElement('button');
+            use.type = 'button';
+            use.className = 'vte-preset-apply';
+            use.setAttribute('aria-label', '应用预设 ' + (p.name || ('预设 ' + (i + 1))));
+            var swatch = document.createElement('span');
+            swatch.className = 'vte-preset-swatch';
+            try { swatch.style.background = previewSwatch(p.theme || DEFAULTS); } catch (e) {}
+            var title = document.createElement('span');
+            title.className = 'vte-preset-title';
+            title.textContent = p.name || ('预设 ' + (i + 1));
+            var state = document.createElement('span');
+            state.className = 'vte-preset-state';
+            state.textContent = p.id === activePresetId ? '正在使用' : '点击应用';
+            use.appendChild(swatch);
+            use.appendChild(title);
+            use.appendChild(state);
+
+            var del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'vte-preset-del';
+            del.setAttribute('aria-label', '删除预设 ' + (p.name || ('预设 ' + (i + 1))));
+            del.textContent = '×';
+
+            use.addEventListener('click', function () { applyPreset(p); });
+            del.addEventListener('click', function (e) {
                 e.stopPropagation();
-                presets.splice(i, 1);
+                var wasActive = p.id === activePresetId;
+                presets = presets.filter(function (x) { return x !== p; });
+                if (wasActive) activePresetId = null;
                 writeStore(PRESET_KEY, presets);
+                writeStore(ACTIVE_PRESET_KEY, activePresetId);
                 renderPresets();
+                toast('已删除预设「' + (p.name || '预设') + '」');
             });
+            chip.appendChild(use);
+            chip.appendChild(del);
             host.appendChild(chip);
         });
+    }
+
+    function applyPreset(p) {
+        if (!p) return;
+        theme = Object.assign({}, DEFAULTS, p.theme || {});
+        icons = Object.assign({}, p.icons || {});
+        activePresetId = p.id;
+        writeStore(ACTIVE_PRESET_KEY, activePresetId);
+        persistDraft();
+        renderControls();
+        syncPreview();
+        doApply(true);
+        renderPresets();
+        toast('已应用预设「' + (p.name || '预设') + '」');
     }
 
     function savePreset() {
         var input = document.getElementById('vte-preset-name');
         var name = input ? String(input.value || '').trim() : '';
         if (!name) name = '主题 ' + (presets.length + 1);
-        name = name.slice(0, 20);
-        presets.push({
-            id: Date.now(),
+        name = uniquePresetName(name.slice(0, 20));
+        var p = {
+            id: 'p-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
             name: name,
             theme: Object.assign({}, theme),
             icons: Object.assign({}, icons)
-        });
-        if (presets.length > 12) presets.shift();
+        };
+        presets.unshift(p);
+        while (presets.length > 12) presets.pop();
+        activePresetId = p.id;
         writeStore(PRESET_KEY, presets);
+        writeStore(ACTIVE_PRESET_KEY, activePresetId);
         if (input) input.value = '';
+        doApply(true);
         renderPresets();
-        toast('已保存预设「' + name + '」');
+        var first = document.querySelector('#vte-preset-row .vte-preset-chip');
+        if (first && first.scrollIntoView) {
+            try { first.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+        }
+        toast('已保存预设「' + name + '」，下次点名称即可应用');
     }
 
-    function doApply() {
+    function uniquePresetName(base) {
+        var name = base;
+        var n = 2;
+        while (presets.some(function (p) { return p && p.name === name; })) {
+            name = base + ' ' + n;
+            n += 1;
+        }
+        return name;
+    }
+
+    function doApply(silent) {
         applied = { theme: Object.assign({}, theme), icons: Object.assign({}, icons) };
         applyReal(applied.theme, applied.icons);
         writeStore(APPLIED_KEY, applied);
         persistDraft();
-        toast('已应用到聊天界面');
+        if (!silent) toast('已应用到聊天界面');
     }
 
     /* ---------- 打开 / 关闭 ---------- */
@@ -718,6 +800,7 @@
         mask.style.display = 'block';
         requestAnimationFrame(function () { mask.classList.add('show'); fitPreview(); });
         opened = true;
+        loadPresetsOnly();
         renderControls();
         syncPreview();
         renderPresets();
@@ -856,6 +939,8 @@
                 clearReal();
                 theme = Object.assign({}, DEFAULTS);
                 icons = {};
+                activePresetId = null;
+                writeStore(ACTIVE_PRESET_KEY, activePresetId);
                 persistDraft();
                 applyPreviewIcons();
                 toast('已恢复默认美化');
@@ -876,6 +961,15 @@
         /* 只有用户点过 Apply 才生效；否则保持默认美化，绝不擅自替换 */
         if (applied && applied.theme) applyReal(applied.theme, applied.icons || {});
         bindFiveTap();
+        /* AppStore 的 IndexedDB 水合是异步的：如果本脚本先跑完，预设/已应用主题会读到空。
+           水合完成后再补读一次，避免首次打开或弱网时「保存过的预设不见了」。 */
+        if (window.AppStore && AppStore.ready && typeof AppStore.ready.then === 'function') {
+            AppStore.ready.then(function () {
+                if (pageBuilt || opened) return;
+                load();
+                if (applied && applied.theme) applyReal(applied.theme, applied.icons || {});
+            }).catch(function () {});
+        }
     }
 
     window.VteTheme = {
