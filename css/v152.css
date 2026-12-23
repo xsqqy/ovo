@@ -1,0 +1,51 @@
+/* ============================================================
+   v152 · 表情包面板改为「收纳面板」同款底部整宽面板（非模态）
+   ============================================================ */
+#chat-sticker-modal.csm-overlay {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    padding: 0 !important;
+    background: #f7f7f7 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-top: 1px solid #e5e5e5 !important;
+    border-radius: 0 !important;
+    z-index: auto !important;
+    display: none !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    overflow: hidden;
+}
+#chat-sticker-modal.csm-overlay.show {
+    display: block !important;
+    animation: collapseSlideUp 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#chat-sticker-modal .csm-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: min(46svh, 420px) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+#chat-sticker-modal.csm-overlay,
+#chat-sticker-modal .csm-card {
+    transform: none !important;
+    margin: 0 !important;
+}
+#chat-sticker-modal .csm-head {
+    height: 46px !important;
+    background: transparent !important;
+    border-bottom: 1px solid #e5e5e5 !important;
+}
+html[data-theme="dark"] #chat-sticker-modal.csm-overlay {
+    background: #1e1e1e !important;
+    border-top-color: #333 !important;
+}
+html[data-theme="dark"] #chat-sticker-modal .csm-head { border-bottom-color: #333 !important; }
+html[data-theme="dark"] #chat-sticker-modal .csm-cats { border-bottom-color: #333 !important; }
+@media (min-width: 760px) {
+    #chat-sticker-modal .csm-card { max-height: 320px !important; }
+}
