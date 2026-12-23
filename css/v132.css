@@ -1,0 +1,107 @@
+/* ============================================================
+   v132 · 主题编辑器一致性修复 + 时间戳去阴影
+   ============================================================ */
+
+/* ---------- 1. 预览顶栏：返回键 / 菜单键禁止被 flex 压缩 ----------
+   原因：.vte-top 是 flex，中间昵称 flex:1；昵称字号一变，
+   两侧按钮被 flex-shrink 挤到几像素，看起来像“自己变小了”。
+   数值其实一直是 --vx-back-size / --vx-menu-size。 */
+.vte-top > .vte-back,
+.vte-top > .vte-menu {
+    flex: 0 0 auto !important;
+}
+
+.vte-top-btn {
+    flex: 0 0 auto !important;
+}
+
+.vte-back {
+    min-width: calc(var(--vx-back-size, 18px) + 6px) !important;
+    min-height: calc(var(--vx-back-size, 18px) + 6px) !important;
+}
+
+.vte-menu {
+    min-width: calc(var(--vx-menu-size, 18px) * 1.15 + 6px) !important;
+    min-height: calc(var(--vx-menu-size, 18px) + 6px) !important;
+}
+
+.vte-name {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+/* 返回键和菜单键各自使用自己的尺寸；v129 原来把菜单自定义图标也用成了返回键尺寸 */
+.vte-back .vx-icon-img {
+    width: var(--vx-back-size, 18px) !important;
+    height: var(--vx-back-size, 18px) !important;
+    object-fit: contain !important;
+}
+
+.vte-menu .vx-icon-img {
+    width: calc(var(--vx-menu-size, 18px) * 1.15) !important;
+    height: var(--vx-menu-size, 18px) !important;
+    object-fit: contain !important;
+}
+
+/* ---------- 2. 预览底栏：左右内边距与上下内边距和真实输入区同步 ---------- */
+.vte-bot {
+    padding-top: calc(var(--vx-bot-pady, 8px) * .7) !important;
+    padding-bottom: calc(var(--vx-bot-pady, 8px) * .7) !important;
+    padding-left: var(--vx-bpad-x, 10px) !important;
+    padding-right: var(--vx-bpad-x, 10px) !important;
+    box-sizing: border-box !important;
+}
+
+/* 真实底栏：用更高优先级兜底，避免被后面的 chat-v2 规则覆盖 */
+html[data-vx-theme="1"] body #chat-container .input-area-wrapper,
+html[data-vx-theme="1"] body .input-area-wrapper {
+    padding-top: calc(var(--vx-bot-pady, 8px) + 2px) !important;
+    padding-bottom: calc(var(--vx-bot-pady, 8px) + env(safe-area-inset-bottom, 0px) + 4px) !important;
+    padding-left: var(--vx-bpad-x, 10px) !important;
+    padding-right: var(--vx-bpad-x, 10px) !important;
+}
+
+/* ---------- 3. 发送键恢复椭圆：高度沿用“大小”，宽度按原比例 ---------- */
+.vte-send {
+    width: calc(var(--vx-send-bg, 32px) * 1.3125) !important;
+    height: var(--vx-send-bg, 32px) !important;
+    border-radius: 999px !important;
+    box-sizing: border-box;
+}
+
+html[data-vx-theme="1"] body #send-btn {
+    width: calc(var(--vx-send-bg, 32px) * 1.3125) !important;
+    min-width: calc(var(--vx-send-bg, 32px) * 1.3125) !important;
+    height: var(--vx-send-bg, 32px) !important;
+    border-radius: 999px !important;
+    box-sizing: border-box !important;
+}
+
+/* 夜间也保持椭圆，只换颜色 */
+html[data-chat-night="1"] body #send-btn,
+html[data-theme="dark"] body #send-btn {
+    border-radius: 999px !important;
+}
+
+/* 真实顶栏两侧按钮也不随昵称字号被挤压 */
+html[data-vx-theme="1"] body #c2-back,
+html[data-vx-theme="1"] body #c2-more {
+    flex: 0 0 auto !important;
+}
+
+/* ---------- 4. 时间戳去阴影 ---------- */
+html body .timestamp,
+html body #chat-container .timestamp,
+html body .message-meta,
+html body #chat-container .message-meta,
+html body .message-meta .timestamp,
+html body #chat-container .message-meta .timestamp,
+html body .message-wrapper .message-time,
+html body .message-wrapper .time-stamp,
+html body #chat-container .message-wrapper .message-time,
+html body #chat-container .message-wrapper .time-stamp {
+    text-shadow: none !important;
+    -webkit-text-shadow: none !important;
+}

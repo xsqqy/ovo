@@ -302,10 +302,15 @@
     }
 
     /* ---------- 预览 ---------- */
+    function previewIconEl(slot) {
+        var frame = document.querySelector('.vte-frame');
+        return frame ? frame.querySelector(slot.psel) : null;
+    }
+
     function applyPreviewIcons() {
         ICON_SLOTS.forEach(function (slot) {
             if (!slot.psel) return;
-            var pel = document.querySelector(slot.psel);
+            var pel = previewIconEl(slot);
             if (!pel) return;
             if (!pel.dataset.vteDefault) pel.dataset.vteDefault = PREVIEW_SVG[slot.id] || '';
             paintSlot(pel, icons[slot.id], pel.dataset.vteDefault);
@@ -315,7 +320,7 @@
     function fillPreviewIcons() {
         ICON_SLOTS.forEach(function (slot) {
             if (!slot.psel) return;
-            var el = document.querySelector(slot.psel);
+            var el = previewIconEl(slot);
             if (!el) return;
             if (!el.dataset.vteDefault) {
                 el.dataset.vteDefault = PREVIEW_SVG[slot.id] || '';
