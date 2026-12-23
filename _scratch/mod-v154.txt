@@ -1,0 +1,103 @@
+/* ===== v154：引用位置（气泡内 / 气泡下方）——只搬 DOM，不写美化 ===== */
+(function () {
+  'use strict';
+  if (window.__ovoReplyPlacementV154) return;
+  window.__ovoReplyPlacementV154 = true;
+  var KEY = 'replyPlacement';
+  var SEL_MSG = '#chat-container .message > .reply-indicator';
+  var SEL_OUT = '#chat-container .message-content-wrapper > .reply-indicator.reply-below';
+
+  function get() {
+    try { return AppStore.getItem(KEY) || 'inside'; } catch (e) { return 'inside'; }
+  }
+  function set(v) { try { AppStore.setItem(KEY, v); } catch (e) {} }
+
+  function moveBelow() {
+    var list = document.querySelectorAll(SEL_MSG);
+    for (var i = 0; i < list.length; i++) {
+      var ri = list[i];
+      var msg = ri.parentNode;
+      var cw = msg && msg.parentNode;
+      if (!cw || !cw.classList.contains('message-content-wrapper')) continue;
+      cw.insertBefore(ri, msg.nextSibling);
+      ri.classList.add('reply-below');
+    }
+  }
+
+  function moveInside() {
+    var list = document.querySelectorAll(SEL_OUT);
+    for (var i = 0; i < list.length; i++) {
+      var ri = list[i];
+      var cw = ri.parentNode;
+      var msg = cw && cw.querySelector('.message');
+      if (!msg) continue;
+      msg.appendChild(ri);
+      ri.classList.remove('reply-below');
+    }
+  }
+
+  function paintUI() {
+    var mode = get();
+    var inside = document.getElementById('reply-pos-inside');
+    var below = document.getElementById('reply-pos-below');
+    if (inside) inside.classList.toggle('active', mode !== 'below');
+    if (below) below.classList.toggle('active', mode === 'below');
+  }
+
+  function apply(silent) {
+    var mode = get();
+    document.body.classList.toggle('reply-outside', mode === 'below');
+    if (mode === 'below') moveBelow(); else moveInside();
+    if (!silent) paintUI();
+  }
+
+  var timer = null;
+  function schedule() {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; apply(true); }, 150);
+  }
+
+  function observe() {
+    try {
+      var host = document.getElementById('chat-container');
+      if (!host || host.__v154obs) return;
+      host.__v154obs = true;
+      var mo = new MutationObserver(function () {
+        if (get() === 'below') schedule();
+      });
+      mo.observe(host, { childList: true, subtree: true });
+    } catch (e) {}
+  }
+
+  function choose(v) {
+    set(v);
+    apply();
+  }
+
+  function bind() {
+    var inside = document.getElementById('reply-pos-inside');
+    var below = document.getElementById('reply-pos-below');
+    if (inside && !inside.__v154) {
+      inside.__v154 = true;
+      inside.addEventListener('click', function () { choose('inside'); });
+    }
+    if (below && !below.__v154) {
+      below.__v154 = true;
+      below.addEventListener('click', function () { choose('below'); });
+    }
+    paintUI();
+  }
+
+  function boot() {
+    apply(true);
+    observe();
+    bind();
+    setTimeout(function () { apply(true); }, 700);
+    setTimeout(function () { apply(true); }, 1800);
+  }
+
+  window.ovoReplyPlacement = choose;
+  window.addEventListener('load', boot);
+  window.addEventListener('ovo-settings-ready', function () { setTimeout(bind, 120); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

@@ -1,0 +1,236 @@
+/* ============================================================
+   v155 · 引用条结构契约（四向位置 + 头像默认不显示）
+   ------------------------------------------------------------
+   原则：结构与默认表现分开。
+   - 本段任何声明都不加 !important，默认值全部由 --ri-* 变量给出；
+   - 头像节点始终存在于 DOM（.reply-indicator-avatar > img），
+     但默认 display:none，不做默认装饰；要显示就覆盖变量或写 display:flex；
+   - 引用条位置由 <body data-reply-pos> 决定，共四态，
+     节点搬家由 JS 完成（纯 CSS 无法移动 DOM）：
+       inside-bottom  气泡内下方（默认）
+       inside-top     气泡内上方
+       outside-top    气泡外上方
+       outside-bottom 气泡外下方
+   ------------------------------------------------------------
+   结构（可命中的类名）：
+     .reply-indicator              容器（.quote-me / .quote-peer /.reply-below/.reply-above/.reply-in-top）
+       .data-from="me|peer"  data-reply-id  data-quote  title
+       .reply-indicator-avatar     头像槽（内含 img），默认隐藏
+         img
+       .reply-indicator-body      文字区
+         .reply-indicator-head     名称行
+           .reply-indicator-name
+         .reply-indicator-text     内容区
+           .reply-indicator-preview
+     .reply-sep                    气泡内分隔虚线（外部位置自动隐藏）
+   ============================================================ */
+
+/* ---------- 分隔虚线 ---------- */
+.reply-sep {
+    display: block;
+    height: 0;
+    margin: 7px 0 6px;
+    padding: 0;
+    border: 0;
+    border-top: 1px dashed var(--rs-color, var(--reply-sep-color, rgba(43, 36, 49, .24)));
+    background: none;
+}
+html[data-chat-night="1"] .reply-sep {
+    --reply-sep-color: rgba(255, 255, 255, .18);
+}
+body[data-reply-pos="inside-top"] .reply-sep {
+    margin: 0 0 7px 0;
+}
+
+/* ---------- 容器 ---------- */
+.reply-indicator {
+    /* 布局 */
+    --ri-display: flex;
+    --ri-direction: row;
+    --ri-align: center;
+    --ri-justify: flex-start;
+    --ri-gap: 5px;
+    --ri-wrap: nowrap;
+    /* 外观 */
+    --ri-bg: transparent;
+    --ri-border: 0;
+    --ri-radius: 0;
+    --ri-padding: 0;
+    --ri-margin: 0;
+    --ri-shadow: none;
+    --ri-hover-opacity: .72;
+    /* 头像 */
+    --ri-avatar-size: 16px;
+    --ri-avatar-radius: 50%;
+    --ri-avatar-bg: rgba(0, 0, 0, .05);
+    --ri-avatar-display: none;
+    --ri-avatar-empty-display: none;
+    /* 文字 */
+    --ri-font-size: .84em;
+    --ri-line-height: 1.4;
+    --ri-text-color: var(--reply-quote-fg, rgba(43, 36, 49, .55));
+    --ri-name-color: var(--reply-quote-name-fg, rgba(43, 36, 49, .76));
+    --ri-name-weight: 500;
+    --ri-text-ws: nowrap;
+    --ri-text-overflow: hidden;
+    --ri-text-clip: clip;
+    --ri-word-break: keep-all;
+
+    display: var(--ri-display);
+    flex-direction: var(--ri-direction);
+    flex-wrap: var(--ri-wrap);
+    align-items: var(--ri-align);
+    justify-content: var(--ri-justify);
+    gap: var(--ri-gap);
+    box-sizing: border-box;
+    width: var(--ri-width, 100%);
+    max-width: 100%;
+    min-width: 0;
+    padding: var(--ri-padding);
+    margin: var(--ri-margin);
+    border: var(--ri-border);
+    border-radius: var(--ri-radius);
+    background: var(--ri-bg);
+    box-shadow: var(--ri-shadow);
+    overflow: var(--ri-overflow, hidden);
+    cursor: pointer;
+    text-align: inherit;
+    transition: opacity .18s, background-color .18s, border-color .18s;
+    -webkit-tap-highlight-color: transparent;
+}
+.reply-indicator:hover,
+.reply-indicator:active {
+    opacity: var(--ri-hover-opacity);
+}
+html[data-chat-night="1"] .reply-indicator {
+    --reply-quote-fg: rgba(232, 227, 239, .55);
+    --reply-quote-name-fg: rgba(232, 227, 239, .78);
+}
+
+/* ---------- 头像槽（默认不显示） ---------- */
+.reply-indicator-avatar {
+    flex: 0 0 auto;
+    display: var(--ri-avatar-display, none);
+    align-items: center;
+    justify-content: center;
+    width: var(--ri-avatar-size);
+    height: var(--ri-avatar-size);
+    border-radius: var(--ri-avatar-radius);
+    background: var(--ri-avatar-bg);
+    overflow: hidden;
+    align-self: var(--ri-avatar-align, center);
+}
+.reply-indicator-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.reply-indicator-avatar:empty {
+    display: var(--ri-avatar-empty-display, none);
+}
+
+/* ---------- 文字区 ---------- */
+.reply-indicator-body {
+    --ri-body-display: flex;
+    --ri-body-direction: row;
+    --ri-body-align: baseline;
+    --ri-body-gap: 0px;
+    display: var(--ri-body-display);
+    flex-direction: var(--ri-body-direction);
+    align-items: var(--ri-body-align);
+    justify-content: var(--ri-body-justify, flex-start);
+    gap: var(--ri-body-gap);
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: var(--ri-body-overflow, hidden);
+}
+
+.reply-indicator-head {
+    display: var(--ri-head-display, inline);
+    flex: 0 0 auto;
+    min-width: 0;
+    font-size: var(--ri-font-size);
+    line-height: var(--ri-line-height);
+    white-space: var(--ri-name-ws, nowrap);
+}
+
+.reply-indicator-name {
+    display: inline;
+    font-weight: var(--ri-name-weight);
+    color: var(--ri-name-color);
+    white-space: var(--ri-name-ws, nowrap);
+    word-break: keep-all;
+}
+
+.reply-indicator-text {
+    display: var(--ri-text-display, block);
+    flex: var(--ri-text-flex, 1 1 auto);
+    min-width: 0;
+    max-width: 100%;
+    font-size: var(--ri-font-size);
+    line-height: var(--ri-line-height);
+    font-style: normal;
+    color: var(--ri-text-color);
+    white-space: var(--ri-text-ws);
+    overflow: var(--ri-text-overflow);
+    text-overflow: var(--ri-text-clip);
+    word-break: var(--ri-word-break);
+}
+
+.reply-indicator-preview {
+    display: inline;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-text-fill-color: currentColor;
+}
+
+/* ---------- 气泡外位置（上 / 下） ---------- */
+body[data-reply-pos="outside-top"] .reply-sep,
+body[data-reply-pos="outside-bottom"] .reply-sep {
+    display: none;
+}
+body[data-reply-pos="outside-top"] .message-content-wrapper > .reply-indicator,
+body[data-reply-pos="outside-bottom"] .message-content-wrapper > .reply-indicator {
+    /* 独立成块的基础兜底：贴气泡同侧、与气泡留 3px，全部可用 --ri-* 覆盖 */
+    --ri-width: auto;
+    --ri-bg: rgba(var(--primary-bg-rgb), .55);
+    --ri-border: 1px solid rgba(43, 36, 49, .18);
+    --ri-radius: 4px;
+    --ri-padding: 6px 8px;
+    max-width: 100%;
+}
+body[data-reply-pos="outside-bottom"] .message-content-wrapper > .reply-indicator {
+    --ri-margin: 3px 0 0 0;
+}
+body[data-reply-pos="outside-top"] .message-content-wrapper > .reply-indicator {
+    --ri-margin: 0 0 3px 0;
+}
+html[data-chat-night="1"] body[data-reply-pos="outside-top"] .message-content-wrapper > .reply-indicator,
+html[data-chat-night="1"] body[data-reply-pos="outside-bottom"] .message-content-wrapper > .reply-indicator {
+    --ri-bg: rgba(255, 255, 255, .07);
+    --ri-border: 1px solid rgba(255, 255, 255, .18);
+}
+
+/* ---------- 「引用位置」四向分段控件 ---------- */
+.ri-pos-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+}
+.ri-pos-btn {
+    padding: 7px 10px;
+    font-size: 12px;
+    color: #1C1C1E;
+    background: #FFFFFF;
+    border: 1px solid rgba(28, 28, 30, .14);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.ri-pos-btn.active {
+    color: #FFFFFF;
+    background: #1C1C1E;
+    border-color: #1C1C1E;
+}
