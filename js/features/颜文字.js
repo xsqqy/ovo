@@ -2093,6 +2093,7 @@ function initReplyLibraryListeners() {
     if (addBtn) {
         addBtn.addEventListener('click', () => {
             if (currentSubTab === 'stickers') {
+                showNotification('支持 JPG / PNG / WEBP / GIF（GIF 保留动图，单张 ≤5MB）', 'info', 2200);
                 document.getElementById('sticker-file-input')?.click(); return;
             }
             if (currentSubTab === 'emojis') {

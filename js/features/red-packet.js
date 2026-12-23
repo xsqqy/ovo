@@ -749,7 +749,8 @@
             var d = {
                 top: '#c4453c', bottom: '#ffffff',
                 openedTop: '#e0d8d8', openedBottom: '#ffffff',
-                icon: '#ffffff', text: '#ffffff', image: ''
+                icon: '#ffffff', text: '#ffffff', image: '',
+                size: 208, radius: 12
             };
             try {
                 var raw = (typeof AppStore !== 'undefined' && AppStore.getItem) ? AppStore.getItem('red_packet_theme') : '';
@@ -772,6 +773,9 @@
         var bodyImageStyle = rpTheme.image ? 'background:transparent;' : bodyBg;
         var footerImageStyle = rpTheme.image ? 'background:transparent;' : footerBg;
         var mainText = rpTheme.text || '#ffffff';
+        var rpSize = Math.max(120, Math.min(300, Number(rpTheme.size) || 208));
+        var rpRadius = Math.max(0, Math.min(28, Number(rpTheme.radius) === 0 ? 0 : (Number(rpTheme.radius) || 12)));
+        var cardLayout = 'width:' + rpSize + 'px;max-width:100%;border-radius:' + rpRadius + 'px;';
 
         var rpIcon = rpTheme.icon || '#ffffff';
         var safeMessage = String(message || '恭喜发财').replace(/[&<>"']/g, function (ch) {
@@ -780,7 +784,7 @@
 
         // 版式 1:1 复刻设置页预览：208px / 12px / 14-16 内边距 / 20px 图标 / 13px 标题 / 20px 金额
         var card =
-            '<div class="red-packet-card rp-msg-card v107-rp-card' + (isOpened ? ' opened' : '') + '" data-rp-id="' + recordId + '" style="' + cardBg + '">' +
+            '<div class="red-packet-card rp-msg-card v107-rp-card' + (isOpened ? ' opened' : '') + '" data-rp-id="' + recordId + '" style="' + cardBg + cardLayout + '">' +
                 '<div class="v107-rp-top" style="' + bodyImageStyle + 'color:' + mainText + ';">' +
                     '<span class="v107-rp-ico" style="color:' + rpIcon + ';">&yen;</span>' +
                     '<b>红包</b>' +

@@ -2248,7 +2248,14 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         /* v95：删掉给头像塞 inline marginBottom 的旧 hack —— 它让「居中/顶部/底部」永远对不齐 */
         metaDiv.innerHTML = metaHTML;
         // 功能栏绑定在消息头部（messageDiv 之前）
-        contentWrapper.append(messageDiv, actionsDiv, metaDiv);
+        contentWrapper.append(messageDiv, actionsDiv);
+        /* v129：头像下方/上方的时间要相对整行定位，不能再挂到气泡内容区，
+           否则 left/right:0 只贴着气泡，永远到不了头像那一列 */
+        if (tsMode === 'avatarBelow' || tsMode === 'avatarAbove') {
+            wrapper.appendChild(metaDiv);
+        } else {
+            contentWrapper.appendChild(metaDiv);
+        }
     } else {
         // 功能栏绑定在消息头部（messageDiv 之前）
         contentWrapper.append(messageDiv, actionsDiv);

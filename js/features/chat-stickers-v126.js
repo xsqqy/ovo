@@ -179,7 +179,7 @@
                 '<div class="csm-body" id="csm-body"></div>' +
                 '<div class="csm-upload" id="csm-upload">' +
                     '<textarea id="csm-lines" placeholder="小狗 https://example.com/dog.gif&#10;一行一个，支持 GIF 动图"></textarea>' +
-                    '<div class="csm-upload-tip">链接前写关键词，上传后打字命中关键词就会弹出。<span>当前分类：<b id="csm-target">未分类</b></span></div>' +
+                    '<div class="csm-upload-tip">支持 JPG / PNG / WEBP / GIF（GIF 保留动图，单张 ≤5MB）。链接前写关键词，上传后打字命中关键词就会弹出。<span>当前分类：<b id="csm-target">未分类</b></span></div>' +
                     '<button class="csm-upload-btn" id="csm-submit">添加到表情包</button>' +
                 '</div>' +
             '</div>';

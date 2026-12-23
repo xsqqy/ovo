@@ -197,18 +197,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         setTimeout(hideWelcomeScreen, 3500);
     }
 });
+/* v129：表情包本地文件读取。GIF 不压缩，保留动图；普通图仍走 optimizeImage。 */
+function readImageFileRaw(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(String(e.target.result || ''));
+        reader.onerror = () => reject(new Error('读取图片失败'));
+        reader.readAsDataURL(file);
+    });
+}
 const stickerInput = document.getElementById('sticker-file-input');
             if (stickerInput) {
                 stickerInput.addEventListener('change', async (e) => {
                     const files = Array.from(e.target.files);
                     if (!files.length) return;
 
-                    const oversized = files.filter(f => f.size > 2 * 1024 * 1024);
+                    const isGif = f => f.type === 'image/gif';
+                    const limitOf = f => isGif(f) ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
+                    const oversized = files.filter(f => f.size > limitOf(f));
                     if (oversized.length > 0) {
-                        showNotification(oversized.length + ' 张图片超过 2MB 限制，已跳过', 'warning');
+                        showNotification(oversized.length + ' 张图片超过大小限制（GIF 5MB / 普通图 2MB），已跳过', 'warning');
                     }
 
-                    const validFiles = files.filter(f => f.size <= 2 * 1024 * 1024);
+                    const validFiles = files.filter(f => f.size <= limitOf(f));
                     if (!validFiles.length) return;
 
                     showNotification('正在批量处理 ' + validFiles.length + ' 张图片...', 'info');
@@ -218,7 +229,8 @@ const stickerInput = document.getElementById('sticker-file-input');
 
                     for (const file of validFiles) {
                         try {
-                            const base64 = await optimizeImage(file, 300, 0.8);
+                            // GIF 必须原样读取，走 canvas 压缩会丢动画
+                            const base64 = isGif(file) ? await readImageFileRaw(file) : await optimizeImage(file, 300, 0.8);
                             stickerLibrary.push(base64);
                             // 同步更新全局变量
                             window._stickerLibrary = stickerLibrary;
@@ -251,15 +263,17 @@ if (myStickerQuickUpload) {
     myStickerQuickUpload.addEventListener('change', async (e) => {
         const files = Array.from(e.target.files);
         if (!files.length) return;
-        const oversized = files.filter(f => f.size > 2 * 1024 * 1024);
-        if (oversized.length > 0) showNotification(oversized.length + ' 张图片超过 2MB，已跳过', 'warning');
-        const validFiles = files.filter(f => f.size <= 2 * 1024 * 1024);
+        const isGif = f => f.type === 'image/gif';
+        const limitOf = f => isGif(f) ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
+        const oversized = files.filter(f => f.size > limitOf(f));
+        if (oversized.length > 0) showNotification(oversized.length + ' 张超过限制（GIF 5MB / 普通图 2MB），已跳过', 'warning');
+        const validFiles = files.filter(f => f.size <= limitOf(f));
         if (!validFiles.length) return;
         showNotification('正在处理 ' + validFiles.length + ' 张...', 'info');
         let ok = 0, fail = 0;
         for (const file of validFiles) {
             try {
-                const base64 = await optimizeImage(file, 300, 0.8);
+                const base64 = isGif(file) ? await readImageFileRaw(file) : await optimizeImage(file, 300, 0.8);
                 myStickerLibrary.push(base64);
                 ok++;
             } catch(err) { fail++; }

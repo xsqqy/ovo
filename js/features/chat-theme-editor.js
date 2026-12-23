@@ -23,7 +23,7 @@
         botOpacity: 0.96, botColor: '#FFFFFF', botBC: '#EFEDF2', botBW: 0, botRT: 24, botRB: 24, botPadY: 8,
         botPadX: 10, botGap: 6,
         inputBg: '#F2F0F5', inputBC: '#EFEDF2', inputBW: 1, inputText: '#1C1C1E',
-        inputPh: '메시지를 보내주세요', inputR: 22,
+        inputPh: '메시지를 보내주세요', inputR: 22, inputPadY: 6,
         inputY: 0, inputX: 0, inputMarginX: 6,
         drawerX: 0, imgX: 0, sendX: 0,
         drawerSize: 18, drawerColor: '#1C1C1E', imgSize: 18, imgColor: '#1C1C1E',
@@ -68,6 +68,7 @@
             { k: 'inputBC', label: '边框颜色', type: 'color' },
             { k: 'inputBW', label: '边框粗细', type: 'range', min: 0, max: 6, step: 1, unit: 'px' },
             { k: 'inputR', label: '圆角程度', type: 'range', min: 0, max: 32, step: 1, unit: 'px' },
+            { k: 'inputPadY', label: '内部上下边距', type: 'range', min: 0, max: 18, step: 1, unit: 'px' },
             { k: 'inputText', label: '文字颜色', type: 'color' },
             { k: 'inputPh', label: '输入框文字', type: 'text' },
             { k: 'inputY', label: '整体上下位置', type: 'range', min: -30, max: 30, step: 1, unit: 'px' },
@@ -215,6 +216,7 @@
             '--vx-input-bc': t.inputBC,
             '--vx-input-bw': t.inputBW + 'px',
             '--vx-input-r': t.inputR + 'px',
+            '--vx-input-pady': t.inputPadY + 'px',
             '--vx-input-text': t.inputText,
             '--vx-input-y': t.inputY + 'px',
             '--vx-input-x': t.inputX + 'px',
@@ -391,13 +393,19 @@
         var wallCss = (wall && wall !== 'none')
             ? ('background:' + wall + ' center/cover no-repeat;')
             : ('background:' + (theme.chatBg || DEFAULTS.chatBg) + ';');
-        var realIn = document.querySelector('.main-chat-area .message.received, #chat-container .message.received');
-        var realOut = document.querySelector('.main-chat-area .message.sent, #chat-container .message.sent');
+        var realIn = document.querySelector('.main-chat-area .message-received, #chat-container .message-received');
+        var realOut = document.querySelector('.main-chat-area .message-sent, #chat-container .message-sent');
         var inBg = cssOf(realIn, 'backgroundColor', '#E7DFF3');
         var outBg = cssOf(realOut, 'backgroundColor', '#D9CFE8');
-        var radius = cssOf(realIn, 'borderRadius', '16px');
+        var radius = cssOf(realIn, 'borderRadius', '9px');
         var fontColor = cssOf(realIn, 'color', '#2A2438');
         var fontColorOut = cssOf(realOut, 'color', '#221C30');
+        /* data-bz 开启时，真实气泡色来自 --bz-*；没有实体气泡可读时按这套变量兜底，避免预览/实际两套色 */
+        if (document.documentElement.getAttribute('data-bz') === '1') {
+            var rootStyle = getComputedStyle(document.documentElement);
+            if (!realIn) fontColor = rootStyle.getPropertyValue('--bz-recv-text').trim() || fontColor;
+            if (!realOut) fontColorOut = rootStyle.getPropertyValue('--bz-sent-text').trim() || fontColorOut;
+        }
         var fontFam = cssOf(realIn, 'fontFamily', 'inherit');
         return '' +
             '<div class="vte-frame">' +

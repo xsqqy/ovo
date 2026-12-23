@@ -6,7 +6,8 @@
     var rpDefaults = {
         top: '#c4453c', bottom: '#ffffff',
         openedTop: '#e0d8d8', openedBottom: '#ffffff',
-        icon: '#ffffff', text: '#ffffff', image: ''
+        icon: '#ffffff', text: '#ffffff', image: '',
+        size: 208, radius: 12
     };
     var tsHint = {
         center: '相邻消息间隔 5 分钟以上时，在聊天界面中间显示时间。',
@@ -43,7 +44,9 @@
         var top = o.top || rpDefaults.top;
         var bottom = o.bottom || rpDefaults.bottom;
         var img = o.image ? "background-image:url('" + o.image + "');background-size:cover;background-position:center;" : '';
-        box.innerHTML = '<div class="v107-rp-card" style="' + img + '">' +
+        var size = Math.max(120, Math.min(300, Number(o.size) || rpDefaults.size));
+        var radius = Math.max(0, Math.min(28, Number(o.radius) === 0 ? 0 : (Number(o.radius) || rpDefaults.radius)));
+        box.innerHTML = '<div class="v107-rp-card" style="' + img + 'width:' + size + 'px;max-width:100%;border-radius:' + radius + 'px;">' +
             '<div class="v107-rp-top" style="' + (o.image ? 'background:transparent;' : 'background:' + top + ';') + 'color:' + (o.text || '#fff') + ';">' +
             '<span class="v107-rp-ico" style="color:' + (o.icon || '#fff') + ';">¥</span><b>红包</b><em>8.88</em>' +
             '</div>' +
@@ -64,6 +67,12 @@
             if (c) c.value = o[p[2]] || rpDefaults[p[2]];
             if (h) h.value = o[p[2]] || rpDefaults[p[2]];
         });
+        var size = $('rp-size'), sizeVal = $('rp-size-val');
+        var rad = $('rp-radius'), radVal = $('rp-radius-val');
+        if (size) size.value = Number(o.size) || rpDefaults.size;
+        if (sizeVal) sizeVal.textContent = (Number(o.size) || rpDefaults.size) + 'px';
+        if (rad) rad.value = Number(o.radius) === 0 ? 0 : (Number(o.radius) || rpDefaults.radius);
+        if (radVal) radVal.textContent = (Number(o.radius) === 0 ? 0 : (Number(o.radius) || rpDefaults.radius)) + 'px';
     }
     function bindRP() {
         var o = readRP();
@@ -95,6 +104,16 @@
         });
 
         var file = $('rp-theme-image-input');
+        var size = $('rp-size'), sizeVal = $('rp-size-val');
+        var rad = $('rp-radius'), radVal = $('rp-radius-val');
+        if (size) size.addEventListener('input', function () {
+            o = readRP(); o.size = Number(size.value) || rpDefaults.size; writeRP(o);
+            if (sizeVal) sizeVal.textContent = o.size + 'px';
+        });
+        if (rad) rad.addEventListener('input', function () {
+            o = readRP(); o.radius = Number(rad.value) || 0; writeRP(o);
+            if (radVal) radVal.textContent = o.radius + 'px';
+        });
         var btn = $('rp-theme-image-btn');
         if (btn && file) btn.addEventListener('click', function () { file.value = ''; file.click(); });
         if (file) file.addEventListener('change', function () {

@@ -1,0 +1,118 @@
+/* ============================================================
+   v129 · 主题编辑器“看得到”修正 + 时间戳/预览统一
+   目标：设置里改的值，在真实聊天里必须能看到；预览不再自带假圆角。
+   ============================================================ */
+
+/* ---------- 1. 顶部栏：把圆角/边框真正落在可见的内容层 ---------- */
+/* 之前圆角加在 .header 上，但 .header 与页面底色几乎同色，圆角被吃掉；
+   现在聊天态让 body 透出聊天背景色，.header 自己上色并按主题圆角裁剪。 */
+html[data-vx-theme="1"] body:not(.home-active) {
+    background-color: var(--vx-chat-bg, #F7F4FB) !important;
+}
+
+/* body 上有 JS 写入的 inline background-color !important（页面壳锁底色），
+   样式表压不过它；用 body::before 铺同一层聊天底色，顶部圆角外露时才有对比。 */
+html[data-vx-theme="1"] body:not(.home-active)::before {
+    background-color: var(--vx-chat-bg, #F7F4FB) !important;
+}
+
+html[data-vx-theme="1"] body .header.c2-on,
+html[data-vx-theme="1"] body .header {
+    background: var(--vx-top-bg, rgba(255, 255, 255, .94)) !important;
+    border: 0 !important;
+    border-radius: var(--vx-top-rt, 0px) var(--vx-top-rt, 0px) var(--vx-top-rb, 0px) var(--vx-top-rb, 0px) !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+}
+
+html[data-vx-theme="1"] body .header .c2-top {
+    background: var(--vx-top-bg, rgba(255, 255, 255, .94)) !important;
+    border-top: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-bottom: var(--vx-top-bw, 0px) solid var(--vx-top-bc, #E7E2EE) !important;
+    border-radius: var(--vx-top-rt, 0px) var(--vx-top-rt, 0px) var(--vx-top-rb, 0px) var(--vx-top-rb, 0px) !important;
+    overflow: hidden !important;
+}
+
+/* ---------- 2. 自定义返回/菜单图标也要吃「大小」设置 ---------- */
+/* 之前只改了原生 svg，上传的图片是 100% 填充按钮，滑杆当然没反应。 */
+html[data-vx-theme="1"] body #c2-back .vx-icon-img,
+html[data-vx-theme="1"] body .header #c2-back .vx-icon-img {
+    width: var(--vx-back-size, 18px) !important;
+    height: var(--vx-back-size, 18px) !important;
+    max-width: var(--vx-back-size, 18px) !important;
+    max-height: var(--vx-back-size, 18px) !important;
+    object-fit: contain !important;
+}
+
+html[data-vx-theme="1"] body #c2-more .vx-icon-img,
+html[data-vx-theme="1"] body .header #c2-more .vx-icon-img {
+    width: calc(var(--vx-menu-size, 18px) * 1.15) !important;
+    height: var(--vx-menu-size, 18px) !important;
+    max-width: calc(var(--vx-menu-size, 18px) * 1.15) !important;
+    max-height: var(--vx-menu-size, 18px) !important;
+    object-fit: contain !important;
+}
+
+/* 昵称：真实聊天里也保证单行、不被旧 v113 的 16px !important 压回去 */
+html[data-vx-theme="1"] body #c2-name,
+html[data-vx-theme="1"] body .c2-name {
+    font-size: var(--vx-name-size, 16px) !important;
+    color: var(--vx-name-color, #1C1C1E) !important;
+    line-height: 1.2 !important;
+}
+
+/* ---------- 3. 输入框内部上下边距 ---------- */
+/* 新增 inputPadY（默认 6px，和原来的胶囊内距一致） */
+html[data-vx-theme="1"] body .input-area {
+    padding-top: var(--vx-input-pady, 6px) !important;
+    padding-bottom: var(--vx-input-pady, 6px) !important;
+}
+
+/* ---------- 4. 主题预览：去掉预览框自带的 20px 顶部圆角 ---------- */
+/* 原来 .vte-frame 四角都 20px overflow:hidden，所以哪怕主题上方圆角是 0，
+   预览顶部也永远圆；现在只保留底部圆角，顶部完全交给 --vx-top-rt。 */
+.vte-frame {
+    border-radius: 0 0 20px 20px !important;
+    overflow: hidden !important;
+}
+
+.vte-top {
+    border-radius: var(--vx-top-rt, 0px) var(--vx-top-rt, 0px) var(--vx-top-rb, 0px) var(--vx-top-rb, 0px) !important;
+    overflow: hidden !important;
+}
+
+.vte-input {
+    padding-top: var(--vx-input-pady, 6px) !important;
+    padding-bottom: var(--vx-input-pady, 6px) !important;
+    height: auto !important;
+    min-height: 34px !important;
+}
+
+.vte-back .vx-icon-img,
+.vte-menu .vx-icon-img {
+    width: var(--vx-back-size, 18px) !important;
+    height: var(--vx-back-size, 18px) !important;
+    object-fit: contain !important;
+}
+
+/* ---------- 5. 时间戳：头像下方/上方时相对整行定位 ---------- */
+/* 渲染端已把 meta 挂到 .message-wrapper；这里补上相对定位兜底和头像列对齐。 */
+html body #chat-container .message-wrapper {
+    position: relative !important;
+}
+
+html body #chat-container .message-wrapper.ts-avatarBelow.received .message-meta,
+html body #chat-container .message-wrapper.ts-avatarAbove.received .message-meta {
+    left: 0 !important;
+    right: auto !important;
+    text-align: left !important;
+}
+
+html body #chat-container .message-wrapper.ts-avatarBelow.sent .message-meta,
+html body #chat-container .message-wrapper.ts-avatarAbove.sent .message-meta {
+    right: 0 !important;
+    left: auto !important;
+    text-align: right !important;
+}

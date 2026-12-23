@@ -384,6 +384,8 @@
       var out = document.getElementById(outId);
       if (out) out.textContent = v + (suffix || '%');
       save();
+      /* v129：任何概率改动都重算底部实际比例，避免滑杆变了备注还是旧的 */
+      paint();
     }
     el.addEventListener('input', apply);
     el.addEventListener('change', apply);
@@ -436,9 +438,25 @@
     var pinyinOn = !!s.pinyinCardEnabled;
     var note = document.getElementById('cv-pinyin-note');
     if (note) {
-      note.textContent = pinyinOn
-        ? '拼字卡份额直接沿用上面的「拼字卡概率」：' + num(s.pinyinCardChance, 30) + '%'
-        : '拼字卡当前关闭；开启上面的「拼字卡」后，它会成为第三种模式一起分配';
+      if (!on) {
+        note.textContent = '字卡变形关闭时，仍走原来的原卡 / 拼字卡逻辑；开启后按下面的比例分配。';
+      } else {
+        var modes = [];
+        var ow = num(s.cardVariationOriginalWeight, DEFAULTS.cardVariationOriginalWeight);
+        var vw = num(s.cardVariationWeight, DEFAULTS.cardVariationWeight);
+        var pw = pinyinOn ? num(s.pinyinCardChance, 30) : 0;
+        if (ow > 0) modes.push({ name: '原卡', w: ow });
+        if (vw > 0) modes.push({ name: '变形卡', w: vw });
+        if (pw > 0) modes.push({ name: '拼字卡', w: pw });
+        var total = modes.reduce(function (a, m) { return a + m.w; }, 0);
+        if (!total) {
+          note.textContent = '当前实际比例：原卡 100%（其它模式权重为 0）';
+        } else {
+          note.textContent = '当前实际比例：' + modes.map(function (m) {
+            return m.name + ' ' + (Math.round(m.w / total * 1000) / 10) + '%';
+          }).join(' / ') + (pinyinOn ? '' : '；拼字卡当前关闭');
+        }
+      }
     }
   }
 
@@ -496,6 +514,12 @@
 
   function init() {
     if (!document.getElementById('card-variation-toggle')) return;
+    /* v129：实际比例备注统一放到面板最底部 */
+    try {
+      var panel = document.getElementById('card-variation-settings');
+      var note = document.getElementById('cv-pinyin-note');
+      if (panel && note) panel.appendChild(note);
+    } catch (e) {}
     bindUI();
   }
 
