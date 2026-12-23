@@ -78,65 +78,40 @@
 function loadMoreHistory() {
     const historyLoader = document.getElementById('history-loader');
     const container = DOMElements && DOMElements.chatContainer;
-    const currentOldestMsgIndex = messages.length - displayedMessageCount;
 
-    if (!container) return;
-    if (isLoadingHistory) return;
-
-    if (currentOldestMsgIndex <= 0) {
+    if (!container || isLoadingHistory) return;
+    if (messages.length <= displayedMessageCount) {
         if (historyLoader) historyLoader.style.display = 'none';
         return;
     }
 
     isLoadingHistory = true;
-    if (historyLoader) historyLoader.style.display = 'flex';
 
     const visibleWrappers = Array.from(container.querySelectorAll('.message-wrapper'));
     const firstVisible = visibleWrappers.find(function(el) {
         return el.offsetTop + el.offsetHeight >= container.scrollTop;
     }) || visibleWrappers[0] || null;
 
-    const anchorId = firstVisible ? firstVisible.dataset.msgId : null;
+    const anchorId = firstVisible ? (firstVisible.dataset.msgId || firstVisible.dataset.id) : null;
     const anchorTop = firstVisible ? firstVisible.getBoundingClientRect().top : 0;
 
-    const prevVisibility = container.style.visibility;
-    const prevOverflow = container.style.overflow;
-    const prevScrollBehavior = container.style.scrollBehavior;
-    const prevOpacity = container.style.opacity;
+    /* v148：50 条以外的旧消息只收纳、不随滚动自动放出来；
+       点击「查看全部消息」后才一次性展开，且本次打开会话内保持展开 */
+    displayedMessageCount = Number.MAX_SAFE_INTEGER;
+    renderMessages(true);
 
-    container.style.opacity = '0.015';
-    container.style.visibility = 'hidden';
-    container.style.overflow = 'hidden';
-    container.style.scrollBehavior = 'auto';
-
-    setTimeout(() => {
-        displayedMessageCount = Math.min(messages.length, displayedMessageCount + HISTORY_BATCH_SIZE);
-        renderMessages(true);
-
-        requestAnimationFrame(() => {
-            if (anchorId) {
-                const newAnchor = container.querySelector('[data-msg-id="' + anchorId + '"]');
-                if (newAnchor) {
-                    const newTop = newAnchor.getBoundingClientRect().top;
-                    container.scrollTop += (newTop - anchorTop);
-                }
+    requestAnimationFrame(function() {
+        if (anchorId) {
+            const newAnchor = container.querySelector('[data-msg-id="' + anchorId + '"]');
+            if (newAnchor) {
+                const newTop = newAnchor.getBoundingClientRect().top;
+                container.scrollTop += (newTop - anchorTop);
             }
-
-            requestAnimationFrame(() => {
-                container.style.opacity = prevOpacity || '';
-                container.style.visibility = prevVisibility || '';
-                container.style.overflow = prevOverflow || '';
-                container.style.scrollBehavior = prevScrollBehavior || '';
-
-                if (historyLoader) {
-                    historyLoader.style.display = (messages.length > displayedMessageCount) ? 'flex' : 'none';
-                }
-                isLoadingHistory = false;
-            });
-        });
-    }, 120);
+        }
+        if (historyLoader) historyLoader.style.display = 'none';
+        isLoadingHistory = false;
+    });
 }
-
 
         function getDefaultSettings() {
             return {
@@ -2416,7 +2391,11 @@ function renderMessages(preserveScroll = false) {
 
     const historyLoader = document.getElementById('history-loader');
     if (historyLoader) {
-        historyLoader.style.display = startIndex > 0 ? 'flex' : 'none';
+        const hiddenCount = Math.max(0, startIndex);
+        historyLoader.style.display = hiddenCount > 0 ? 'flex' : 'none';
+        historyLoader.setAttribute('aria-hidden', hiddenCount > 0 ? 'false' : 'true');
+        const countEl = historyLoader.querySelector('.history-loader-count');
+        if (countEl) countEl.textContent = hiddenCount > 0 ? ('还有 ' + hiddenCount + ' 条更早消息') : '';
     }
 
     DOMElements.emptyState.style.display = totalMessages === 0 ? 'flex' : 'none';
@@ -4350,16 +4329,5 @@ document.addEventListener('DOMContentLoaded', function() {
     const chatArea = document.querySelector('.main-chat-area');
     const historyLoader = document.getElementById('history-loader');
     
-    if (chatArea && historyLoader && typeof IntersectionObserver !== 'undefined') {
-        const observer = new IntersectionObserver((entries) => {
-            if (entries[0].isIntersecting && messages.length > displayedMessageCount) {
-                loadMoreHistory();
-            }
-        }, {
-            root: chatArea,
-            rootMargin: '200px 0px 0px 0px',
-            threshold: 0.01
-        });
-        observer.observe(historyLoader);
-    }
+    /* v148：不再用 IntersectionObserver 自动加载旧消息；history-loader 是显式点击按钮 */
 });

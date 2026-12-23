@@ -19,8 +19,8 @@
         let currentNoteMessageId = null;
         let savedBackgrounds = [];
         let saveTimeout;
-        let displayedMessageCount = 20;
-        const HISTORY_BATCH_SIZE = 20;
+        let displayedMessageCount = 50;
+        const HISTORY_BATCH_SIZE = 50;
         let isLoadingHistory = false;
         let isBatchFavoriteMode = false;
         let selectedMessages = [];

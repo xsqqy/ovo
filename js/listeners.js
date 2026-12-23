@@ -2234,13 +2234,7 @@ if (sessionId === currentSessionId) {
 
         function initCoreListeners() {
 
-            DOMElements.chatContainer.addEventListener('scroll', () => {
-                const container = DOMElements.chatContainer;
-                if (!container) return;
-                if (container.scrollTop < 50 && !isLoadingHistory && messages.length > displayedMessageCount) {
-                    if (typeof loadMoreHistory === 'function') loadMoreHistory();
-                }
-            }, { passive: true });
+            /* v148：旧消息只在点击「查看全部消息」后展开，滚动到顶不再自动加载 */
 
             DOMElements.sendBtn.addEventListener('click', () => isBatchMode ? addToBatch(): sendMessage());
 
