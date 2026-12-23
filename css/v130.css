@@ -1,0 +1,168 @@
+/* ============================================================
+   v130 · 主题编辑器 / 气泡 CSS 稳定性 + 顶部底部背景图 + 夜间发送键
+   ============================================================ */
+
+/* ---------- 1. 两个编辑面板：只动预览内部，不准整体被撑大/缩小 ---------- */
+/* 气泡 CSS 的实时预览原来是自适应高度，调字号/内边距时整个面板跟着长高；
+   现在给预览区固定画布高度，超出的内容在预览内部滚动。 */
+#bz-preview-slot {
+    height: 172px !important;
+    min-height: 172px !important;
+    max-height: 172px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+#bz-preview-slot #css-live-preview {
+    height: 100% !important;
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+#bz-preview-slot #css-live-preview::-webkit-scrollbar { display: none !important; }
+
+/* 滚动条出现/消失不要让整页横向抖一下 */
+#appearance-modal .modal-content,
+.vte-scroll {
+    scrollbar-gutter: stable;
+}
+
+/* 主题编辑器：预览框本身是固定 360×780 缩放出来的，禁止内容参与外层布局计算 */
+.vte-preview,
+.vte-preview-wrap {
+    contain: layout;
+}
+
+/* ---------- 2. 主题编辑器：顶部 / 底部背景图片 ---------- */
+.vte-top {
+    background-image: var(--vx-top-img, none) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+}
+
+.vte-bot {
+    background-image: var(--vx-bot-img, none) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    overflow: hidden !important;
+}
+
+/* 真实聊天顶部：图片铺在 header 上，c2-top 让出底色，避免盖住图片 */
+html[data-vx-theme="1"] body .header.c2-on,
+html[data-vx-theme="1"] body .header {
+    background-image: var(--vx-top-img, none) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+}
+
+html[data-vx-theme="1"][data-vx-top-img="1"] body .header .c2-top {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+}
+
+/* 真实聊天底部：图片铺在输入区外壳上，输入胶囊本身仍然有自己的底色 */
+html[data-vx-theme="1"] body .input-area-wrapper {
+    background-image: var(--vx-bot-img, none) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* 图片行控件 */
+.vte-row-image .vte-row-right {
+    gap: 6px !important;
+}
+
+.vte-img-thumb {
+    width: 32px;
+    height: 24px;
+    flex: 0 0 auto;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 0, 0, .08);
+    background-color: #F2F0F5;
+    background-size: cover;
+    background-position: center;
+}
+
+.vte-img-state {
+    font-size: 11px;
+    color: #9A9AA2;
+    white-space: nowrap;
+}
+
+.vte-img-pick,
+.vte-img-clear {
+    height: 27px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    line-height: 25px;
+    white-space: nowrap;
+}
+
+.vte-img-pick {
+    border: 1px solid rgba(0, 0, 0, .1);
+    background: #FFFFFF;
+    color: #1C1C1E;
+}
+
+.vte-img-clear {
+    border: 1px solid transparent;
+    background: transparent;
+    color: #8A8A92;
+}
+
+.vte-img-pick:active,
+.vte-img-clear:active { opacity: .5; }
+
+/* ---------- 3. 聊天夜间：发送键不再沿用日间浅色胶囊 ---------- */
+html[data-chat-night="1"] body #send-btn,
+html[data-theme="dark"] body #send-btn {
+    background: #2A2830 !important;
+    background-color: #2A2830 !important;
+    color: #EDEAF2 !important;
+    box-shadow: none !important;
+}
+
+html[data-chat-night="1"] body #send-btn i,
+html[data-theme="dark"] body #send-btn i {
+    color: #EDEAF2 !important;
+}
+
+html[data-chat-night="1"] body #send-btn svg,
+html[data-theme="dark"] body #send-btn svg {
+    stroke: #EDEAF2 !important;
+    fill: #EDEAF2 !important;
+}
+
+/* 夜间三档按钮：三个选项放得下，不挤成两行 */
+#c2-night-seg button {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+}
+
+.c2-night-hint {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #9A96A0;
+    padding: 0 4px 8px;
+    margin-top: -4px;
+}
+
+/* ---------- 4. 单张图片统一 3:4、四角圆 ---------- */
+.message-image,
+.message-image-only {
+    width: 180px !important;
+    max-width: 62vw !important;
+    height: auto !important;
+    aspect-ratio: 3 / 4 !important;
+    object-fit: cover !important;
+    border-radius: 16px !important;
+}

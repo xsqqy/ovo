@@ -2080,16 +2080,19 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
     }
 
     const messageDiv = document.createElement('div');
+    /* v130：保留旧版 sent/received 别名，让升级前写的自定义气泡 CSS 仍能命中 */
+    const msgSide = msg.sender === 'user' ? 'sent' : 'received';
+    const msgBaseClass = `message message-${msgSide} ${msgSide}`;
     /* v99：气泡只管纯文字。问卷卡片、红包、图片、表情包都自成一体，不被气泡包住 */
     const isBareMsg = isRedPacket || isSurvey || isAvatarReq || hasImages;
     if (isBareMsg) {
-        messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} message-image-bubble-none` + (isAvatarReq ? ' avreq-bare' : '');
+        messageDiv.className = msgBaseClass + ' message-image-bubble-none' + (isAvatarReq ? ' avreq-bare' : '');
         if (isAvatarReq) wrapper.classList.add('avreq-row');
     } else if (isVoice) {
-        messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} ${settings.bubbleStyle}`;
+        messageDiv.className = msgBaseClass + ' ' + settings.bubbleStyle;
         messageDiv.style.padding = '0';
     } else {
-        messageDiv.className = `message message-${msg.sender === 'user' ? 'sent' : 'received'} ${settings.bubbleStyle}`;
+        messageDiv.className = msgBaseClass + ' ' + settings.bubbleStyle;
     }
     messageDiv.innerHTML = messageHTML;
 

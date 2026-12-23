@@ -18,10 +18,12 @@
         chatBg: '#F7F4FB',
         topOpacity: 0.94, topColor: '#FFFFFF', topBC: '#E7E2EE', topBW: 0, topRT: 0, topRB: 0,
         topPadY: 10, topPadX: 14,
+        topImage: '',
         backSize: 18, backColor: '#1C1C1E', menuSize: 18, menuColor: '#1C1C1E',
         nameSize: 16, nameColor: '#1C1C1E',
         botOpacity: 0.96, botColor: '#FFFFFF', botBC: '#EFEDF2', botBW: 0, botRT: 24, botRB: 24, botPadY: 8,
         botPadX: 10, botGap: 6,
+        botImage: '',
         inputBg: '#F2F0F5', inputBC: '#EFEDF2', inputBW: 1, inputText: '#1C1C1E',
         inputPh: '메시지를 보내주세요', inputR: 22, inputPadY: 6,
         inputY: 0, inputX: 0, inputMarginX: 6,
@@ -37,6 +39,7 @@
         { title: '顶部背景', items: [
             { k: 'topOpacity', label: '背景透明度', type: 'range', min: 0, max: 1, step: 0.01 },
             { k: 'topColor', label: '背景颜色', type: 'color' },
+            { k: 'topImage', label: '背景图片', type: 'image' },
             { k: 'topBC', label: '边框颜色', type: 'color' },
             { k: 'topBW', label: '边框粗细', type: 'range', min: 0, max: 6, step: 1, unit: 'px' },
             { k: 'topRT', label: '上方圆角', type: 'range', min: 0, max: 40, step: 1, unit: 'px' },
@@ -55,6 +58,7 @@
         { title: '底部背景', items: [
             { k: 'botOpacity', label: '背景透明度', type: 'range', min: 0, max: 1, step: 0.01 },
             { k: 'botColor', label: '背景颜色', type: 'color' },
+            { k: 'botImage', label: '背景图片', type: 'image' },
             { k: 'botBC', label: '边框颜色', type: 'color' },
             { k: 'botBW', label: '边框粗细', type: 'range', min: 0, max: 6, step: 1, unit: 'px' },
             { k: 'botRT', label: '上方圆角', type: 'range', min: 0, max: 44, step: 1, unit: 'px' },
@@ -192,6 +196,7 @@
         return {
             '--vx-chat-bg': t.chatBg,
             '--vx-top-bg': rgba(t.topColor, t.topOpacity),
+            '--vx-top-img': t.topImage ? 'url("' + t.topImage + '")' : 'none',
             '--vx-top-bc': t.topBC,
             '--vx-top-bw': t.topBW + 'px',
             '--vx-top-rt': t.topRT + 'px',
@@ -205,6 +210,7 @@
             '--vx-name-size': t.nameSize + 'px',
             '--vx-name-color': t.nameColor,
             '--vx-bot-bg': rgba(t.botColor, t.botOpacity),
+            '--vx-bot-img': t.botImage ? 'url("' + t.botImage + '")' : 'none',
             '--vx-bot-bc': t.botBC,
             '--vx-bot-bw': t.botBW + 'px',
             '--vx-bot-rt': t.botRT + 'px',
@@ -273,6 +279,8 @@
         var root = document.documentElement;
         applyVarsTo(root, t);
         root.setAttribute('data-vx-theme', '1');
+        root.setAttribute('data-vx-top-img', t && t.topImage ? '1' : '0');
+        root.setAttribute('data-vx-bot-img', t && t.botImage ? '1' : '0');
         var input = document.getElementById('message-input');
         if (input && t && t.inputPh) input.setAttribute('placeholder', t.inputPh);
         realIcons = ic || {};
@@ -285,6 +293,8 @@
         var root = document.documentElement;
         Object.keys(varMap(DEFAULTS)).forEach(function (k) { root.style.removeProperty(k); });
         root.removeAttribute('data-vx-theme');
+        root.removeAttribute('data-vx-top-img');
+        root.removeAttribute('data-vx-bot-img');
         realIcons = {};
         applyRealIcons();
         applied = null;
@@ -316,7 +326,11 @@
 
     function syncPreview() {
         var frame = document.querySelector('.vte-frame');
-        if (frame) applyVarsTo(frame, theme);
+        if (frame) {
+            applyVarsTo(frame, theme);
+            frame.setAttribute('data-vx-top-img', theme.topImage ? '1' : '0');
+            frame.setAttribute('data-vx-bot-img', theme.botImage ? '1' : '0');
+        }
         var wall = document.querySelector('.vte-wall');
         if (wall) wall.style.backgroundColor = theme.chatBg || DEFAULTS.chatBg;
         var ph = document.querySelector('[data-vte-ico-ph]');
@@ -333,6 +347,32 @@
     }
 
     /* ---------- 上传压缩 ---------- */
+    function shrinkBackground(file) {
+        return new Promise(function (resolve) {
+            if (!file) return resolve(null);
+            if (file.size > 12 * 1024 * 1024) return resolve(null);
+            var reader = new FileReader();
+            reader.onload = function () {
+                var img = new Image();
+                img.onload = function () {
+                    var max = 1280;
+                    var w = img.width, h = img.height;
+                    var scale = Math.min(1, max / Math.max(w, h));
+                    var cw = Math.max(1, Math.round(w * scale));
+                    var chh = Math.max(1, Math.round(h * scale));
+                    var cv = document.createElement('canvas');
+                    cv.width = cw; cv.height = chh;
+                    cv.getContext('2d').drawImage(img, 0, 0, cw, chh);
+                    try { resolve(cv.toDataURL('image/jpeg', 0.78)); } catch (e) { resolve(img.src); }
+                };
+                img.onerror = function () { resolve(reader.result); };
+                img.src = reader.result;
+            };
+            reader.onerror = function () { resolve(null); };
+            reader.readAsDataURL(file);
+        });
+    }
+
     function shrinkImage(file) {
         return new Promise(function (resolve) {
             var reader = new FileReader();
@@ -513,9 +553,50 @@
     }
 
     function buildRow(it) {
-        var row = document.createElement('label');
-        row.className = 'vte-row';
+        var row = document.createElement(it.type === 'image' ? 'div' : 'label');
+        row.className = 'vte-row' + (it.type === 'image' ? ' vte-row-image' : '');
         var val = theme[it.k];
+        if (it.type === 'image') {
+            var hasImg = !!val;
+            row.innerHTML = '<span class="vte-row-label">' + it.label + '</span>' +
+                '<span class="vte-row-right">' +
+                '<span class="vte-img-thumb"' + (hasImg ? ' style="background-image:url(' + val + ')"' : '') + '></span>' +
+                '<span class="vte-img-state">' + (hasImg ? '已设置' : '未设置') + '</span>' +
+                '<button type="button" class="vte-img-pick">' + (hasImg ? '更换' : '上传') + '</button>' +
+                '<button type="button" class="vte-img-clear">恢复</button>' +
+                '<input type="file" accept="image/*" hidden>' +
+                '</span>';
+            var fileInput = row.querySelector('input[type="file"]');
+            var thumb = row.querySelector('.vte-img-thumb');
+            var stateText = row.querySelector('.vte-img-state');
+            var pickBtn = row.querySelector('.vte-img-pick');
+            var clearBtn = row.querySelector('.vte-img-clear');
+            pickBtn.addEventListener('click', function () { fileInput.value = ''; fileInput.click(); });
+            clearBtn.addEventListener('click', function () {
+                theme[it.k] = '';
+                syncPreview();
+                applyLive();
+                renderControls();
+                toast(it.label + '已恢复默认');
+            });
+            fileInput.addEventListener('change', async function () {
+                var file = fileInput.files && fileInput.files[0];
+                if (!file) return;
+                pickBtn.textContent = '处理中';
+                var data = await shrinkBackground(file);
+                if (!data) {
+                    pickBtn.textContent = hasImg ? '更换' : '上传';
+                    toast('这张图片读取失败或超过 12MB', 'error');
+                    return;
+                }
+                theme[it.k] = data;
+                syncPreview();
+                applyLive();
+                renderControls();
+                toast(it.label + '已更新');
+            });
+            return row;
+        }
         if (it.type === 'color') {
             row.innerHTML = '<span class="vte-row-label">' + it.label + '</span>' +
                 '<span class="vte-row-right"><span class="vte-row-val">' + String(val).toUpperCase() + '</span><input type="color" class="vte-color" value="' + val + '"></span>';

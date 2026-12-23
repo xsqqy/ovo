@@ -9,6 +9,8 @@
     if (window.__c2Booted) return;
     window.__c2Booted = true;
 
+    var chatNightTimer = null;
+
     function $(sel, root) { return (root || document).querySelector(sel); }
     function mk(cls, html) {
         var d = document.createElement('div');
@@ -188,9 +190,11 @@
         var night = mk('c2-card c2-night',
             '<div class="c2-night-row"><span>聊天日夜</span>' +
             '<div class="c2-seg" id="c2-night-seg">' +
-            '<button type="button" data-n="0" class="active">日间</button>' +
+            '<button type="button" data-n="0">日间</button>' +
             '<button type="button" data-n="1">夜间</button>' +
-            '</div></div>');
+            '<button type="button" data-n="auto">自动</button>' +
+            '</div></div>' +
+            '<div class="c2-night-hint" id="c2-night-hint">自动：20:30–06:30 夜间，只影响聊天界面</div>');
 
         var anchor = grid || content.querySelector('.modal-buttons');
         content.insertBefore(people, anchor || null);
@@ -225,25 +229,57 @@
             if (t) t.click();
         });
 
+        var CHAT_NIGHT_KEY = 'c2_chat_night_mode';
+
+        function chatNightByTime() {
+            var now = new Date();
+            var t = now.getHours() * 60 + now.getMinutes();
+            return t >= 1230 || t < 390; // 20:30 - 06:30
+        }
+
+        function paintChatNight(mode, persist) {
+            var isNight = mode === '1' || (mode === 'auto' && chatNightByTime());
+            if (isNight) document.documentElement.setAttribute('data-chat-night', '1');
+            else document.documentElement.removeAttribute('data-chat-night');
+
+            Array.prototype.forEach.call(night.querySelectorAll('button'), function (x) {
+                x.classList.toggle('active', x.getAttribute('data-n') === mode);
+            });
+
+            var hint = document.getElementById('c2-night-hint');
+            if (hint) {
+                hint.textContent = mode === 'auto'
+                    ? ('自动 · 当前' + (isNight ? '夜间' : '日间') + '（20:30–06:30 夜间）')
+                    : '只影响聊天界面，不影响桌面';
+            }
+
+            if (persist) {
+                try { localStorage.setItem(CHAT_NIGHT_KEY, mode); } catch (err) { }
+            }
+        }
+
         night.addEventListener('click', function (e) {
             var b = e.target.closest ? e.target.closest('button[data-n]') : null;
             if (!b) return;
-            Array.prototype.forEach.call(night.querySelectorAll('button'), function (x) { x.classList.remove('active'); });
-            b.classList.add('active');
-            if (b.dataset.n === '1') document.documentElement.setAttribute('data-chat-night', '1');
-            else document.documentElement.removeAttribute('data-chat-night');
-            try { localStorage.setItem('c2_chat_night', b.dataset.n); } catch (err) { }
+            paintChatNight(b.getAttribute('data-n'), true);
         });
-        try {
-            if (localStorage.getItem('c2_chat_night') === '1') {
-                document.documentElement.setAttribute('data-chat-night', '1');
-                var nb = night.querySelector('button[data-n="1"]');
-                if (nb) {
-                    Array.prototype.forEach.call(night.querySelectorAll('button'), function (x) { x.classList.remove('active'); });
-                    nb.classList.add('active');
-                }
-            }
-        } catch (err) { }
+
+        var savedNightMode = '';
+        try { savedNightMode = localStorage.getItem(CHAT_NIGHT_KEY) || ''; } catch (err) { }
+        if (!savedNightMode) {
+            try {
+                savedNightMode = localStorage.getItem('c2_chat_night') === '1' ? '1' : '0';
+            } catch (err) { savedNightMode = '0'; }
+        }
+        if (['0', '1', 'auto'].indexOf(savedNightMode) < 0) savedNightMode = '0';
+        paintChatNight(savedNightMode, false);
+
+        if (chatNightTimer) clearInterval(chatNightTimer);
+        chatNightTimer = setInterval(function () {
+            var m = '';
+            try { m = localStorage.getItem(CHAT_NIGHT_KEY) || ''; } catch (err) { }
+            if (m === 'auto') paintChatNight(m, false);
+        }, 30000);
 
         syncNames();
     }
