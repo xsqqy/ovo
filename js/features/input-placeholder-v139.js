@@ -14,11 +14,28 @@
     var area = null;
     var raf = 0;
     var mo = null;
+    var phText = '';
+    var writingPlaceholder = false;
+
+    /* v142：iOS / 内嵌浏览器对 ::placeholder 的透明处理并不可靠，
+       只要原生属性还在，就会在覆盖层底下再透出一层字。
+       这里把文案抢到 JS 里保存，然后移除原生 placeholder 属性，
+       原生层永远不会再画任何字；其它代码设置新文案时由 observer 再接一次。 */
+    function adoptPlaceholder() {
+        if (!input || writingPlaceholder) return;
+        var raw = input.getAttribute('placeholder');
+        if (raw === null) return;
+        phText = String(raw).trim();
+        writingPlaceholder = true;
+        try { input.removeAttribute('placeholder'); } catch (e) { }
+        writingPlaceholder = false;
+    }
 
     function sync() {
         raf = 0;
         if (!input || !ph || !area) return;
-        var text = (input.getAttribute('placeholder') || '').trim();
+        adoptPlaceholder();
+        var text = phText;
         if (ph.textContent !== text) ph.textContent = text;
 
         var focused = document.activeElement === input;

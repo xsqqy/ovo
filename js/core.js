@@ -3035,12 +3035,13 @@ const addMessage = (message) => {
             const el = document.getElementById('c2-name');
             if (!el) return;
             if (on) {
-                if (!window.__ovoPartnerTypingOn) {
-                    window.__ovoPartnerTypingBase = (el.textContent || '').trim();
-                }
+                /* v142：已经处于输入态时不要反复重建 DOM，让三点动画连续跑 */
+                if (window.__ovoPartnerTypingOn && el.classList.contains('is-typing')) return;
+                window.__ovoPartnerTypingBase = (el.textContent || '').trim();
                 window.__ovoPartnerTypingOn = true;
                 el.classList.add('is-typing');
-                if (el.textContent !== '对方正在输入中……') el.textContent = '对方正在输入中……';
+                /* v142：顶栏不是静态省略号，三点用 CSS 做呼吸动画，更像真人正在敲字 */
+                el.innerHTML = '对方正在输入中<span class="ovo-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
             } else {
                 window.__ovoPartnerTypingOn = false;
                 el.classList.remove('is-typing');
@@ -3049,6 +3050,8 @@ const addMessage = (message) => {
                         ? String(settings.partnerName).trim()
                         : '';
                     el.textContent = nm || window.__ovoPartnerTypingBase;
+                } else {
+                    el.textContent = (el.textContent || '').replace('对方正在输入中', '').trim();
                 }
                 window.__ovoPartnerTypingBase = '';
             }

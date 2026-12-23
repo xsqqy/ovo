@@ -29,10 +29,17 @@
     }
 
     function onFocus() {
+        root.setAttribute('data-input-focus', '1');
         measureHeader();
         resetPageScroll();
         setTimeout(function () { measureHeader(); resetPageScroll(); }, 80);
         setTimeout(function () { measureHeader(); resetPageScroll(); }, 280);
+    }
+
+    function onBlur() {
+        setTimeout(function () {
+            if (document.activeElement !== input) root.removeAttribute('data-input-focus');
+        }, 40);
     }
 
     function bind() {
@@ -40,9 +47,16 @@
         if (!input || input.__ovoKeyboardV141) return;
         input.__ovoKeyboardV141 = true;
         input.addEventListener('focus', onFocus, { passive: true });
+        input.addEventListener('blur', onBlur, { passive: true });
         input.addEventListener('input', function () {
             if (root.getAttribute('data-kb') === 'open') resetPageScroll();
         }, { passive: true });
+        header = document.querySelector('.header');
+        if (header && window.ResizeObserver) {
+            try {
+                new ResizeObserver(function () { measureHeader(); }).observe(header);
+            } catch (e) { }
+        }
         window.addEventListener('resize', measureHeader);
         window.addEventListener('orientationchange', function () {
             setTimeout(measureHeader, 240);

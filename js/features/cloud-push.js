@@ -294,6 +294,97 @@
     return String(h);
   }
 
+  /* v142：主动消息也按「回复条数」随机 1–3 条，并且强制一次性连发。
+     第一条用云端推来的文案，后续从本机字卡里补，避免同一条复制三遍。
+     这里不读取 replyPacingMode，所以分段模式也不会把主动消息拆成慢速单条。 */
+  function proactiveCount() {
+    var a = Number(typeof settings !== 'undefined' && settings && settings.replyCountMin);
+    var b = Number(typeof settings !== 'undefined' && settings && settings.replyCountMax);
+    if (!isFinite(a) || a < 1) a = 1;
+    if (!isFinite(b) || b < 1) b = 3;
+    a = Math.round(a);
+    b = Math.round(b);
+    if (b < a) b = a;
+    return a + Math.floor(Math.random() * (b - a + 1));
+  }
+
+  function proactivePool(excludeText) {
+    var raw = [];
+    try {
+      if (Array.isArray(window._customReplies)) raw = window._customReplies;
+      else if (typeof customReplies !== 'undefined' && Array.isArray(customReplies)) raw = customReplies;
+    } catch (e) { raw = []; }
+    var disabled = {};
+    try {
+      var saved = AppStore.getItem('disabledReplyItems');
+      if (saved) JSON.parse(saved).forEach(function (x) { disabled[String(x)] = 1; });
+    } catch (e) { }
+    var seen = {};
+    return raw.map(function (x) { return String(x || '').trim(); }).filter(function (text) {
+      if (!text || text === excludeText || disabled[text] || seen[text]) return false;
+      if (text.length > 160 || text.charAt(0) === '/') return false;
+      seen[text] = 1;
+      return true;
+    });
+  }
+
+  function addProactiveExtra(text) {
+    var partner = (typeof settings !== 'undefined' && settings && settings.partnerName) || '梦角';
+    window.__ovoAddMessage({
+      id: Date.now() + Math.floor(Math.random() * 999),
+      sender: partner,
+      text: text,
+      timestamp: new Date(),
+      status: 'received',
+      favorited: false,
+      note: null,
+      type: 'normal',
+      proactiveBurst: true
+    });
+    try {
+      if (typeof playSound === 'function') playSound('message');
+      if (typeof scrollToBottom === 'function') setTimeout(function () { scrollToBottom(true); }, 120);
+    } catch (e) { }
+  }
+
+  function scheduleProactiveBurst(firstText) {
+    if (!firstText) return;
+    /* 正在本地回复时不要再叠一轮，避免两条时间线互相抢消息 */
+    if (typeof window._partnerReplyActive !== 'undefined' && window._partnerReplyActive) return;
+    var total = proactiveCount();
+    if (total <= 1) return;
+    var pool = proactivePool(firstText);
+    if (!pool.length) return;
+    var sent = 1;
+    var typingEnabled = false;
+    try {
+      if (typeof window._ovoSetPartnerTyping === 'function') {
+        window._ovoSetPartnerTyping(true);
+        typingEnabled = true;
+      }
+    } catch (e) { }
+    function finish() {
+      if (typingEnabled && !window._partnerReplyActive) {
+        try { window._ovoSetPartnerTyping(false); } catch (e) { }
+      }
+    }
+    function next() {
+      if (window._partnerReplyActive) { finish(); return; }
+      if (sent >= total) { finish(); return; }
+      var text = pool[Math.floor(Math.random() * pool.length)];
+      if (!text) { finish(); return; }
+      addProactiveExtra(text);
+      sent += 1;
+      if (sent < total) {
+        setTimeout(next, 1300 + Math.random() * 900);
+      } else {
+        setTimeout(finish, 300);
+      }
+    }
+    /* 第一条已经落地，补发的第一条稍等一下，模拟连续敲字 */
+    setTimeout(next, 1200 + Math.random() * 800);
+  }
+
   function pullPayload(message) {
     if (!message) return;
     var mid = Number(message.id || 0);
@@ -327,6 +418,8 @@
       type: 'normal',
       cloudMessageId: mid || null
     });
+    /* v142：主动消息强制一次性连发，条数在设置范围内随机；不受分段模式影响 */
+    try { scheduleProactiveBurst(text); } catch (e) { }
     if (mid) storeSet(K_LAST, String(mid));
     if (mid) {
       try { api('/api/ack', { method: 'POST', body: { id: mid } }).catch(function () {}); } catch (e) {}

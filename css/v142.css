@@ -1,0 +1,101 @@
+/* ============================================================
+   v142
+   1. 顶栏在聊天页始终固定，输入框聚焦/键盘弹起都不会被页面滚动带走
+   2. 原生 placeholder 彻底透明（包括 -webkit-text-fill-color），只留覆盖层一层字
+   3. 「对方正在输入中」三点动态，读起来更像真人正在敲字
+   ============================================================ */
+
+/* ---------- 1. 聊天页顶栏常驻 ---------- */
+html body:not(.home-active) .header {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    z-index: 90 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+}
+
+html body:not(.home-active) .main-chat-area {
+    margin-top: var(--kb-header-h, 62px) !important;
+}
+
+/* 键盘态仍然贴住真实可视区顶部；data-input-focus 让聚焦瞬间就先稳住 */
+html[data-kb="open"] .header,
+html[data-input-focus="1"] .header {
+    position: fixed !important;
+    top: 0 !important;
+}
+
+html[data-input-focus="1"] body {
+    top: 0 !important;
+}
+
+/* ---------- 2. 原生 placeholder 只保留透明的一层 ---------- */
+html body .input-area[data-ph-overlay="1"] #message-input::placeholder,
+html body .input-area[data-ph-overlay="1"] .message-input::placeholder,
+html body .input-area[data-ph-overlay="1"] #message-input::-webkit-input-placeholder,
+html body .input-area[data-ph-overlay="1"] .message-input::-webkit-input-placeholder,
+html body #message-input::placeholder,
+html body #message-input::-webkit-input-placeholder {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    opacity: 0 !important;
+    text-shadow: none !important;
+    caret-color: auto;
+}
+
+/* 覆盖层只在未聚焦的空输入框上出现；聚焦时输入框内不应有任何提示字 */
+html body .message-input:focus + .message-input-ph,
+html body .message-input-ph[data-hidden="1"] {
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+/* ---------- 3. 「对方正在输入中」动态三点 ---------- */
+html body .header .c2-top .c2-name.is-typing .ovo-typing-dots {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 2px;
+    margin-left: 3px;
+    vertical-align: baseline;
+}
+
+html body .header .c2-top .c2-name.is-typing .ovo-typing-dots i {
+    display: block;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .28;
+    animation: ovoTypingDot 1.25s infinite ease-in-out;
+}
+
+html body .header .c2-top .c2-name.is-typing .ovo-typing-dots i:nth-child(2) {
+    animation-delay: .16s;
+}
+
+html body .header .c2-top .c2-name.is-typing .ovo-typing-dots i:nth-child(3) {
+    animation-delay: .32s;
+}
+
+@keyframes ovoTypingDot {
+    0%, 70%, 100% {
+        opacity: .24;
+        transform: translateY(0) scale(.92);
+    }
+    28% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.06);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html body .header .c2-top .c2-name.is-typing .ovo-typing-dots i {
+        animation: none;
+        opacity: .7;
+    }
+}
