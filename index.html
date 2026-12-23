@@ -446,7 +446,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v140.css?v=20261223v140">
+    <link rel="stylesheet" href="css/bundle-v141.css?v=20261223v141">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3115,7 +3115,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v140 · v140</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261223v141 · v141</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -5665,11 +5665,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v140.js?v=20261223v140">
+    <link rel="preload" as="script" href="js/bundle-v141.js?v=20261223v141">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v140.js"];
+            var files = ["js/bundle-v141.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5681,7 +5681,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261223v140';
+                    el.src = f + '?v=20261223v141';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5721,7 +5721,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261223v140';
+    var BUILD = '20261223v141';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

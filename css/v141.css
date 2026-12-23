@@ -1,0 +1,60 @@
+/* ============================================================
+   v141：键盘弹起时顶栏固定在可视区顶部
+   v139 用 visualViewport.offsetTop 把 body 往下挪，
+   但 iOS 在部分输入法/页面上会让 body 与可视区错位，顶栏被推出屏幕。
+   这里改回 body top:0，并让 header 在键盘态独立 fixed 到 0；
+   main-chat-area 用 header 实测高度让出空间，顶栏与消息区都不消失。
+   ============================================================ */
+html[data-kb="open"] body {
+    top: 0 !important;
+    bottom: auto !important;
+    height: var(--app-height, 100dvh) !important;
+    min-height: 0 !important;
+    max-height: var(--app-height, 100dvh) !important;
+    overflow: hidden !important;
+}
+
+html[data-kb="open"] .header {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    flex: 0 0 auto !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    z-index: 90 !important;
+}
+
+html[data-kb="open"] .main-chat-area {
+    margin-top: var(--kb-header-h, 62px) !important;
+    padding-top: 0 !important;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+html[data-kb="open"] .input-area-wrapper {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    padding-bottom: 4px !important;
+}
+
+/* 输入提示：覆盖层负责显示，原生 placeholder 必须透明，否则会重影 */
+html body .input-area[data-ph-overlay="1"] .message-input::placeholder {
+    color: transparent !important;
+    opacity: 0 !important;
+    text-shadow: none !important;
+}
+html body .input-area[data-ph-overlay="1"] .message-input::-webkit-input-placeholder {
+    color: transparent !important;
+    opacity: 0 !important;
+    text-shadow: none !important;
+}
+
+/* 聚焦时立即收起覆盖层；失焦后由脚本恢复，原生提示仍然是透明的 */
+html body .message-input:focus + .message-input-ph {
+    opacity: 0 !important;
+}

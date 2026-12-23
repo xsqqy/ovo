@@ -1,7 +1,7 @@
 /* v139：输入框提示文字覆盖层
    iOS 聚焦 textarea 时偶尔会把原生 placeholder 隐藏，导致「点一下提示就没了」。
    这里用一层 pointer-events:none 的文字覆盖在输入框上：
-   - 空值时显示，聚焦也显示；
+   - 空值且未聚焦时显示；聚焦/键盘弹起时隐藏，收起后恢复；
    - 有内容时隐藏；
    - 批量模式等 placeholder 文案变化时自动跟随。 */
 (function () {
@@ -21,8 +21,12 @@
         var text = (input.getAttribute('placeholder') || '').trim();
         if (ph.textContent !== text) ph.textContent = text;
 
+        var focused = document.activeElement === input;
         var empty = input.value.length === 0;
-        var visible = !!(empty && text && input.offsetParent !== null && area.offsetParent !== null);
+        /* v141：键盘弹起（输入框聚焦）时不显示提示字，收起键盘后再出现；
+           只由覆盖层承担占位文字，原生 placeholder 由 CSS 隐藏，避免重影。 */
+        var visible = !!(empty && text && !focused && input.offsetParent !== null && area.offsetParent !== null);
+        area.setAttribute('data-ph-overlay', '1');
         ph.setAttribute('data-hidden', visible ? '0' : '1');
         if (!visible) return;
 
@@ -69,6 +73,15 @@
         });
         area.addEventListener('click', function () { setTimeout(schedule, 40); }, { passive: true });
         area.addEventListener('touchstart', function () { setTimeout(schedule, 120); }, { passive: true });
+        /* 进入聊天页、点击任何入口后补一次同步，避免聊天页刚打开时提示层仍是隐藏态 */
+        document.addEventListener('click', function () { setTimeout(scheduleSoon, 500); }, true);
+        window.addEventListener('pageshow', scheduleSoon, { passive: true });
+        try {
+            new MutationObserver(scheduleSoon).observe(document.body, {
+                attributes: true,
+                attributeFilter: ['class']
+            });
+        } catch (e) { }
 
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', scheduleSoon);
