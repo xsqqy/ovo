@@ -1,10 +1,12 @@
 import { send } from 'send-push';
 
 const OWNER = 'owner';
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const MAX_BODY = 64 * 1024;
 const MAX_POOL = 300;
 const MAX_TEXT = 160;
+const AUTO_REPLY_PREFIX = '【自动回复】';
+const MAX_AUTO_REPLY = 200;
 
 const DEFAULTS = {
   enabled: 1,
@@ -17,6 +19,8 @@ const DEFAULTS = {
   quietEnd: 480,
   quietEnabled: 1,
   sendChance: 100,
+  autoReplyEnabled: 0,
+  autoReplyText: '我在忙，稍后回复你。',
   pool: []
 };
 
@@ -182,6 +186,17 @@ function normalizePool(value) {
   return out;
 }
 
+function normalizeAutoReply(value) {
+  let s = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+  if (s.startsWith(AUTO_REPLY_PREFIX)) s = s.slice(AUTO_REPLY_PREFIX.length).trim();
+  if (!s) s = DEFAULTS.autoReplyText;
+  return s.slice(0, MAX_AUTO_REPLY);
+}
+
+function autoReplyBody(settings) {
+  return AUTO_REPLY_PREFIX + normalizeAutoReply(settings.autoReplyText);
+}
+
 function pickDefault(minutes) {
   let key = 'night';
   if (minutes >= 300 && minutes < 690) key = 'morning';
@@ -267,6 +282,12 @@ function userSettings(row, body = {}) {
     sendChance: body.sendChance === undefined
       ? clampInt(row.send_chance, 0, 100, DEFAULTS.sendChance)
       : clampInt(body.sendChance, 0, 100, DEFAULTS.sendChance),
+    autoReplyEnabled: body.autoReplyEnabled === undefined
+      ? (row.auto_reply_enabled === undefined ? 0 : Number(row.auto_reply_enabled) ? 1 : 0)
+      : (body.autoReplyEnabled ? 1 : 0),
+    autoReplyText: normalizeAutoReply(
+      body.autoReplyText !== undefined ? body.autoReplyText : (row.auto_reply_text || DEFAULTS.autoReplyText)
+    ),
     pool
   };
 }
@@ -278,13 +299,13 @@ async function saveUser(env, settings, body, options = {}) {
   const shouldActivate = options.activate === true;
   if (shouldActivate) settings.enabled = 1;
   const farFuture = now + settings.maxInterval * 2;
-  if (!nextAt || nextAt <= now || nextAt > farFuture || options.reschedule === true) {
+  if (!options.keepSchedule && (!nextAt || nextAt <= now || nextAt > farFuture || options.reschedule === true)) {
     nextAt = nextSendAt(now, settings);
   }
   await env.DB.prepare(
     `INSERT INTO users
-      (id, enabled, partner_name, timezone, app_url, min_interval, max_interval, quiet_start, quiet_end, quiet_enabled, send_chance, pool_json, next_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, enabled, partner_name, timezone, app_url, min_interval, max_interval, quiet_start, quiet_end, quiet_enabled, send_chance, auto_reply_enabled, auto_reply_text, pool_json, next_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        enabled = excluded.enabled,
        partner_name = excluded.partner_name,
@@ -296,13 +317,16 @@ async function saveUser(env, settings, body, options = {}) {
        quiet_end = excluded.quiet_end,
        quiet_enabled = excluded.quiet_enabled,
        send_chance = excluded.send_chance,
+       auto_reply_enabled = excluded.auto_reply_enabled,
+       auto_reply_text = excluded.auto_reply_text,
        pool_json = excluded.pool_json,
        next_at = excluded.next_at,
        updated_at = excluded.updated_at`
   ).bind(
     OWNER, settings.enabled, settings.partnerName, settings.timezone, settings.appUrl,
     settings.minInterval, settings.maxInterval, settings.quietStart, settings.quietEnd,
-    settings.quietEnabled, settings.sendChance, JSON.stringify(settings.pool), nextAt, Number(current.created_at) || now, now
+    settings.quietEnabled, settings.sendChance, settings.autoReplyEnabled, settings.autoReplyText,
+    JSON.stringify(settings.pool), nextAt, Number(current.created_at) || now, now
   ).run();
   return { ...(await ensureUser(env)), next_at: nextAt };
 }
@@ -359,7 +383,8 @@ function pushPayload(row, message) {
     title: row.partner_name || '梦角',
     body: message.text,
     url: base || '/',
-    createdAt: message.created_at
+    createdAt: message.created_at,
+    autoReplied: Number(message.auto_replied || 0)
   };
 }
 
@@ -408,6 +433,8 @@ async function statusPayload(env) {
       quietEnd: timeToText(row.quiet_end),
       quietEnabled: row.quiet_enabled === undefined ? true : !!Number(row.quiet_enabled),
       sendChance: row.send_chance === undefined ? DEFAULTS.sendChance : clampInt(row.send_chance, 0, 100, DEFAULTS.sendChance),
+      autoReplyEnabled: !!Number(row.auto_reply_enabled),
+      autoReplyText: row.auto_reply_text || DEFAULTS.autoReplyText,
       poolCount: normalizePool(JSON.parse(row.pool_json || '[]')).length
     }
   };
@@ -445,12 +472,31 @@ async function runDue(env) {
 
     const messageText = pickMessage(settings.pool, minutes);
     const insert = await env.DB.prepare(
-      'INSERT INTO messages (text, created_at, pushed_at) VALUES (?, ?, ?)'
+      `INSERT INTO messages (text, created_at, pushed_at, direction, auto_reply, reply_to, auto_replied)
+       VALUES (?, ?, ?, 'peer', 0, 0, 0)`
     ).bind(messageText, now, now).run();
     const messageId = Number(insert.meta && insert.meta.last_row_id || 0);
-    const message = { id: messageId, text: messageText, created_at: now };
+
+    /* v174：后端自动回复。对方主动消息落库后立刻再写一条「我」的回复，
+       即使手机不在线，下次打开也能一起看到；这条回复不会改动下一次主动消息排期。 */
+    let autoReplied = 0;
+    if (settings.autoReplyEnabled) {
+      try {
+        await env.DB.prepare(
+          `INSERT INTO messages (text, created_at, pushed_at, direction, auto_reply, reply_to, auto_replied)
+           VALUES (?, ?, ?, 'me', 1, ?, 0)`
+        ).bind(autoReplyBody(settings), now, 0, messageId).run();
+        await env.DB.prepare('UPDATE messages SET auto_replied = 1 WHERE id = ?')
+          .bind(messageId).run();
+        autoReplied = 1;
+      } catch (e) {
+        console.error('auto reply insert failed', e);
+      }
+    }
+
+    const message = { id: messageId, text: messageText, created_at: now, auto_replied: autoReplied };
     const result = await pushAll(env, pushPayload(row, message));
-    console.log('cron push', { messageId, text: messageText, ...result });
+    console.log('cron push', { messageId, text: messageText, autoReplied, ...result });
   }
 
   const cutoff = now - 7 * 86400;
@@ -526,9 +572,11 @@ async function handle(request, env, ctx) {
 
   if (path === '/api/settings' && request.method === 'POST') {
     const current = await ensureUser(env);
+    const autoReplyOnly = body.autoReplyOnly === true;
     const settings = await saveUser(env, userSettings(current, body), body, {
       activate: body.enabled === true,
-      reschedule: body.reschedule === true || body.quietEnabled === false
+      reschedule: !autoReplyOnly && (body.reschedule === true || body.quietEnabled === false),
+      keepSchedule: autoReplyOnly
     });
     return json({ ok: true, nextAt: settings.next_at, settings: await statusPayload(env) });
   }
@@ -540,7 +588,7 @@ async function handle(request, env, ctx) {
   if (path === '/api/inbox' && request.method === 'GET') {
     const after = clampInt(url.searchParams.get('after'), 0, Number.MAX_SAFE_INTEGER, 0);
     const { results } = await env.DB.prepare(
-      `SELECT id, text, created_at FROM messages
+      `SELECT id, text, created_at, direction, auto_reply, reply_to, auto_replied FROM messages
        WHERE id > ? AND created_at >= ?
        ORDER BY id ASC LIMIT 50`
     ).bind(after, nowSec() - 7 * 86400).all();

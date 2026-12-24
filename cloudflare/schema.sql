@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS users (
   quiet_end      INTEGER NOT NULL DEFAULT 480,
   quiet_enabled  INTEGER NOT NULL DEFAULT 1,
   send_chance    INTEGER NOT NULL DEFAULT 100,
+  auto_reply_enabled INTEGER NOT NULL DEFAULT 0,
+  auto_reply_text TEXT NOT NULL DEFAULT '我在忙，稍后回复你。',
   pool_json      TEXT NOT NULL DEFAULT '[]',
   next_at        INTEGER NOT NULL DEFAULT 0,
   created_at     INTEGER NOT NULL,
@@ -34,7 +36,11 @@ CREATE TABLE IF NOT EXISTS messages (
   text        TEXT NOT NULL,
   created_at  INTEGER NOT NULL,
   pushed_at   INTEGER NOT NULL DEFAULT 0,
-  read_at     INTEGER NOT NULL DEFAULT 0
+  read_at     INTEGER NOT NULL DEFAULT 0,
+  direction   TEXT NOT NULL DEFAULT 'peer',
+  auto_reply  INTEGER NOT NULL DEFAULT 0,
+  reply_to    INTEGER NOT NULL DEFAULT 0,
+  auto_replied INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created_at);
