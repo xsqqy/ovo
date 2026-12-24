@@ -36,6 +36,12 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#06060e">
+    <!-- iOS 启动图：避免从主屏幕打开时先闪一帧白屏，直接进入深色开屏 -->
+    <link rel="apple-touch-startup-image" href="assets/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
+    <link rel="apple-touch-startup-image" href="assets/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)">
+    <link rel="apple-touch-startup-image" href="assets/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+    <link rel="apple-touch-startup-image" href="assets/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
+    <link rel="apple-touch-startup-image" href="assets/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
     <script>
         /* 全屏（标准做法）：壳子几何交给 CSS —— position:fixed + inset:0 + min-height:100vh。
            --app-height 只当内部 padding/calc 的参考值，不再参与壳子定高：
@@ -557,7 +563,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v164.css?v=20261224v164">
+    <link rel="stylesheet" href="css/bundle-v165.css?v=20261224v165">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3206,9 +3212,10 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261224v164 · v164</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261224v165 · v165</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
+            <div class="ovo-force-update" style="margin-top:8px"><button type="button" onclick="window.open('guide.html','_blank')">打开使用手册</button></div>
 
             <div class="modal-buttons">
                 <button class="modal-btn modal-btn-secondary" id="cancel-settings">关闭</button>
@@ -5796,11 +5803,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v164.js?v=20261224v164">
+    <link rel="preload" as="script" href="js/bundle-v165.js?v=20261224v165">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v164.js"];
+            var files = ["js/bundle-v165.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5812,7 +5819,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261224v164';
+                    el.src = f + '?v=20261224v165';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5852,7 +5859,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261224v164';
+    var BUILD = '20261224v165';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {

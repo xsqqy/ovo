@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Love 使用手册 · 从添加到主屏幕到 Cloudflare 后台保活</title>
+<meta name="theme-color" content="#FAFBFC">
+<style>
+:root{
+  --bg:#FAFBFC; --panel:#FFFFFF; --ink:#111114; --sub:#6C6C76; --line:#E6E6EA;
+  --soft:#F3F3F5; --mono:#1D1D21; --radius:18px; --maxw:1120px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+  font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+header.hero{
+  padding:64px 0 40px;background:linear-gradient(180deg,#FFFFFF 0%,#FAFBFC 100%);
+  border-bottom:1px solid var(--line);
+}
+.kicker{font-size:12px;letter-spacing:.18em;color:var(--sub);text-transform:uppercase}
+h1{font-size:34px;line-height:1.25;margin:12px 0 14px;letter-spacing:-.02em}
+.lede{max-width:720px;color:var(--sub);font-size:15.5px;margin:0}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12px;color:var(--sub)}
+.layout{display:grid;grid-template-columns:252px 1fr;gap:36px;padding:36px 0 80px}
+nav.toc{position:sticky;top:18px;align-self:start;max-height:calc(100vh - 36px);overflow:auto}
+nav.toc h2{font-size:12px;letter-spacing:.16em;color:var(--sub);margin:0 0 12px;font-weight:600}
+nav.toc a{display:block;padding:7px 10px;border-radius:10px;color:#3F3F48;text-decoration:none;font-size:13px}
+nav.toc a:hover{background:var(--soft)}
+nav.toc a.on{background:#111114;color:#fff}
+main{min-width:0}
+section{margin:0 0 46px;scroll-margin-top:18px}
+h2{font-size:22px;margin:0 0 14px;letter-spacing:-.01em}
+h3{font-size:16px;margin:26px 0 8px}
+p{margin:0 0 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 22px 18px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.steps{counter-reset:s;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:flex;gap:12px;margin:0 0 12px}
+.steps li::before{
+  content:counter(s);flex:0 0 24px;height:24px;border-radius:7px;background:#111114;color:#fff;
+  font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:2px
+}
+.check{border-left:3px solid #111114;background:var(--soft);padding:10px 14px;border-radius:0 10px 10px 0;font-size:13.5px;color:#35353D;margin:10px 0}
+.note{border:1px solid var(--line);background:#FFF;padding:10px 14px;border-radius:12px;font-size:13.5px;color:#4A4A54;margin:10px 0}
+.note b{color:#111114}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:var(--soft);padding:2px 6px;border-radius:6px}
+pre{
+  position:relative;background:var(--mono);color:#EDEDF0;border-radius:12px;padding:16px 16px 14px;
+  overflow:auto;font-size:12.5px;line-height:1.65;margin:10px 0
+}
+pre code{background:none;padding:0;color:inherit;font-size:12.5px}
+.copy{position:absolute;top:8px;right:8px;border:1px solid #3A3A42;background:#26262C;color:#C9C9D2;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer}
+.copy:active{transform:scale(.97)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0;table-layout:auto}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+th{color:var(--sub);font-weight:600;font-size:12.5px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--sub);background:#fff}
+.app{border:1px solid var(--line);border-radius:16px;background:#fff;padding:18px 18px 14px;margin:0 0 14px}
+.app h3{margin:0 0 6px;display:flex;align-items:center;gap:10px;font-size:16.5px}
+.app .tag{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-weight:400}
+.app .rows{margin:8px 0 0}
+.app .rows p{margin:0 0 8px;font-size:14px}
+.app .rows p b{color:#111114}
+footer{border-top:1px solid var(--line);padding:26px 0 60px;color:var(--sub);font-size:12.5px}
+.top{position:fixed;right:16px;bottom:22px;border:1px solid var(--line);background:#fff;color:#111114;border-radius:12px;padding:9px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:none;cursor:pointer;z-index:9}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:0}
+  nav.toc{position:static;max-height:none;margin-bottom:26px;border:1px solid var(--line);border-radius:16px;padding:12px;background:#fff}
+  nav.toc a{display:inline-block;margin:2px 4px 2px 0;border:1px solid var(--line);border-radius:9px;font-size:12.5px;background:#fff}
+  nav.toc a.on{background:#111114}
+  .grid{grid-template-columns:1fr}
+  h1{font-size:26px}
+  header.hero{padding:40px 0 28px}
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0F0F11;--panel:#151517;--ink:#EDEDF0;--sub:#9A9AA6;--line:#2A2A31;--soft:#1D1D21}
+  body{background:var(--bg)}
+  header.hero{background:linear-gradient(180deg,#121214 0%,#0F0F11 100%)}
+  .chip,.app,.note,.pill,nav.toc a,.top{background:#151517;color:#EDEDF0}
+  .check{background:#1B1B1F;color:#D6D6DE;border-left-color:#EDEDF0}
+  .steps li::before{background:#EDEDF0;color:#111114}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">Love · User Guide</div>
+    <h1>从添加到主屏幕，到 Cloudflare 后台保活</h1>
+    <p class="lede">这是写给完全新手的手册：每一步都告诉你点哪里、会看到什么、看到什么才算成功。iPhone 15 优先，其他手机同样适用。</p>
+    <div class="meta">
+      <span class="chip">版本 build 20261224v165</span>
+      <span class="chip">适用 iPhone / Android / 桌面浏览器</span>
+      <span class="chip">不需要服务器，不需要买域名</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+<nav class="toc" id="toc">
+  <h2>目录</h2>
+  <a href="#s1">1. 五分钟上手</a>
+  <a href="#s2">2. 界面与基本操作</a>
+  <a href="#s3">3. 每个 App 的用法</a>
+  <a href="#s4">4. 日间、夜间与外观</a>
+  <a href="#s5">5. 通知与后台保活</a>
+  <a href="#s6">6. Cloudflare 配置（新手版）</a>
+  <a href="#s7">7. 数据、备份与更新</a>
+  <a href="#s8">8. 性能与省电</a>
+  <a href="#s9">9. 常见问题</a>
+  <a href="#s10">10. 版本记录</a>
+</nav>
+
+<main>
+
+<section id="s1">
+  <h2>1. 五分钟上手</h2>
+  <div class="card">
+    <h3 style="margin-top:0">1.1 在 iPhone 15 上添加到主屏幕</h3>
+    <ol class="steps">
+      <li>用 <b>Safari</b> 打开网站地址（不要用微信内置浏览器、不要用夸克/UC）。</li>
+      <li>等页面完整出现，点屏幕底部中间的 <b>分享</b> 按钮（方框带向上箭头）。</li>
+      <li>在分享菜单里向下滑，找到 <b>添加到主屏幕</b>，点它。</li>
+      <li>名称保持 <b>Love</b>，点右上角 <b>添加</b>。</li>
+      <li>回到桌面，找到新出现的 Love 图标，<b>从图标打开</b>，而不是回到 Safari 标签页。</li>
+    </ol>
+    <div class="check">成功的标志：从图标打开后没有 Safari 地址栏和底部工具栏，直接全屏，顶部时间与信号是系统的样式。</div>
+    <div class="note"><b>为什么必须这样做：</b>iPhone 只有在「主屏幕独立窗口」里才允许接收网页推送通知，Safari 普通标签页收不到。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">1.2 首次进入要做三件事</h3>
+    <ol class="steps">
+      <li>点桌面右上角/设置里的 <b>设置 → 数据管理</b>，先点一次 <b>导出备份</b>，把数据存一份到「文件」App。以后换机、清缓存都靠它。</li>
+      <li>在 <b>设置 → 外观设置</b> 里选日间/夜间/自动。自动是 20:30 到次日 6:30 变夜间。</li>
+      <li>如果你要用后台保活，先完成第 6 节的 Cloudflare 配置，再回到 <b>设置 → 数据管理 → Cloudflare 后台保活</b> 填写地址与令牌。</li>
+    </ol>
+    <div class="check">成功的标志：桌面能左右滑动，图标能点开，底栏图标都在。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">1.3 建议打开的 iPhone 设置</h3>
+    <table>
+      <tr><th>设置项</th><th>怎么设</th><th>作用</th></tr>
+      <tr><td>通知</td><td>设置 → 通知 → Love → 允许通知，勾选横幅/声音/标记</td><td>收到对方主动消息</td></tr>
+      <tr><td>后台 App 刷新</td><td>设置 → 通用 → 后台 App 刷新 → 打开（Love 保持开启）</td><td>回到前台时更快对齐消息</td></tr>
+      <tr><td>低电量模式</td><td>测试推送时先关闭</td><td>低电量会延迟通知、暂停后台刷新</td></tr>
+      <tr><td>专注模式</td><td>把 Love 加入允许通知</td><td>避免通知被静音</td></tr>
+    </table>
+    <div class="note">不需要开「允许粘贴」「本地网络」这类无关权限；Love 只用到通知与存储。</div>
+  </div>
+</section>
+
+<section id="s2">
+  <h2>2. 界面与基本操作</h2>
+  <div class="card">
+    <h3 style="margin-top:0">2.1 桌面</h3>
+    <p>桌面是手机主屏的样子：可以左右滑动翻页，图标可以长按后拖到任意位置。组件（资料卡、时间日期、便签、纪念日、照片）也能拖动、移除、随时加回来。</p>
+    <p><b>长按图标</b>：进入整理/快捷操作；<b>长按组件</b>：可拖动或移除；<b>点空白处</b>：取消选中。</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">2.2 底栏</h3>
+    <p>底栏固定放最常用的入口：聊天、朋友圈、通讯记录、日历、萌宠屋等。底栏图标可以在 <b>设置 → 外观设置 → 功能图标</b> 里单独换图、调大小、调名称字号与颜色。</p>
+    <div class="note">底栏与桌面是两套图标；同一个图标在两处的大小现在会保持一致，不会再出现「底栏图标特别小」。</div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">2.3 手势与快捷</h3>
+    <table>
+      <tr><th>操作</th><th>效果</th></tr>
+      <tr><td>聊天消息长按</td><td>引用、复制、收藏、删除、多选</td></tr>
+      <tr><td>聊天列表下拉到顶</td><td>出现「查看」文字，展开更早的历史消息</td></tr>
+      <tr><td>头像点一下</td><td>打开资料卡/TA 的手机</td></tr>
+      <tr><td>键盘弹起</td><td>顶栏保持可见，输入框提示字自动隐藏</td></tr>
+      <tr><td>返回手势</td><td>各 App 左上角返回键；聊天内右上角回桌面</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="s3">
+  <h2>3. 每个 App 的用法</h2>
+  <p>下面按桌面顺序逐个说明。每个 App 都写了「入口、能做什么、怎么做、注意什么」，按你的实际界面按钮为准。</p>
+
+  <div class="app">
+    <h3>聊天 <span class="tag">核心</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>底栏「聊天」图标，或桌面点聊天图标。</p>
+      <p><b>能做什么：</b>发文字、图片、语音、表情、字卡、问卷、红包、转账；对方会按你的设置自动回复；支持引用、撤回、多选删除。</p>
+      <p><b>怎么用：</b>底部输入框打字 → 右侧发送。点左侧「+」可发图片/表情/其他类型。长按任意消息可引用或删除。顶部有对方的昵称、在线状态、切换主题、设置按钮。</p>
+      <p><b>注意：</b>「等我说完再回复」开关在聊天设置里，开启后你连续发几条只会回一次；关掉后每条都回。开关状态会记住，重启网站也不丢。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>朋友圈 <span class="tag">动态</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>底栏「朋友圈」。</p>
+      <p><b>能做什么：</b>发图文动态、看对方动态、评论、点赞；可设置对方每天自动发几条、什么时候评论；可换封面、调字体与配色。</p>
+      <p><b>怎么用：</b>顶部「+」发新动态；右侧「个性化设置」里设自动发圈条数与评论时间；点封面可换图；消息面板可清空通知。</p>
+      <p><b>注意：</b>朋友圈的暗黑是跟随整站夜间开关，不会单独变色。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>通讯记录 <span class="tag">通话</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>底栏「通讯记录」。</p>
+      <p><b>能做什么：</b>查看通话历史（已接、未接、时长）、点条目进入对应会话、发起模拟通话。</p>
+      <p><b>怎么用：</b>点某条记录可直接跳回聊天；顶部可按伴侣筛选；整页可上下滑动，底部不再有白块遮挡。</p>
+      <p><b>注意：</b>同名会话只显示一条，名称取你给梦角设的昵称。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>日历 <span class="tag">时间</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>底栏「日历」。</p>
+      <p><b>能做什么：</b>月视图、添加日程/纪念日、查看当天安排；支持左右切换月份。</p>
+      <p><b>怎么用：</b>点某天 → 添加事件 → 填标题与时间 → 保存；点事件可编辑或删除。</p>
+      <p><b>注意：</b>日历的夜间模式是整站暗黑的一部分，文字会自动变浅色。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>萌宠屋 <span class="tag">养成</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>底栏或桌面「萌宠屋」。</p>
+      <p><b>能做什么：</b>领养像素宠物（猫/狗/兔/狐/仓鼠/鸟）、喂食、互动、升级、繁育、买家具布置小屋。</p>
+      <p><b>怎么用：</b>第一次进入跟着引导选宠物；主界面下方是喂食/玩耍/清洁等动作按钮；「小屋」页可买家具，「繁育」页可配种。</p>
+      <p><b>注意：</b>金币会随时间自动产出，离线也会结算；数值改动请慢慢试，不要一次点太快。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>商城 <span class="tag">模拟购物</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「商城」。</p>
+      <p><b>能做什么：</b>逛商品（衣物、日用品、数码、饰品、居家、美妆、文具、书籍等分类）、搜索、加心愿单、下单、看余额与外卖。</p>
+      <p><b>怎么用：</b>顶部搜索框输入关键词；分类条左右滑动切换；点商品看详情 → 加入心愿或下单；右上角显示余额。</p>
+      <p><b>注意：</b>这是陪你玩的模拟商城，不产生真实交易。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>消息统计 <span class="tag">数据</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「消息统计」。</p>
+      <p><b>能做什么：</b>看聊天条数、谁发得多、活跃时段、词云。</p>
+      <p><b>怎么用：</b>打开即出图表；可切换统计范围；词云点字可看频次。</p>
+      <p><b>注意：</b>统计只读本地记录，不会上传。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>外观设置 <span class="tag">定制</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「外观设置」，或 设置 → 外观设置。</p>
+      <p><b>能做什么：</b>整体图标圆角/大小/名称字号/名称颜色；每个图标单独换图、单独调大小、字号、颜色；聊天背景、气泡、字体、引用位置等。</p>
+      <p><b>怎么用：</b>上半部分是「整体外观」，改一处影响所有图标；下半部分点某个图标进入它的独立面板，只影响这一个。</p>
+      <p><b>注意：</b>单独调整过的图标会记住自己的值，点「恢复全部默认」才会一起还原。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>字卡库 <span class="tag">内容</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「字卡库」。</p>
+      <p><b>能做什么：</b>管理聊天里会出现的字卡：新增、编辑、删除、分组、设置出现概率；支持变体与拼字。</p>
+      <p><b>怎么用：</b>点「+」新建 → 填卡片文字 → 选分组 → 保存；列表里可改概率或删除。</p>
+      <p><b>注意：</b>改动会即时生效到之后的聊天，不会改已经发出去的消息。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>信封投递 <span class="tag">写信</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「信封投递」。</p>
+      <p><b>能做什么：</b>写一封信给对方，可设置投递时间，到点自动送到聊天里。</p>
+      <p><b>怎么用：</b>写正文 → 选信封样式 → 设定投递时间 → 投递；已投递的信可在列表查看。</p>
+      <p><b>注意：</b>定时投递依赖网页开着或后台保活；关掉网页又没配 Cloudflare 时不会准点送达。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>摸鱼小记 <span class="tag">记录</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「摸鱼小记」。</p>
+      <p><b>能做什么：</b>记录每次摸鱼：做了什么、在哪里、多久；按天汇总。</p>
+      <p><b>怎么用：</b>点「+」开始一条 → 填内容/地点 → 结束；列表可编辑删除。</p>
+      <p><b>注意：</b>定位信息仅用于填地点，可手动改，不会上传。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>Zmilk 地图 <span class="tag">地图</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「Zmilk地图」。</p>
+      <p><b>能做什么：</b>在自绘地图上标记地点、看你们去过的地方、写备注。</p>
+      <p><b>怎么用：</b>双指缩放/拖动；点地图空白处添加标记 → 起名 → 保存。</p>
+      <p><b>注意：</b>地图数据在本地，换设备请先导出备份。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>同心记账 <span class="tag">账本</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「同心记账」。</p>
+      <p><b>能做什么：</b>记收入/支出、分类标签、按月看汇总。</p>
+      <p><b>怎么用：</b>点「+」记一笔 → 选类型与分类 → 填金额备注 → 保存；顶部切换月份。</p>
+      <p><b>注意：</b>金额只做个人记录，不接支付。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>礼物柜 <span class="tag">收藏</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「礼物柜」，或 TA 的手机里的「礼物柜」。</p>
+      <p><b>能做什么：</b>收藏礼物、愿望、纪念物；支持按时间排序查看。</p>
+      <p><b>怎么用：</b>点「+」添加礼物 → 填名称、图片、备注；列表长按可删除。</p>
+      <p><b>注意：</b>图片会占用本地空间，别一次加太多超大图。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>抉择 <span class="tag">小工具</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「抉择」。</p>
+      <p><b>能做什么：</b>抛硬币 / 转盘，帮你做二选一或多选一。</p>
+      <p><b>怎么用：</b>输入选项 → 点开始 → 等结果。</p>
+      <p><b>注意：</b>结果只是随机，不存档。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>运势占卜 <span class="tag">占卜</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「运势占卜」。</p>
+      <p><b>能做什么：</b>每日运势、塔罗、雷诺曼；每天可抽一次。</p>
+      <p><b>怎么用：</b>选牌阵 → 抽牌 → 看解读；历史结果在列表里。</p>
+      <p><b>注意：</b>每天的结果会按日期缓存，同一天重复进入看到的是同一张牌。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>心晴手帐 <span class="tag">心情</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「心晴手帐」。</p>
+      <p><b>能做什么：</b>记录每天心情、写短句、看心情统计。</p>
+      <p><b>怎么用：</b>选心情 → 写一句 → 保存；日历视图回看。</p>
+      <p><b>注意：</b>心情数据只在本机，清理浏览器数据会一起清掉。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>朝夕心记 <span class="tag">纪念</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「朝夕心记」。</p>
+      <p><b>能做什么：</b>记录纪念日、重要日子，显示倒数/已过天数。</p>
+      <p><b>怎么用：</b>添加事件 → 选日期 → 保存；顶部显示最近的日子。</p>
+      <p><b>注意：</b>日期按手机时区计算，出国旅行时显示会跟着变。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>TA 的手机 <span class="tag">视角</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面「TA的手机」，或聊天顶部点头像。</p>
+      <p><b>能做什么：</b>用对方的视角看：聊天记录、朋友圈、礼物柜；可以按收藏时间/发言时间排序。</p>
+      <p><b>怎么用：</b>顶部三个标签切换；列表点条目可看详情。</p>
+      <p><b>注意：</b>这里只是查看视角，不会替对方发消息。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>头像库 / 备注 / 头像申请 <span class="tag">资料</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>聊天顶部资料卡；外观设置里的「我的头像 / 梦角头像」。</p>
+      <p><b>能做什么：</b>换头像、存多张头像轮换、写备注、发起/处理头像更换申请。</p>
+      <p><b>怎么用：</b>点「头像」→ 选图或上传 → 保存；备注页点文字即可直接改，不再弹框。</p>
+      <p><b>注意：</b>头像库现在是悬浮窗，点右上角关闭即可，不会整页跳走。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>问卷 <span class="tag">互动</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>聊天「+」里的问卷。</p>
+      <p><b>能做什么：</b>一次发多道题，每题独立选项与回复倒计时（5–600 秒），对方作答后回传选择。</p>
+      <p><b>怎么用：</b>问卷编辑器 → 添加题目 → 填问题与选项 → 设倒计时 → 发送；卡片里点选项即作答。</p>
+      <p><b>注意：</b>选中的选项会变成浅灰底，不会再用紫色。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>红包 / 转账 <span class="tag">互动</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>聊天「+」。</p>
+      <p><b>能做什么：</b>发红包、转账；对方可领取/退回。</p>
+      <p><b>怎么用：</b>填金额与备注 → 发送；点卡片领取，弹窗会显示结果。</p>
+      <p><b>注意：</b>备注文字颜色、卡片外观都能在外观设置里调。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <h3>设置中心 <span class="tag">总控</span></h3>
+    <div class="rows">
+      <p><b>入口：</b>桌面右上角或聊天里的「设置」。</p>
+      <p><b>四个分区：</b>外观设置（日间/夜间/质感、气泡、背景）、聊天设置（自动回复、已读、输入状态、等我说完）、高级功能（字卡、问卷、朋友圈自动化等）、数据管理（导出/导入、清缓存、Cloudflare 保活）。</p>
+      <p><b>注意：</b>「清空数据」不可恢复，操作前先导出备份。</p>
+    </div>
+  </div>
+</section>
+
+<section id="s4">
+  <h2>4. 日间、夜间与外观</h2>
+  <div class="card">
+    <p>站内有<b>两套夜间开关</b>，作用范围不同：</p>
+    <table>
+      <tr><th>开关</th><th>位置</th><th>影响范围</th></tr>
+      <tr><td>整站外观模式</td><td>设置 → 外观设置 → 外观模式（日间/夜间/自动）</td><td>所有 App、弹窗、聊天界面一起变暗</td></tr>
+      <tr><td>聊天夜间</td><td>聊天顶部「切换主题」或聊天设置</td><td>只影响聊天界面，保留你选的主题色再加一层暗色</td></tr>
+    </table>
+    <p>自动模式在 20:30 到次日 6:30 自动切夜间。两套开关可以同时开，效果叠加。</p>
+    <div class="note"><b>夜间不是纯黑：</b>底色是炭黑（约 #0F0F11 ~ #17171A），分区之间有明暗层次，文字统一浅色，保证能看清。</div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">4.1 单独调某个图标</h3>
+    <p>外观设置里「功能图标」区域，点某个图标 → 出现该图标的面板：换图、大小、名称字号、名称颜色。这里的四个值只作用于这一个图标；「整体外观」里的同名项才是全局。</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">4.2 聊天背景与气泡</h3>
+    <p>可设置纯色背景、壁纸、气泡圆角、边框、字体大小与引用位置（气泡内/气泡下方）。夜间模式下壁纸会被压暗，不会整块换成纯黑。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2>5. 通知与后台保活</h2>
+  <div class="card">
+    <p>正常情况下：你发消息 → 对方按设置回复，这是页面内聊天。想让「锁屏、切后台、关掉网页」也能收到对方主动发来的消息，需要 Cloudflare 后台保活。</p>
+    <p>它的工作方式：Cloudflare 每 5 分钟检查一次 → 到时间就从你的回复库里挑一句 → 存进数据库 → 通过系统推送发到你手机 → 你点通知，消息落进聊天。</p>
+    <div class="check">判断是否生效：App 里点「发送测试」，通知栏立刻出现一条测试通知，说明推送链路通了。</div>
+    <div class="note"><b>前提：</b>必须从主屏幕图标打开（第 1 节），并且在系统里允许 Love 的通知。iOS 需要 16.4 及以上。</div>
+  </div>
+</section>
+
+<section id="s6">
+  <h2>6. Cloudflare 配置（新手版）</h2>
+  <p>这一节从零开始：不需要买服务器、不需要买域名、不需要付费。全程大约 20 分钟。遇到看不懂的名词，先照着做，最后再看解释。</p>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.1 三个名词，一句话解释</h3>
+    <table>
+      <tr><th>名词</th><th>它是什么</th><th>在这里干什么</th></tr>
+      <tr><td>Worker</td><td>Cloudflare 上跑的一小段程序</td><td>每 5 分钟检查一次，到点给你发消息</td></tr>
+      <tr><td>D1</td><td>Cloudflare 的数据库（SQLite）</td><td>存设备、设置、还没领取的消息</td></tr>
+      <tr><td>Pages</td><td>Cloudflare 的静态网站托管</td><td>放你的网站；还能顺便把接口转发给 Worker</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.2 准备清单</h3>
+    <ul style="margin:0;padding-left:18px">
+      <li>一个 Cloudflare 账号（免费，可用 GitHub 登录）</li>
+      <li>一个 GitHub 账号（你已有）</li>
+      <li>电脑装了 Node.js 18 或更高（终端执行 <code>node -v</code> 能看到版本号）</li>
+      <li>项目已在本地，例如 <code>D:\projects\ovo</code></li>
+      <li>手机是 iPhone 时，已把网站添加到主屏幕</li>
+    </ul>
+    <div class="note"><b>重要：</b>每个人必须部署自己的一套。共用一套会互相覆盖设置、消息串号。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.3 第一步：登录 Cloudflare</h3>
+    <p>推荐网页登录，最不容易卡：</p>
+    <ol class="steps">
+      <li>打开 <code>dash.cloudflare.com</code>，点 Sign in，选 <b>Continue with GitHub</b>。</li>
+      <li>授权 GitHub，首次进入会让你建一个 Account，名字随便填。</li>
+      <li>进入后右侧能看到 <b>Account ID</b>（一长串字符），记下来。</li>
+    </ol>
+    <p>命令行登录（可选）：</p>
+    <pre><button class="copy">复制</button><code>cd D:\projects\ovo\cloudflare
+npx wrangler login
+npx wrangler whoami</code></pre>
+    <div class="check">成功的标志：<code>whoami</code> 输出了邮箱、Account Name、Account ID。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.4 第二步：创建 D1 数据库</h3>
+    <p>网页方式：控制台左侧 <b>Workers &amp; Pages → D1 SQL Database → Create database</b>，名字填 <code>ovo-push</code>。创建后进详情页，复制 <b>Database ID</b>。</p>
+    <p>命令行方式：</p>
+    <pre><button class="copy">复制</button><code>cd D:\projects\ovo\cloudflare
+npx wrangler d1 create ovo-push</code></pre>
+    <p>输出里会有 <code>database_id</code>，把它填进 <code>cloudflare/wrangler.toml</code>：</p>
+    <pre><button class="copy">复制</button><code>[[d1_databases]]
+binding = "DB"
+database_name = "ovo-push"
+database_id = "你自己的 database_id"</code></pre>
+    <div class="check">成功的标志：控制台里能看到这个数据库，状态是健康的。</div>
+    <div class="note">不要照抄别人仓库里的 database_id，每个人必须用自己的。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.5 第三步：安装依赖并生成 VAPID 密钥</h3>
+    <pre><button class="copy">复制</button><code>cd D:\projects\ovo\cloudflare
+npm install
+npm run vapid</code></pre>
+    <p>会输出一对 <code>publicKey</code> 和 <code>privateKey</code>。公钥给浏览器订阅用，私钥只放 Cloudflare。每次重新生成都会换一对，换完所有设备都要重连。</p>
+    <div class="check">成功的标志：终端打印了 JSON，里面有两串很长的字符。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.6 第四步：建表</h3>
+    <pre><button class="copy">复制</button><code>npx wrangler d1 execute ovo-push --remote --file=./schema.sql</code></pre>
+    <p>看到 <code>success: true</code> 就成功了。验证：</p>
+    <pre><button class="copy">复制</button><code>npx wrangler d1 execute ovo-push --remote --command "SELECT name FROM sqlite_master WHERE type='table'"</code></pre>
+    <p>应看到 <code>users</code>、<code>devices</code>、<code>messages</code> 三张表。</p>
+    <div class="note"><b>报 fetch failed 怎么办：</b>这是本机代理/VPN 的证书拦截，不是 SQL 写错。关掉代理再试，或把 SQL 压成一行传进去：<br>
+    <code>$sql = (Get-Content .\schema.sql -Raw) -replace '\s+',' '; npx wrangler d1 execute ovo-push --remote --command $sql</code></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.7 第五步：写入三个 Secret</h3>
+    <p>先自己生成访问令牌：</p>
+    <pre><button class="copy">复制</button><code>node -e "console.log('ovo_' + require('crypto').randomBytes(32).toString('hex'))"</code></pre>
+    <p>会得到 <code>ovo_</code> 开头的一长串，保存好，这就是 App 里要填的令牌。</p>
+    <pre><button class="copy">复制</button><code>npx wrangler secret put VAPID_PUBLIC_KEY
+npx wrangler secret put VAPID_PRIVATE_KEY
+npx wrangler secret put ACCESS_TOKEN</code></pre>
+    <p>每条命令会等你粘贴，回车即可。也可以用管道一次写入：</p>
+    <pre><button class="copy">复制</button><code>'你的publicKey' | npx wrangler secret put VAPID_PUBLIC_KEY
+'你的privateKey' | npx wrangler secret put VAPID_PRIVATE_KEY
+'ovo_你的令牌' | npx wrangler secret put ACCESS_TOKEN</code></pre>
+    <div class="check">成功的标志：每条都显示 <code>Success! Uploaded secret …</code>。</div>
+    <div class="note"><b>安全：</b>私钥和令牌不要写进任何代码、不要提交 GitHub、不要发群。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.8 第六步：部署 Worker</h3>
+    <pre><button class="copy">复制</button><code>cd D:\projects\ovo\cloudflare
+npx wrangler deploy</code></pre>
+    <p>成功后输出一行地址，形如 <code>https://ovo-push.你的子域.workers.dev</code>，这就是 Worker 地址；同时会看到 <code>schedule: */5 * * * *</code>，表示每 5 分钟检查一次已经生效。</p>
+    <div class="check">成功的标志：浏览器打开 Worker 根地址，看到 <code>OVO Cloud Push is running.</code></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.9 第七步：验证接口</h3>
+    <p>PowerShell 里执行（把地址和令牌换成你自己的）：</p>
+    <pre><button class="copy">复制</button><code>$base = "https://ovo-push.你的子域.workers.dev"
+$token = "ovo_你的令牌"
+$h = @{ "x-ovo-token" = $token }
+Invoke-RestMethod "$base/api/config" -Headers $h
+Invoke-RestMethod "$base/api/status" -Headers $h</code></pre>
+    <p>config 返回 <code>ok: true</code> 和一个 <code>publicKey</code>；status 返回 <code>enabled</code>、<code>nextAt</code>、<code>deviceCount</code>、<code>settings</code>。</p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.10 第八步：workers.dev 打不开怎么办（Pages 中转）</h3>
+    <p>国内网络经常访问不了 <code>*.workers.dev</code>：一直转圈、连接超时、解析到奇怪 IP。这不是 Worker 没部署成功。零成本解法是用 Pages 转发：</p>
+    <ol class="steps">
+      <li>确认仓库根目录有 <code>functions/api/[[path]].js</code>。</li>
+      <li>打开这个文件，把第一行 <code>WORKER_BASE</code> 改成你自己的 Worker 地址。</li>
+      <li>Cloudflare 控制台 → Workers &amp; Pages → Create → Pages → Connect to Git，选你的仓库。</li>
+      <li>Framework preset 选 <b>None</b>，Build command 留空，Build output directory 填 <code>/</code>，保存并部署。</li>
+      <li>得到 <code>https://你的项目.pages.dev</code>，App 里的 Worker 地址就填这个。</li>
+    </ol>
+    <div class="check">成功的标志：手机浏览器能打开 <code>https://你的项目.pages.dev/api/config</code>（会提示未授权或 JSON，说明转发通了）。</div>
+    <p>长期稳定方案是给 Worker 绑自己的域名：域名接入 Cloudflare 后，在 Worker → Settings → Triggers → Custom Domains 添加 <code>push.你的域名</code>。</p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.11 第九步：在 App 里开启</h3>
+    <ol class="steps">
+      <li>打开 Love → 设置 → 数据管理 → 通知与关于 → <b>Cloudflare 后台保活</b>。</li>
+      <li>填 <b>Worker 地址</b>（workers.dev 或你的 pages.dev）和 <b>访问令牌</b>（<code>ovo_…</code>）。</li>
+      <li>设最短间隔（默认 120 分钟）、最长间隔（默认 300 分钟）、免打扰（默认 23:00–08:00）。</li>
+      <li>点 <b>保存并开启</b>，系统弹通知权限时选允许。</li>
+      <li>点 <b>发送测试</b>，通知栏应出现测试通知。</li>
+      <li>点 <b>同步回复库</b>，把「自定义回复」里的句子同步到云端。</li>
+    </ol>
+    <div class="check">成功的标志：status 接口里 <code>deviceCount</code> 至少是 1，App 里能看到下次发送时间。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.12 排错对照表</h3>
+    <table>
+      <tr><th>现象</th><th>原因</th><th>解决</th></tr>
+      <tr><td>unauthorized</td><td>App 令牌与 Worker 的 ACCESS_TOKEN 不一致</td><td>重设 secret，App 里填同一个</td></tr>
+      <tr><td>invalid_subscription</td><td>浏览器返回了异常推送地址</td><td>换浏览器/设备重试</td></tr>
+      <tr><td>一直「连接中…」</td><td>网络连不上推送服务，或没添加到主屏幕</td><td>换网络，用主屏幕图标重试</td></tr>
+      <tr><td>deviceCount 为 0</td><td>订阅没注册成功</td><td><code>npx wrangler tail</code> 看日志，再点发送测试</td></tr>
+      <tr><td>测试能收，定时不来</td><td>enabled=0、next_at 未到、免打扰中</td><td>查 status 的三个字段，或重保存一次设置</td></tr>
+      <tr><td>以前能收突然不能</td><td>权限被清、订阅过期、换过 VAPID</td><td>系统设置重开通知；App 断开重连</td></tr>
+    </table>
+    <p>常用运维命令：</p>
+    <pre><button class="copy">复制</button><code>npx wrangler tail
+npx wrangler d1 execute ovo-push --remote --command "SELECT enabled,next_at,timezone,min_interval,max_interval FROM users"
+npx wrangler d1 execute ovo-push --remote --command "SELECT COUNT(*) AS n FROM devices"</code></pre>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">6.13 一页速查</h3>
+    <pre><button class="copy">复制</button><code>cd D:\projects\ovo\cloudflare
+npm install
+npx wrangler login
+npx wrangler d1 create ovo-push
+# 把 database_id 填进 wrangler.toml
+npm run vapid
+npx wrangler d1 execute ovo-push --remote --file=./schema.sql
+npx wrangler secret put VAPID_PUBLIC_KEY
+npx wrangler secret put VAPID_PRIVATE_KEY
+npx wrangler secret put ACCESS_TOKEN
+npx wrangler deploy</code></pre>
+  </div>
+</section>
+
+<section id="s7">
+  <h2>7. 数据、备份与更新</h2>
+  <div class="card">
+    <p>所有聊天、朋友圈、账本、心情等数据都存在浏览器的 <b>IndexedDB</b> 里，不上传服务器（除了后台保活的待领取消息）。</p>
+    <table>
+      <tr><th>操作</th><th>位置</th><th>说明</th></tr>
+      <tr><td>导出备份</td><td>设置 → 数据管理</td><td>生成一个压缩包，存到「文件」</td></tr>
+      <tr><td>导入备份</td><td>设置 → 数据管理</td><td>换机/重装后恢复</td></tr>
+      <tr><td>强制更新</td><td>设置底部「强制更新到最新版本」</td><td>新版本发布后没自动更新时用</td></tr>
+      <tr><td>清空数据</td><td>设置 → 数据管理</td><td>不可恢复，先导出</td></tr>
+    </table>
+    <div class="note"><b>不要做的事：</b>不要在 Safari「设置 → 清除历史记录与网站数据」里清，那会把 Love 的数据一起清掉；也不要删除主屏幕图标后再重装（部分数据会随站点数据被清理）。</div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">7.1 更新是怎么生效的</h3>
+    <p>网站用 Service Worker 缓存外壳：带有版本号的 JS/CSS 会缓存，所以第二次打开很快；新版本发布后，页面重新打开会拉取新外壳。看到设置底部版本号变了，就是更新成功。</p>
+  </div>
+</section>
+
+<section id="s8">
+  <h2>8. 性能与省电</h2>
+  <div class="card">
+    <p>最近两个版本针对 iPhone 15 和所有设备做了这些优化：</p>
+    <ul style="margin:0;padding-left:18px">
+      <li>整站脚本与样式压缩：JS 从 2.9MB 降到约 1.75MB，CSS 从 1.06MB 降到约 776KB</li>
+      <li>启动时不再一次性跑满所有定时任务，高频扫描降到 4–10 秒一次，切到后台自动停</li>
+      <li>滚动时临时关闭大面板的毛玻璃，松手后恢复，减少掉帧</li>
+      <li>主题切换瞬间关闭过渡动画，避免整站一起重绘</li>
+      <li>新增 iOS 启动图，从主屏幕打开时直接进入深色开屏，不再先闪白</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">8.1 用起来更顺的几个习惯</h3>
+    <ul style="margin:0;padding-left:18px">
+      <li>聊天记录很长时，定期删掉不看的旧消息或导出归档，列表越短越顺。</li>
+      <li>少放超大高清图，单张控制在 2MB 以内。</li>
+      <li>iPhone「设置 → 辅助功能 → 动态效果 → 减弱动态效果」打开，会更省电更流畅。</li>
+      <li>低电量模式会限制后台，保活消息可能延迟；需要准点收到时先关掉。</li>
+      <li>不用时把网页从后台划掉不会影响 Cloudflare 推送，但页面内的自动回复会停。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="s9">
+  <h2>9. 常见问题</h2>
+  <div class="card">
+    <table>
+      <tr><th>问题</th><th>怎么处理</th></tr>
+      <tr><td>打开一片白 / 一直转圈</td><td>先确认网络；再设置里点「强制更新」；仍不行就删除主屏幕图标，用 Safari 重新添加（数据在站点存储里，通常还在）</td></tr>
+      <tr><td>图标空白 / 底栏图标很小</td><td>外观设置里重新选一次图；底栏与桌面共用同一张自定义图，尺寸会自动一致</td></tr>
+      <tr><td>返回键点很多次才成功</td><td>已修：标题层不再盖住返回键；若仍出现，升级到最新版本</td></tr>
+      <tr><td>引用别人时左边头像不显示</td><td>已修：头像从真实资料读取；旧消息会在 1.5 秒内自动补上</td></tr>
+      <tr><td>输入时顶栏被顶走</td><td>已修：键盘弹起时顶栏固定，输入框提示字自动隐藏</td></tr>
+      <tr><td>视频一播放就被保活打断</td><td>保活会占用音频通道；播放视频时会自动让路，若仍冲突，先关掉网页内保活，只留 Cloudflare 推送</td></tr>
+      <tr><td>收到通知但点开没有新消息</td><td>通知只是提醒；消息在 D1 里等领取，打开 App 会自动补进聊天</td></tr>
+      <tr><td>暗黑下看不清字</td><td>升级到 v165 及以上；若某个页面仍有黑字黑底，截图反馈具体页面</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="s10">
+  <h2>10. 版本记录</h2>
+  <div class="card">
+    <table>
+      <tr><th>版本</th><th>主要内容</th></tr>
+      <tr><td>v165</td><td>iPhone 滚动性能、后台暂停动画、iOS 启动图、滚动期毛玻璃降级</td></tr>
+      <tr><td>v164</td><td>JS/CSS 压缩、热点定时器降频、模块渲染隔离、主题切换抑制过渡</td></tr>
+      <tr><td>v163</td><td>等我说完开关持久化、引用头像修复、上线冒消息基线、整站暗黑、问卷与表情配色、头像页悬浮</td></tr>
+    </table>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>Love 使用手册 · 对应 build 20261224v165。界面细节可能随版本变化，以实际页面为准。</p>
+  </div>
+</footer>
+
+<button class="top" id="top">回到顶部</button>
+
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  function mark() {
+    var y = window.scrollY + 90;
+    var cur = 0;
+    secs.forEach(function (s, i) { if (s && s.offsetTop <= y) cur = i; });
+    links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    var btn = document.getElementById('top');
+    btn.style.display = window.scrollY > 600 ? 'block' : 'none';
+  }
+  window.addEventListener('scroll', mark, { passive: true });
+  mark();
+
+  document.getElementById('top').addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.copy'), function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.parentNode;
+      var text = pre.querySelector('code').innerText;
+      function done() { btn.textContent = '已复制'; setTimeout(function () { btn.textContent = '复制'; }, 1200); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+      } else { fallback(); }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
