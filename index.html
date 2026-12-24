@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <script src="js/store.js"></script>
     <script>
+        /* v176：记录首帧时间，开屏至少完整显示 1.2 秒，避免加载太快时一闪而过 */
+        try { window.__ovoBootStartedAt = performance.now(); } catch (e) { window.__ovoBootStartedAt = Date.now(); }
+    </script>
+    <script>
         /* v124：签名状态同步镜像。首帧先读原生 localStorage，已签名就直接隐藏开屏，
            不再等 IndexedDB 水合完成，避免第二次、第三次进入时开屏声明一闪而过。
            升级到本版的第一次打开还没有镜像：只要原生 localStorage 里留有本站使用痕迹
@@ -36,11 +40,15 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#06060e">
+    <!-- v176：首屏提前拉取主样式与主脚本，减少白屏等待；XR 启动图补齐后从主屏进入不再先闪白 -->
+    <link rel="preload" href="js/bundle-v176.js?v=20261225v1761" as="script" fetchpriority="high">
+    <link rel="preload" href="css/bundle-v176.css?v=20261225v1761" as="style" fetchpriority="high">
     <!-- iOS 启动图：避免从主屏幕打开时先闪一帧白屏，直接进入深色开屏 -->
     <link rel="apple-touch-startup-image" href="assets/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
     <link rel="apple-touch-startup-image" href="assets/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)">
     <link rel="apple-touch-startup-image" href="assets/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
     <link rel="apple-touch-startup-image" href="assets/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
+    <link rel="apple-touch-startup-image" href="assets/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)">
     <link rel="apple-touch-startup-image" href="assets/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
     <script>
         /* 全屏（标准做法）：壳子几何交给 CSS —— position:fixed + inset:0 + min-height:100vh。
@@ -563,7 +571,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v175.css?v=20261224v1752">
+    <link rel="stylesheet" href="css/bundle-v176.css?v=20261225v1761">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3222,7 +3230,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261224v1752 · v175</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261225v1761 · v176</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -3902,6 +3910,7 @@ html body #chat-container {
   border-radius: 18px 18px 4px 18px;
 }"></textarea>
             <div id="chat-ui-status" class="cz-status"></div>
+            <div class="cz-builtin-row" id="chat-ui-builtin-row" aria-label="内置聊天美化"></div>
 
             <div class="cz-name-bar" id="chat-ui-name-bar">
                 <input id="chat-ui-preset-name" class="cz-input" type="text" placeholder="预设名称" maxlength="24" autocomplete="off">
@@ -5823,11 +5832,10 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v175.js?v=20261224v1752">
     </div>
     <script>
         (function () {
-            var files = ["vendor/lib/qrcode.min.js", "vendor/lib/jsqr.min.js", "js/bundle-v175.js"];
+            var files = ["vendor/lib/qrcode.min.js", "vendor/lib/jsqr.min.js", "js/bundle-v176.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5839,7 +5847,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261224v1752';
+                    el.src = f + '?v=20261225v1761';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5879,7 +5887,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261224v1752';
+    var BUILD = '20261225v1761';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
