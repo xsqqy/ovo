@@ -1,0 +1,377 @@
+/* ============================================================
+   v167 · 长按消息 → 底部操作面板（参考 iOS / Grok 长按卡）
+   - 顶部苹果 emoji：点一下直接发出，可自行添加、批量添加
+   - 下方只列本应用真实拥有的功能：引用 / @对方 / 收藏 / 编辑 / 撤回 / 多选 / 删除
+   - 双方气泡通用，从下往上弹出，点空白处退出，夜间跟随 data-chat-night
+   - 自定义 emoji 存在 settings.longPressEmojis（随 chatSettings 落 IndexedDB）
+   ============================================================ */
+(function () {
+    'use strict';
+    if (window.__ovoLpsLoaded) return;
+    window.__ovoLpsLoaded = true;
+
+    var DEFAULT_EMOJIS = ['❤️', '🔥', '💯', '😂', '👍', '🙏', '😭', '😮', '😡', '🎉', '👀'];
+    var MAX_EMOJIS = 32;
+    var STORE_KEY = 'ovo_longpress_emojis';
+    var storedEmojis = null;
+    var maskEl = null;
+    var wrapperEl = null;
+
+    var ICONS = {
+        reply: '<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
+        at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/>',
+        star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+        pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+        undo: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+        multi: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+        trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        plus: '<path d="M12 5v14"/><path d="M5 12h14"/>'
+    };
+
+    function svg(name) {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>';
+    }
+
+    function getSettings() {
+        if (!window.settings) window.settings = {};
+        return window.settings;
+    }
+
+    function emojiList() {
+        if (Array.isArray(storedEmojis) && storedEmojis.length) return storedEmojis.slice(0, MAX_EMOJIS);
+        var s = getSettings();
+        if (!Array.isArray(s.longPressEmojis) || !s.longPressEmojis.length) {
+            s.longPressEmojis = DEFAULT_EMOJIS.slice();
+        }
+        return s.longPressEmojis.slice(0, MAX_EMOJIS);
+    }
+
+    function setEmojiList(list) {
+        var next = list.slice(0, MAX_EMOJIS);
+        storedEmojis = next;
+        var s = getSettings();
+        s.longPressEmojis = next.slice();
+        try {
+            if (window.AppStore && typeof window.AppStore.setItem === 'function') {
+                window.AppStore.setItem(STORE_KEY, JSON.stringify(next));
+            }
+        } catch (e) { }
+        persist();
+    }
+
+    /* AppStore（doubao_store / IndexedDB）里的自定义表情；异步水合完成后回填到已打开的面板 */
+    function loadStoredEmojis() {
+        var raw = null;
+        try {
+            if (window.AppStore && typeof window.AppStore.getItem === 'function') raw = window.AppStore.getItem(STORE_KEY);
+        } catch (e) { raw = null; }
+        if (raw) {
+            try {
+                var arr = JSON.parse(raw);
+                if (Array.isArray(arr) && arr.length) {
+                    storedEmojis = arr.slice(0, MAX_EMOJIS);
+                }
+            } catch (e) { }
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('.ovo-lps-emoji-grid'), function (g) {
+            renderEmojiGrid(g);
+        });
+    }
+
+    function persist() {
+        try {
+            if (typeof window.throttledSaveData === 'function') window.throttledSaveData();
+        } catch (e) { }
+    }
+
+    /* ---------- 点 emoji：直接把表情发出去（保留输入框草稿） ---------- */
+    function sendEmoji(ch) {
+        closeSheet();
+        var input = document.getElementById('message-input');
+        var btn = document.getElementById('send-btn');
+        if (!input || !btn) return;
+        var draft = input.value;
+        input.value = ch;
+        try { input.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { }
+        btn.click();
+        if (draft) {
+            setTimeout(function () {
+                if (!input.value) {
+                    input.value = draft;
+                    try { input.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { }
+                }
+            }, 0);
+        }
+    }
+
+    /* ---------- 主体 ---------- */
+    function renderEmojiGrid(grid) {
+        if (!grid) return;
+        grid.innerHTML = '';
+        emojiList().forEach(function (ch) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ovo-lps-emoji';
+            b.textContent = ch;
+            b.setAttribute('aria-label', ch);
+            b.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                sendEmoji(ch);
+            });
+            grid.appendChild(b);
+        });
+        var add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'ovo-lps-emoji ovo-lps-add';
+        add.setAttribute('aria-label', '添加表情');
+        add.innerHTML = svg('plus');
+        add.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            openManager();
+        });
+        grid.appendChild(add);
+    }
+
+    function actionMeta(btn) {
+        var cls = ' ' + (btn.className || '') + ' ';
+        if (cls.indexOf(' reply-btn ') > -1) return { label: '引用', icon: 'reply' };
+        if (cls.indexOf(' mention-btn ') > -1) return { label: '@对方', icon: 'at' };
+        if (cls.indexOf(' favorite-action-btn ') > -1) return { label: btn.getAttribute('title') || '收藏', icon: 'star' };
+        if (cls.indexOf(' edit-btn ') > -1) return { label: '编辑', icon: 'pen' };
+        if (cls.indexOf(' recall-btn ') > -1) return { label: '撤回', icon: 'undo' };
+        if (cls.indexOf(' delete-btn ') > -1) return { label: '删除', icon: 'trash', danger: true };
+        return null;
+    }
+
+    function makeRow(label, icon, danger, onClick) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'ovo-lps-row' + (danger ? ' is-danger' : '');
+        row.innerHTML = '<span class="ovo-lps-ico">' + svg(icon) + '</span><span class="ovo-lps-label">' + label + '</span>';
+        row.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            onClick();
+        });
+        return row;
+    }
+
+    function buildActionList(listEl, actionsBox, wrapper) {
+        var multiAdded = false;
+        function addMulti() {
+            if (multiAdded) return;
+            multiAdded = true;
+            listEl.appendChild(makeRow('多选', 'multi', false, function () {
+                closeSheet();
+                try {
+                    if (window.OVOBatchDelete) window.OVOBatchDelete.enter(wrapper.dataset.id);
+                } catch (e) { }
+            }));
+        }
+        Array.prototype.forEach.call(actionsBox.children, function (btn) {
+            var meta = actionMeta(btn);
+            if (!meta) return;
+            if (meta.danger) addMulti();
+            listEl.appendChild(makeRow(meta.label, meta.icon, !!meta.danger, function () {
+                closeSheet();
+                try { btn.click(); } catch (e) { }
+            }));
+        });
+        addMulti();
+    }
+
+    function reveal(el) {
+        function on() { if (el && el.classList) el.classList.add('is-open'); }
+        requestAnimationFrame(function () { requestAnimationFrame(on); });
+        setTimeout(on, 60);
+    }
+
+    function openSheet(wrapper) {
+        if (!wrapper || !wrapper.querySelector) return;
+        if (document.body.classList.contains('batch-delete-mode')) return;
+        var actionsBox = wrapper.querySelector('.message-meta-actions');
+        if (!actionsBox) return;
+        closeSheet(true);
+
+        wrapperEl = wrapper;
+        var mask = document.createElement('div');
+        mask.className = 'ovo-lps-mask';
+
+        var sheet = document.createElement('div');
+        sheet.className = 'ovo-lps-sheet';
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.innerHTML = '<div class="ovo-lps-emoji-grid"></div>' +
+            '<div class="ovo-lps-divider"></div>' +
+            '<div class="ovo-lps-list"></div>';
+
+        var grid = sheet.querySelector('.ovo-lps-emoji-grid');
+        var list = sheet.querySelector('.ovo-lps-list');
+        renderEmojiGrid(grid);
+        buildActionList(list, actionsBox, wrapper);
+
+        mask.appendChild(sheet);
+        document.body.appendChild(mask);
+        maskEl = mask;
+
+        mask.addEventListener('click', function (e) {
+            if (e.target === mask) closeSheet();
+        });
+        mask.addEventListener('touchmove', function (e) {
+            if (e.target === mask) e.preventDefault();
+        }, { passive: false });
+
+        reveal(mask);
+    }
+
+    function closeSheet(instant) {
+        var mask = maskEl;
+        maskEl = null;
+        wrapperEl = null;
+        if (!mask) return;
+        mask.classList.remove('is-open');
+        if (instant) {
+            if (mask.parentNode) mask.parentNode.removeChild(mask);
+            return;
+        }
+        setTimeout(function () {
+            if (mask.parentNode) mask.parentNode.removeChild(mask);
+        }, 280);
+    }
+
+    /* ---------- emoji 管理（添加 / 批量添加 / 移除 / 恢复默认） ---------- */
+    function extractEmoji(text) {
+        var graphemes = [];
+        try {
+            if (window.Intl && Intl.Segmenter) {
+                var seg = new Intl.Segmenter('zh', { granularity: 'grapheme' });
+                seg.segment(text).forEach(function (s) { graphemes.push(s.segment); });
+            } else {
+                graphemes = Array.from(text);
+            }
+        } catch (e) {
+            graphemes = Array.from(text);
+        }
+        var re;
+        try { re = new RegExp('\\p{Extended_Pictographic}', 'u'); }
+        catch (e) { re = /[\u2600-\u27BF\u2B00-\u2BFF\uD83C-\uDBFF\uDC00-\uDFFF]/; }
+        return graphemes.filter(function (g) { return re.test(g); });
+    }
+
+    function openManager() {
+        var sub = document.createElement('div');
+        sub.className = 'ovo-lps-sub-mask';
+        sub.innerHTML = '<div class="ovo-lps-sub" role="dialog" aria-modal="true">' +
+            '<div class="ovo-lps-sub-head">' +
+            '<button type="button" class="ovo-lps-sub-text" data-cancel>取消</button>' +
+            '<span class="ovo-lps-sub-title">添加表情</span>' +
+            '<button type="button" class="ovo-lps-sub-text is-strong" data-done>完成</button>' +
+            '</div>' +
+            '<div class="ovo-lps-sub-body">' +
+            '<p class="ovo-lps-hint">输入或粘贴表情即可添加；一行一个，也可以一次粘贴一串，会自动拆开。</p>' +
+            '<textarea class="ovo-lps-ta" placeholder="例如：🥰 🥳 🤍" rows="3"></textarea>' +
+            '<div class="ovo-lps-status" data-status></div>' +
+            '<div class="ovo-lps-btn-row">' +
+            '<button type="button" class="ovo-lps-primary" data-add>添加到面板</button>' +
+            '<button type="button" class="ovo-lps-ghost" data-reset>恢复默认</button>' +
+            '</div>' +
+            '<div class="ovo-lps-sec-label">当前面板 · 点一下即可移除</div>' +
+            '<div class="ovo-lps-manage-grid" data-grid></div>' +
+            '</div></div>';
+
+        document.body.appendChild(sub);
+
+        var ta = sub.querySelector('.ovo-lps-ta');
+        var status = sub.querySelector('[data-status]');
+        var grid = sub.querySelector('[data-grid]');
+
+        function refresh() {
+            grid.innerHTML = '';
+            emojiList().forEach(function (ch, idx) {
+                var chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'ovo-lps-chip';
+                chip.innerHTML = '<span>' + ch + '</span><em class="ovo-lps-x">×</em>';
+                chip.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var list = emojiList();
+                    list.splice(idx, 1);
+                    setEmojiList(list);
+                    refresh();
+                    renderEmojiGrid(document.querySelector('.ovo-lps-emoji-grid'));
+                });
+                grid.appendChild(chip);
+            });
+            var mainGrid = document.querySelector('.ovo-lps-emoji-grid');
+            if (mainGrid) renderEmojiGrid(mainGrid);
+        }
+
+        refresh();
+
+        sub.querySelector('[data-add]').addEventListener('click', function (e) {
+            e.preventDefault();
+            var found = extractEmoji(ta.value || '');
+            if (!found.length) {
+                status.textContent = '没有识别到表情，换一个试试。';
+                return;
+            }
+            var list = emojiList();
+            var added = 0;
+            found.forEach(function (ch) {
+                if (list.indexOf(ch) > -1) return;
+                if (list.length >= MAX_EMOJIS) return;
+                list.push(ch);
+                added++;
+            });
+            if (!added) {
+                status.textContent = '这些表情已经在面板里了。';
+                return;
+            }
+            setEmojiList(list);
+            ta.value = '';
+            status.textContent = '已添加 ' + added + ' 个表情' + (list.length >= MAX_EMOJIS ? '（已达上限 ' + MAX_EMOJIS + ' 个）' : '');
+            refresh();
+        });
+
+        sub.querySelector('[data-reset]').addEventListener('click', function (e) {
+            e.preventDefault();
+            setEmojiList(DEFAULT_EMOJIS.slice());
+            status.textContent = '已恢复默认表情。';
+            refresh();
+        });
+
+        function closeSub() {
+            sub.classList.remove('is-open');
+            setTimeout(function () {
+                if (sub.parentNode) sub.parentNode.removeChild(sub);
+            }, 260);
+            renderEmojiGrid(document.querySelector('.ovo-lps-emoji-grid'));
+        }
+
+        sub.querySelector('[data-cancel]').addEventListener('click', closeSub);
+        sub.querySelector('[data-done]').addEventListener('click', closeSub);
+        sub.addEventListener('click', function (e) {
+            if (e.target === sub) closeSub();
+        });
+
+        reveal(sub);
+        setTimeout(function () { try { ta.focus(); } catch (e) { } }, 320);
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeSheet();
+    });
+    window.addEventListener('resize', function () { closeSheet(); });
+
+    try {
+        if (window.AppStore && window.AppStore.ready && typeof window.AppStore.ready.then === 'function') {
+            window.AppStore.ready.then(loadStoredEmojis)['catch'](function () { });
+        }
+    } catch (e) { }
+    setTimeout(loadStoredEmojis, 0);
+    setTimeout(loadStoredEmojis, 900);
+
+    window.__ovoOpenLps = openSheet;
+})();

@@ -1,0 +1,243 @@
+/* ============================================================
+   v167 · 长按气泡 → 底部操作面板
+   ============================================================ */
+.ovo-lps-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 1000024;
+    background: rgba(12, 12, 14, 0.42);
+    opacity: 0;
+    transition: opacity 0.24s ease;
+}
+.ovo-lps-mask.is-open { opacity: 1; }
+
+.ovo-lps-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #FFFFFF;
+    color: #141317;
+    border-radius: 28px 28px 0 0;
+    padding: 22px 18px calc(12px + env(safe-area-inset-bottom));
+    max-height: 86vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    transform: translateY(102%);
+    transition: transform 0.32s cubic-bezier(0.22, 0.9, 0.32, 1);
+    box-shadow: 0 -14px 44px rgba(15, 15, 20, 0.14);
+    will-change: transform;
+    contain: layout style;
+}
+.ovo-lps-mask.is-open .ovo-lps-sheet { transform: translateY(0); }
+
+.ovo-lps-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px 6px;
+    justify-items: center;
+    padding: 2px 2px 4px;
+}
+.ovo-lps-emoji {
+    width: 46px;
+    height: 46px;
+    border: 0;
+    border-radius: 50%;
+    background: #F2F1F5;
+    color: inherit;
+    font-size: 24px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s ease, background-color 0.12s ease;
+}
+.ovo-lps-emoji:active { transform: scale(0.9); background: #E6E4EB; }
+.ovo-lps-add svg { width: 20px; height: 20px; }
+.ovo-lps-add svg path { stroke: #141317; stroke-width: 1.8; fill: none; }
+
+.ovo-lps-divider { height: 1px; background: #EFEDF2; margin: 18px 4px 6px; }
+
+.ovo-lps-list { display: flex; flex-direction: column; }
+.ovo-lps-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 50px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    color: inherit;
+    font-size: 15.5px;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.14s ease;
+}
+.ovo-lps-row:active { background: #F5F4F8; }
+.ovo-lps-ico { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex: none; }
+.ovo-lps-ico svg { width: 22px; height: 22px; }
+.ovo-lps-ico svg * { stroke: #141317; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ovo-lps-label { line-height: 1.2; }
+.ovo-lps-row.is-danger { color: #E23B3B; }
+.ovo-lps-row.is-danger .ovo-lps-ico svg * { stroke: #E23B3B; }
+
+/* ---------- 添加表情面板 ---------- */
+.ovo-lps-sub-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 1000031;
+    background: rgba(12, 12, 14, 0.42);
+    opacity: 0;
+    transition: opacity 0.22s ease;
+}
+.ovo-lps-sub-mask.is-open { opacity: 1; }
+.ovo-lps-sub {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #FFFFFF;
+    color: #141317;
+    border-radius: 26px 26px 0 0;
+    padding: 16px 18px calc(16px + env(safe-area-inset-bottom));
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(103%);
+    transition: transform 0.3s cubic-bezier(0.22, 0.9, 0.32, 1);
+    box-shadow: 0 -14px 44px rgba(15, 15, 20, 0.14);
+}
+.ovo-lps-sub-mask.is-open .ovo-lps-sub { transform: translateY(0); }
+.ovo-lps-sub-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 2px 12px;
+    flex: none;
+}
+.ovo-lps-sub-title { font-size: 16px; font-weight: 600; letter-spacing: 0.2px; }
+.ovo-lps-sub-text {
+    border: 0;
+    background: transparent;
+    color: #8B8794;
+    font-size: 15px;
+    font-family: inherit;
+    padding: 6px 2px;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.ovo-lps-sub-text.is-strong { color: #141317; font-weight: 600; }
+.ovo-lps-sub-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.ovo-lps-hint { margin: 0 2px 10px; font-size: 12.5px; line-height: 1.65; color: #8B8794; }
+.ovo-lps-ta {
+    width: 100%;
+    min-height: 78px;
+    resize: none;
+    border: 1px solid #E6E4EC;
+    border-radius: 14px;
+    background: #FAF9FC;
+    color: inherit;
+    font-size: 14px;
+    font-family: inherit;
+    line-height: 1.6;
+    padding: 11px 12px;
+    outline: none;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+}
+.ovo-lps-ta:focus { border-color: #C9C5D4; background: #FFFFFF; }
+.ovo-lps-status { min-height: 17px; margin: 6px 2px 2px; font-size: 12px; color: #E23B3B; }
+.ovo-lps-btn-row { display: flex; gap: 10px; margin: 4px 0 6px; }
+.ovo-lps-primary,
+.ovo-lps-ghost {
+    height: 44px;
+    border-radius: 14px;
+    border: 0;
+    font-size: 15px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.ovo-lps-primary { flex: 1.4; background: #141317; color: #FFFFFF; }
+.ovo-lps-primary:active { background: #2B2A31; }
+.ovo-lps-ghost { flex: 1; background: #F2F1F5; color: #4A4752; font-weight: 500; }
+.ovo-lps-ghost:active { background: #E6E4EB; }
+.ovo-lps-sec-label { margin: 16px 2px 8px; font-size: 12px; color: #8B8794; }
+.ovo-lps-manage-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px 6px;
+    justify-items: center;
+    padding-bottom: 6px;
+}
+.ovo-lps-chip {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    border: 0;
+    border-radius: 50%;
+    background: #F2F1F5;
+    font-size: 22px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.ovo-lps-chip:active { transform: scale(0.94); }
+.ovo-lps-x {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #141317;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-style: normal;
+    line-height: 16px;
+    text-align: center;
+}
+
+/* ---------- 夜间（跟随聊天夜间，而非整站主题） ---------- */
+html[data-chat-night="1"] .ovo-lps-mask,
+html[data-chat-night="1"] .ovo-lps-sub-mask { background: rgba(0, 0, 0, 0.56); }
+html[data-chat-night="1"] .ovo-lps-sheet,
+html[data-chat-night="1"] .ovo-lps-sub { background: #17161C; color: #EDEAF2; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.55); }
+html[data-chat-night="1"] .ovo-lps-emoji,
+html[data-chat-night="1"] .ovo-lps-chip { background: #26242D; }
+html[data-chat-night="1"] .ovo-lps-emoji:active { background: #322F3A; }
+html[data-chat-night="1"] .ovo-lps-add svg path { stroke: #EDEAF2; }
+html[data-chat-night="1"] .ovo-lps-divider { background: rgba(255, 255, 255, 0.08); }
+html[data-chat-night="1"] .ovo-lps-row:active { background: #232129; }
+html[data-chat-night="1"] .ovo-lps-ico svg * { stroke: #EDEAF2; }
+html[data-chat-night="1"] .ovo-lps-row.is-danger { color: #FF6B6B; }
+html[data-chat-night="1"] .ovo-lps-row.is-danger .ovo-lps-ico svg * { stroke: #FF6B6B; }
+html[data-chat-night="1"] .ovo-lps-ta { background: #1F1D25; border-color: #322F3A; color: #EDEAF2; }
+html[data-chat-night="1"] .ovo-lps-ta:focus { background: #232129; border-color: #474351; }
+html[data-chat-night="1"] .ovo-lps-hint,
+html[data-chat-night="1"] .ovo-lps-sec-label,
+html[data-chat-night="1"] .ovo-lps-sub-text { color: #9C97A8; }
+html[data-chat-night="1"] .ovo-lps-sub-title,
+html[data-chat-night="1"] .ovo-lps-sub-text.is-strong { color: #EDEAF2; }
+html[data-chat-night="1"] .ovo-lps-primary { background: #EDEAF2; color: #141317; }
+html[data-chat-night="1"] .ovo-lps-ghost { background: #26242D; color: #D9D5E2; }
+html[data-chat-night="1"] .ovo-lps-x { background: #EDEAF2; color: #141317; }
+html[data-chat-night="1"] .ovo-lps-status { color: #FF8A8A; }
