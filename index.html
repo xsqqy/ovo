@@ -563,7 +563,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v172.css?v=20261224v172">
+    <link rel="stylesheet" href="css/bundle-v173.css?v=20261224v173">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -1412,11 +1412,11 @@
             <img class="home-notification-avatar" id="notification-avatar" src="" alt="">
             <div class="home-notification-content">
                 <div class="home-notification-header">
+                    <span class="home-notification-source">from Love</span>
                     <span class="home-notification-name" id="notification-name"></span>
                     <span class="home-notification-time" id="notification-time"></span>
                 </div>
                 <div class="home-notification-text" id="notification-text"></div>
-                <div class="home-notification-app">传讯</div>
             </div>
         </div>
     </div>
@@ -3222,7 +3222,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261224v172 · v172</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261224v173 · v173</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -4094,6 +4094,17 @@ html body #chat-container {
                             <span class="setting-pill-icon"><i class="fas fa-comment-slash"></i></span>
                             <span class="setting-pill-label">已读不回</span>
                             <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
+                        </div>
+                        <div class="setting-pill-row" id="auto-reply-toggle" style="border-top:1px solid var(--border-color);">
+                            <span class="setting-pill-icon"><i class="fas fa-moon"></i></span>
+                            <span class="setting-pill-label">免打扰 <span style="font-size:11px;color:var(--text-secondary);font-weight:400;">TA 主动发来消息时自动替你回复</span></span>
+                            <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
+                        </div>
+                        <div id="auto-reply-settings" style="display:none;">
+                            <div class="auto-reply-caption"><span>自动回复内容</span><small>自定义 · 最多 200 字</small></div>
+                            <textarea id="auto-reply-text" class="auto-reply-input" rows="2" maxlength="200" placeholder="我在忙哦～"></textarea>
+                            <div class="auto-reply-hint">开启后，TA 每主动发来一条消息，你会自动回复一句：<b style="color:var(--text-primary);font-weight:600;">【自动回复】</b>+ 上面的内容。自动回复不会触发「等我说完再回复」，也不会打断 TA 继续主动发消息。</div>
+                            <div class="auto-reply-preview" id="auto-reply-preview">预览：<b>【自动回复】我在忙哦～</b></div>
                         </div>
                         <div class="setting-pill-row" id="enter-key-send-toggle">
                             <span class="setting-pill-icon"><i class="fas fa-level-down-alt" style="transform: rotate(90deg);"></i></span>
@@ -5812,11 +5823,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v172.js?v=20261224v172">
+    <link rel="preload" as="script" href="js/bundle-v173.js?v=20261224v173">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v172.js"];
+            var files = ["js/bundle-v173.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5828,7 +5839,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261224v172';
+                    el.src = f + '?v=20261224v173';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5868,7 +5879,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261224v172';
+    var BUILD = '20261224v173';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
