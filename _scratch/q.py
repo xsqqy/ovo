@@ -1,6 +1,6 @@
 import io, re
-t = io.open(r'D:\projects\ovo\index.html', 'rb').read().decode('utf-8').replace('\r\n', '\n')
-ids = list(dict.fromkeys(re.findall(r'id="([^"]+)"', t)))
-for i in ids:
-    if any(k in i for k in ['map', 'calendar', 'envelope-view', 'cv-']):
-        print(i)
+t = io.open(r'D:\projects\ovo\js\bundle-v162.js', 'rb').read().decode('utf-8')
+print(t.count('__ovoAddMessage'))
+for m in list(re.finditer('__ovoAddMessage', t)):
+    i = m.start()
+    print('---', i, t[max(0, i-160):i+120].replace('\n',' | '))

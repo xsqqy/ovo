@@ -1,0 +1,126 @@
+/* ============================================================
+   v163b：按真实 DOM 计算色修正（主题把大量颜色写成了内联变量，
+   普通变量覆盖无效，这里直接落到具体类名上）
+   ============================================================ */
+html[data-theme="dark"] body {
+    background-color: #0E0E10 !important;
+    color: #EDEDF0 !important;
+}
+html[data-theme="dark"] .app-container { background: #101012 !important; }
+
+/* --- 聊天本体 --- */
+html[data-theme="dark"] .header {
+    background: #151517 !important;
+    border-bottom-color: #2C2C33 !important;
+    color: #EDEDF0 !important;
+}
+html[data-theme="dark"] .header .username,
+html[data-theme="dark"] .header .status,
+html[data-theme="dark"] .header .status span { color: #EDEDF0 !important; }
+html[data-theme="dark"] .input-area {
+    background: #151517 !important;
+    border-top-color: #2C2C33 !important;
+}
+html[data-theme="dark"] .message-input {
+    background: #232327 !important;
+    border-color: #2C2C33 !important;
+    color: #EDEDF0 !important;
+}
+html[data-theme="dark"] .message-input::placeholder { color: #77777F !important; }
+html[data-theme="dark"] .message-wrapper.received .message,
+html[data-theme="dark"] .message-wrapper.sent .message,
+html[data-theme="dark"] .message-wrapper.received .message-content,
+html[data-theme="dark"] .message-wrapper.sent .message-content {
+    background: #26262B !important;
+    background-image: none !important;
+    color: #EDEDF0 !important;
+    border-color: #303036 !important;
+}
+html[data-theme="dark"] .message-time,
+html[data-theme="dark"] .message-wrapper .message-status { color: #8E8E96 !important; }
+html[data-theme="dark"] .empty-state p { color: #C9C9D0 !important; }
+
+/* 免打扰 / 夜间横幅等顶底之间的小条 */
+html[data-theme="dark"] .chat-topbar,
+html[data-theme="dark"] .chat-bottom-bar { background: #151517 !important; color: #EDEDF0 !important; }
+
+/* --- 聊天设置菜单（独立区域）: 先把整块底压实 --- */
+html[data-theme="dark"] #chat-modal .modal-content { background: #141416 !important; }
+html[data-theme="dark"] #chat-modal .cs-header { background: #17171A !important; border-bottom-color: #2C2C33 !important; }
+html[data-theme="dark"] #chat-modal .cs-body,
+html[data-theme="dark"] #chat-modal .cs-panel { background: #141416 !important; }
+html[data-theme="dark"] #chat-modal .cs-tabs { background: #17171A !important; }
+html[data-theme="dark"] #chat-modal .setting-pill-row,
+html[data-theme="dark"] #chat-modal .setting-pill,
+html[data-theme="dark"] #chat-modal .cs-group,
+html[data-theme="dark"] #chat-modal .cs-card,
+html[data-theme="dark"] #chat-modal .cs-slider-row { background: #1D1D21 !important; border-color: #2C2C33 !important; }
+html[data-theme="dark"] #chat-modal .cs-panel label,
+html[data-theme="dark"] #chat-modal .cs-panel span,
+html[data-theme="dark"] #chat-modal .cs-panel b,
+html[data-theme="dark"] #chat-modal .cs-panel p { color: #EDEDF0 !important; }
+html[data-theme="dark"] #chat-modal .cs-slider-label,
+html[data-theme="dark"] #chat-modal .cs-group-label { color: #9C9CA4 !important; }
+
+/* --- 朋友圈：把扫描到的白面板逐个压暗 --- */
+html[data-theme="dark"] #moments-container .app-container,
+html[data-theme="dark"] #moments-container .mo-topline,
+html[data-theme="dark"] #moments-container .notification-detail-panel,
+html[data-theme="dark"] #moments-container .notification-detail-header,
+html[data-theme="dark"] #moments-container .notification-detail-body,
+html[data-theme="dark"] #moments-container .beautify-panel,
+html[data-theme="dark"] #moments-container .mo-set-head,
+html[data-theme="dark"] #moments-container .beautify-body,
+html[data-theme="dark"] #moments-container .mo-link-card,
+html[data-theme="dark"] #moments-container .search-panel,
+html[data-theme="dark"] #moments-container .search-header,
+html[data-theme="dark"] #moments-container .search-input-wrap,
+html[data-theme="dark"] #moments-container .search-filters,
+html[data-theme="dark"] #moments-container .collection-panel,
+html[data-theme="dark"] #moments-container .collection-header,
+html[data-theme="dark"] #moments-container .publish-panel,
+html[data-theme="dark"] #moments-container .mo-pub-head {
+    background: #17171A !important;
+    color: #EDEDF0 !important;
+    border-color: #2C2C33 !important;
+}
+html[data-theme="dark"] #moments-container .mo-set-line,
+html[data-theme="dark"] #moments-container .mo-pub-line { background: #26262B !important; }
+html[data-theme="dark"] #moments-container .moment-avatar,
+html[data-theme="dark"] #moments-container .mo-comment-avatar { background: #26262B !important; }
+html[data-theme="dark"] #moments-container input,
+html[data-theme="dark"] #moments-container textarea { background: #232327 !important; color: #EDEDF0 !important; border-color: #2C2C33 !important; }
+html[data-theme="dark"] #moments-container .ghost { background: #26262B !important; color: #C9C9D0 !important; }
+html[data-theme="dark"] #moments-container h1,
+html[data-theme="dark"] #moments-container h2,
+html[data-theme="dark"] #moments-container h3,
+html[data-theme="dark"] #moments-container p,
+html[data-theme="dark"] #moments-container label,
+html[data-theme="dark"] #moments-container span { color: #EDEDF0; }
+
+/* --- TA 的手机 --- */
+html[data-theme="dark"] #ta-phone-container .ta-phone-modal,
+html[data-theme="dark"] #ta-phone-container .ta-phone-desktop {
+    background: #101012 !important;
+    background-image: linear-gradient(160deg, #17171B 0%, #0E0E10 100%) !important;
+    color: #EDEDF0 !important;
+}
+html[data-theme="dark"] #ta-phone-container .ta-phone-app-icon { background: #232327 !important; color: #EDEDF0 !important; }
+html[data-theme="dark"] #ta-phone-container .ta-phone-sort-btn { background: #26262B !important; color: #C9C9D0 !important; }
+
+/* --- 萌宠屋：白卡片统一压暗（文字本来是浅色，之前压在白底上看不清） --- */
+html[data-theme="dark"] #pet-container :is(.pet-page-nav, .story-box, .pet-avatar, .icon-btn, .exp-bar, .mini-btn, .pet-circle, .speech-bubble, .status-cell, .status-bar, .action-btn, .dreamy-btn, .locker-tab, .house-tab, .house-desc, .breeding-tab, .pet-card-bar, .shop-tab, .pet-card, .pet-modal) {
+    background: #1B1B1F !important;
+    background-image: none !important;
+    color: #EDEDF0 !important;
+    border-color: #2C2C33 !important;
+}
+html[data-theme="dark"] #pet-container .modal-content { background: #17171A !important; color: #EDEDF0 !important; }
+html[data-theme="dark"] #pet-container .modal-content :is(h1, h2, h3, p, span, b, label, button) { color: #EDEDF0 !important; }
+html[data-theme="dark"] #pet-container :is(.pet-name, .pet-desc, .status-label, .status-value, .exp-text) { color: #EDEDF0 !important; }
+
+/* --- 消息统计的进度条底 --- */
+html[data-theme="dark"] #stats-modal .rank-progress-bg { background: #2A2A30 !important; }
+
+/* --- 通讯记录头像占位 --- */
+html[data-theme="dark"] .cr-avatar { background: #26262B !important; color: #9C9CA4 !important; }
