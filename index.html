@@ -41,14 +41,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#06060e">
     <!-- v176：首屏提前拉取主样式与主脚本，减少白屏等待；XR 启动图补齐后从主屏进入不再先闪白 -->
-    <link rel="preload" href="js/bundle-v176.js?v=20261225v1761" as="script" fetchpriority="high">
-    <link rel="preload" href="css/bundle-v176.css?v=20261225v1761" as="style" fetchpriority="high">
+    <link rel="preload" href="js/bundle-v177.js?v=20261225v1771" as="script" fetchpriority="high">
+    <link rel="preload" href="css/bundle-v177.css?v=20261225v1771" as="style" fetchpriority="high">
     <!-- iOS 启动图：避免从主屏幕打开时先闪一帧白屏，直接进入深色开屏 -->
     <link rel="apple-touch-startup-image" href="assets/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
     <link rel="apple-touch-startup-image" href="assets/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)">
     <link rel="apple-touch-startup-image" href="assets/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
     <link rel="apple-touch-startup-image" href="assets/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
     <link rel="apple-touch-startup-image" href="assets/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)">
+    <link rel="apple-touch-startup-image" href="assets/splash-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3)">
     <link rel="apple-touch-startup-image" href="assets/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
     <script>
         /* 全屏（标准做法）：壳子几何交给 CSS —— position:fixed + inset:0 + min-height:100vh。
@@ -571,7 +572,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v176.css?v=20261225v1761">
+    <link rel="stylesheet" href="css/bundle-v177.css?v=20261225v1771">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3230,7 +3231,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261225v1761 · v176</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261225v1771 · v177</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -5835,7 +5836,7 @@ html body #chat-container {
     </div>
     <script>
         (function () {
-            var files = ["vendor/lib/qrcode.min.js", "vendor/lib/jsqr.min.js", "js/bundle-v176.js"];
+            var files = ["vendor/lib/qrcode.min.js", "vendor/lib/jsqr.min.js", "js/bundle-v177.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5887,7 +5888,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261225v1761';
+    var BUILD = '20261225v1771';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
