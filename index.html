@@ -41,8 +41,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#06060e">
     <!-- v176：首屏提前拉取主样式与主脚本，减少白屏等待；XR 启动图补齐后从主屏进入不再先闪白 -->
-    <link rel="preload" href="js/bundle-v177.js?v=20261225v1771" as="script" fetchpriority="high">
-    <link rel="preload" href="css/bundle-v177.css?v=20261225v1771" as="style" fetchpriority="high">
+    <link rel="preload" href="js/bundle-v178.js?v=20261225v1781" as="script" fetchpriority="high">
+    <link rel="preload" href="css/bundle-v178.css?v=20261225v1781" as="style" fetchpriority="high">
     <!-- iOS 启动图：避免从主屏幕打开时先闪一帧白屏，直接进入深色开屏 -->
     <link rel="apple-touch-startup-image" href="assets/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
     <link rel="apple-touch-startup-image" href="assets/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)">
@@ -572,7 +572,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v177.css?v=20261225v1771">
+    <link rel="stylesheet" href="css/bundle-v178.css?v=20261225v1781">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -3231,7 +3231,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261225v1771 · v177</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261225v1781 · v178</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -3911,7 +3911,6 @@ html body #chat-container {
   border-radius: 18px 18px 4px 18px;
 }"></textarea>
             <div id="chat-ui-status" class="cz-status"></div>
-            <div class="cz-builtin-row" id="chat-ui-builtin-row" aria-label="内置聊天美化"></div>
 
             <div class="cz-name-bar" id="chat-ui-name-bar">
                 <input id="chat-ui-preset-name" class="cz-input" type="text" placeholder="预设名称" maxlength="24" autocomplete="off">
@@ -5836,7 +5835,7 @@ html body #chat-container {
     </div>
     <script>
         (function () {
-            var files = ["vendor/lib/qrcode.min.js", "vendor/lib/jsqr.min.js", "js/bundle-v177.js"];
+            var files = ["vendor/lib/qrcode.min.js", "vendor/lib/jsqr.min.js", "js/bundle-v178.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5888,7 +5887,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261225v1771';
+    var BUILD = '20261225v1781';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
