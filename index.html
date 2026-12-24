@@ -563,7 +563,7 @@
     <script src="vendor/lib/localforage.min.js"></script>
     <script src="vendor/lib/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="css/bundle-v167.css?v=20261224v167">
+    <link rel="stylesheet" href="css/bundle-v168.css?v=20261224v168">
 
     <style id="css-live-preview-style">
         /* 输入框样式 */
@@ -1082,6 +1082,16 @@
                             </svg>
                         </div>
                         <span class="app-name">Zmilk地图</span>
+                    </div>
+                    <div class="app-item" onclick="openApp('reading')">
+                        <div class="app-icon" data-app="reading">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
+                                <path d="M12 5.98c-1.85-1.4-4.25-1.82-7.2-1.18v13.2c2.95-.64 5.35-.22 7.2 1.18"/>
+                                <path d="M12 5.98c1.85-1.4 4.25-1.82 7.2-1.18v13.2c-2.95-.64-5.35-.22-7.2 1.18"/>
+                                <path d="M12 5.98v13.5"/>
+                            </svg>
+                        </div>
+                        <span class="app-name">Reading</span>
                     </div>
                 </div>
             </div>
@@ -3212,7 +3222,7 @@
             </div>
 
 
-            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261224v167 · v167</div>
+            <div class="ovo-build-stamp" id="ovo-build-stamp">build 20261224v168 · v168</div>
             <div class="ovo-diag" id="ovo-diag"></div>
             <div class="ovo-force-update"><button type="button" id="ovo-force-update">强制更新到最新版本</button></div>
 
@@ -5802,11 +5812,11 @@ html body #chat-container {
     <!-- == 核心层 == -->
         <!-- 脚本顺序加载：等 IndexedDB 数据就绪后再执行，保证读取到的是最新数据 -->
     <div style="display:none">
-    <link rel="preload" as="script" href="js/bundle-v167.js?v=20261224v167">
+    <link rel="preload" as="script" href="js/bundle-v168.js?v=20261224v168">
     </div>
     <script>
         (function () {
-            var files = ["js/bundle-v167.js"];
+            var files = ["js/bundle-v168.js"];
             function boot() {
                 /* 并行下载、按声明顺序执行（async=false 保证顺序），不再一个下完才下下一个 */
                 var pending = files.length;
@@ -5818,7 +5828,7 @@ html body #chat-container {
                 }
                 files.forEach(function (f) {
                     var el = document.createElement('script');
-                    el.src = f + '?v=20261224v167';
+                    el.src = f + '?v=20261224v168';
                     el.async = false;
                     el.onload = done;
                     el.onerror = function () { console.error('[boot] 脚本加载失败：' + f); done(); };
@@ -5858,7 +5868,7 @@ html body #chat-container {
     </div>
 <script id="ovo-build-diag">
 (function () {
-    var BUILD = '20261224v167';
+    var BUILD = '20261224v168';
     window.__ovoBuild = BUILD;
 
     function probe(cssHeight) {
