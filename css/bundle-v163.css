@@ -40641,3 +40641,8 @@ html[data-theme="dark"] #stats-modal .rank-progress-bg { background: #2A2A30 !im
 /* --- 通讯记录头像占位 --- */
 html[data-theme="dark"] .cr-avatar { background: #26262B !important; color: #9C9CA4 !important; }
 
+
+/* v163c：聊天容器底色（来自内联变量 --vx-chat-bg，需单列覆盖） */
+html[data-theme="dark"] #chat-container { background-color: #0F0F11 !important; }
+html[data-theme="dark"] .date-divider, html[data-theme="dark"] .date-divider span { color: #8C8C97 !important; }
+html body #chat-modal, html body #chat-modal .modal-content { background: #151517 !important; }
