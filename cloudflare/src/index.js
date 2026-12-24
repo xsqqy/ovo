@@ -1,7 +1,8 @@
 import { send } from 'send-push';
+import { handleDM } from './dm.js';
 
 const OWNER = 'owner';
-const VERSION = '1.0.3';
+const VERSION = '1.1.0';
 const MAX_BODY = 64 * 1024;
 const MAX_POOL = 300;
 const MAX_TEXT = 160;
@@ -59,7 +60,7 @@ const FALLBACK_LINES = {
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type,X-Ovo-Token',
+  'Access-Control-Allow-Headers': 'Content-Type,X-Ovo-Token,X-Ovo-Dm-Token',
   'Access-Control-Max-Age': '86400'
 };
 
@@ -514,6 +515,11 @@ async function handle(request, env, ctx) {
 
   if (path === '/' && request.method === 'GET') {
     return text('OVO Cloud Push is running.');
+  }
+
+  /* v175：联机消息全部交给独立模块，主站原有的单用户校验不参与。 */
+  if (path.startsWith('/api/dm/')) {
+    return handleDM(request, env, url, path);
   }
 
   if (path === '/api/config' && request.method === 'GET') {
