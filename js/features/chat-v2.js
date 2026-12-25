@@ -94,7 +94,7 @@
 
         var bar = mk('c2-top',
             '<div class="c2-left">' +
-            '<button type="button" class="c2-btn c2-back" id="c2-back" aria-label="回桌面">' +
+            '<button type="button" class="c2-btn c2-back" id="c2-back" aria-label="回消息列表">' +
             '<svg data-vte-ico="back" width="11" height="18" viewBox="0 0 11 18" fill="none"><path d="M9.6 1.6 2.4 9l7.2 7.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
             '</button>' +
             '<span class="c2-top-avatar"><img id="c2-top-peer-ava" alt=""></span>' +
@@ -108,6 +108,13 @@
         var back = bar.querySelector('#c2-back');
         if (back) back.addEventListener('click', function (e) {
             e.preventDefault(); e.stopPropagation();
+            /* 聊天页的上一级是消息列表；消息列表再退出才回桌面 */
+            if (window.OVOMessageApp && typeof window.OVOMessageApp.closeToChat === 'function' &&
+                typeof window.OVOMessageApp.open === 'function') {
+                window.OVOMessageApp.closeToChat();
+                window.OVOMessageApp.open();
+                return;
+            }
             if (typeof window.showHomePage === 'function') window.showHomePage();
             else if (typeof window.closeHomePage === 'function') window.closeHomePage();
         });
