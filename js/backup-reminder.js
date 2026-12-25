@@ -30,6 +30,14 @@
   }
 
   function splashVisible() {
+    var love = document.getElementById('splash-love');
+    if (love) {
+      try {
+        if (getComputedStyle(love).display !== 'none') return true;
+      } catch (e) {
+        return love.style.display !== 'none';
+      }
+    }
     var splash = document.getElementById('splash-declaration');
     if (!splash) return false;
     if (document.documentElement.getAttribute('data-splash-signed') === '1') return false;
